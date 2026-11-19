@@ -39,6 +39,8 @@ const TYPE_COLOR: Record<ReminderType, string> = {
   payout_failed: 'bg-red-100 text-red-700',
   credit_overdue: 'bg-rose-100 text-rose-700',
   pnl_statement_ready: 'bg-purple-100 text-purple-700',
+  dispute_in_review: 'bg-blue-100 text-blue-700',
+  dispute_closed: 'bg-emerald-100 text-emerald-700',
 };
 
 /** Where each reminder type deep-links to. Kept as a map (not a hard-coded
@@ -63,6 +65,8 @@ const ROUTE_FOR_REMINDER: Record<ReminderType, string> = {
   payout_failed: '/account?tab=withdrawals',
   credit_overdue: '/debtors',
   pnl_statement_ready: '/tax',
+  dispute_in_review: '/disputes',
+  dispute_closed: '/disputes',
 };
 
 const ACTION_LABEL_FOR_REMINDER: Record<ReminderType, string> = {
@@ -85,6 +89,8 @@ const ACTION_LABEL_FOR_REMINDER: Record<ReminderType, string> = {
   payout_failed: 'View Withdrawals',
   credit_overdue: 'View Debtors Book',
   pnl_statement_ready: 'Download P&L Statement',
+  dispute_in_review: 'View disputes',
+  dispute_closed: 'View disputes',
 };
 
 function typeLabel(t: ReminderType) {
@@ -194,6 +200,10 @@ export default function NotificationBell() {
     // Prefer per-entity deep-link when the reminder carries a reference
     // (e.g. invoice_overdue → /invoices/:id). Fallback to the type map
     // and finally to /dashboard for unknown future types.
+    if (r.referenceType === 'dispute') {
+      navigate('/disputes');
+      return;
+    }
     if (r.referenceType === 'invoice' && r.referenceId) {
       navigate(`/invoices/${r.referenceId}`);
       return;

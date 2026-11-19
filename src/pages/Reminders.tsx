@@ -34,6 +34,9 @@ function typeBadge(t: string) {
     payout_completed: 'bg-emerald-100 text-emerald-700',
     payout_failed: 'bg-red-100 text-red-700',
     credit_overdue: 'bg-rose-100 text-rose-700',
+    pnl_statement_ready: 'bg-purple-100 text-purple-700',
+    dispute_in_review: 'bg-blue-100 text-blue-700',
+    dispute_closed: 'bg-emerald-100 text-emerald-700',
   };
   return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${m[t] || 'bg-gray-100 text-gray-600'}`}>{t.replace(/_/g, ' ')}</span>;
 }

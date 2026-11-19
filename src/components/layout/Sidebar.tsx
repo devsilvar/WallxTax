@@ -20,6 +20,7 @@ import {
   Crown,
   Users,
   Package,
+  LifeBuoy,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
@@ -121,6 +122,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           label: t('subscription', { defaultValue: 'Subscription' }),
           icon: Crown,
         },
+        { to: '/disputes', label: t('Disputes', { defaultValue: 'Disputes' }), icon: LifeBuoy },
         { to: '/settings', label: t('Settings'), icon: Settings }, // personal settings always visible
       ],
     },

@@ -55,6 +55,7 @@ const Settings = lazy(() => import('@/pages/Settings.tsx'));
 const Account = lazy(() => import('@/pages/Account.tsx'));
 const Subscription = lazy(() => import('@/pages/Subscription.tsx'));
 const Messages = lazy(() => import('@/pages/Messages.tsx'));
+const Disputes = lazy(() => import('@/pages/Disputes.tsx'));
 const InvitationAccept = lazy(() => import('@/pages/InvitationAccept.tsx'));
 const VerifyVoucher = lazy(() => import('@/pages/public/VerifyVoucher.tsx'));
 const NotFound = lazy(() => import('@/pages/NotFound.tsx'));
@@ -170,6 +171,7 @@ function AppRoutes() {
                 <Route path="/settlement" element={<Settlement />} />
                 <Route path="/reminders" element={<Navigate to="/dashboard" replace />} />
                 <Route path="/messages" element={<Messages />} />
+                <Route path="/disputes" element={<Disputes />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/settings" element={<Settings />} />
               </Route>

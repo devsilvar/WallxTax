@@ -1022,7 +1022,9 @@ export type ReminderType =
   | 'payout_completed'
   | 'payout_failed'
   | 'credit_overdue'
-  | 'pnl_statement_ready';
+  | 'pnl_statement_ready'
+  | 'dispute_in_review'
+  | 'dispute_closed';
 
 export type ReminderReferenceType =
   | 'invoice'
@@ -1030,7 +1032,8 @@ export type ReminderReferenceType =
   | 'sales_transaction'
   | 'business'
   | 'settlement_payout'
-  | 'customer_credit';
+  | 'customer_credit'
+  | 'dispute';
 
 export interface Reminder {
   id: string;
