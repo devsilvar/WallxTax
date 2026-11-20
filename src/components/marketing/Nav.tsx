@@ -45,7 +45,7 @@ export default function Nav() {
           <Link to='/' className='flex items-center gap-2 sm:gap-3'>
             <OptimizedLogo
               size='lg'
-              className='h-8 sm:h-10 lg:h-12 w-auto'
+              className='h-10 sm:h-12 lg:h-14 w-auto'
               fetchPriority='high'
             />
           </Link>
