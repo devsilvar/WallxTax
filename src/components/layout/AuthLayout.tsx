@@ -137,8 +137,32 @@ export default function AuthLayout() {
               ))}
             </div>
 
+            {/* 60-Day Free Trial Callout */}
+            <div className='mt-6 xl:mt-7 relative overflow-hidden rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 px-4 py-3 xl:px-5 xl:py-4 shadow-[0_8px_32px_rgba(0,0,0,0.12)] ring-1 ring-white/10'>
+              <div className='absolute -right-6 -top-6 h-20 w-20 rounded-full bg-fuchsia-400/20 blur-2xl pointer-events-none' />
+              <div className='absolute -bottom-6 -left-6 h-16 w-16 rounded-full bg-violet-400/20 blur-xl pointer-events-none' />
+              <div className='relative flex items-center justify-between gap-3'>
+                <div className='flex items-center gap-2.5'>
+                  <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 shadow-[0_0_16px_rgba(251,191,36,0.4)] ring-1 ring-amber-300/40'>
+                    <span className='text-sm font-black text-white leading-none'>60</span>
+                  </span>
+                  <div>
+                    <p className='text-[13px] xl:text-sm font-extrabold text-white tracking-tight leading-snug'>
+                      60-Day Free Trial
+                    </p>
+                    <p className='text-[11px] text-purple-200/70 font-medium leading-tight mt-0.5'>
+                      Full access · No credit card · Zero risk
+                    </p>
+                  </div>
+                </div>
+                <span className='shrink-0 rounded-full bg-emerald-400/20 border border-emerald-300/30 px-2.5 py-1 text-[10px] font-bold text-emerald-300 tracking-wide uppercase'>
+                  FREE
+                </span>
+              </div>
+            </div>
+
             {/* SME Trust metrics bar */}
-            <div className='mt-6 xl:mt-8 pt-5 xl:pt-6 border-t border-white/10 flex flex-wrap items-center gap-4 sm:gap-6 text-purple-200/80 text-xs sm:text-sm font-medium'>
+            <div className='mt-5 xl:mt-6 pt-5 xl:pt-6 border-t border-white/10 flex flex-wrap items-center gap-4 sm:gap-6 text-purple-200/80 text-xs sm:text-sm font-medium'>
               <span className='flex items-center gap-1.5'>
                 <span className='text-white font-bold'>₦700M+</span> Volume
                 Tracked

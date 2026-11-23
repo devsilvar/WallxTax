@@ -62,11 +62,11 @@ interface PlanOption {
 const PLANS: PlanOption[] = [
   {
     id: 'free',
-    name: '30-days FREE Trial (Freemiums)',
+    name: '60-days FREE Trial (Freemiums)',
     priceMonth: 0,
     priceQuarter: 0,
     priceAnnual: 0,
-    trialBadge: '30-Day Free Trial',
+    trialBadge: '60-Day Free Trial',
     tagline: 'Full exploratory trial for growing businesses and sole vendors.',
     features: ['Everything in Starter, Business and ScaleUp'],
   },
@@ -233,9 +233,9 @@ export default function Subscription() {
       amount: 0,
       period: '',
       cycle: 'trial',
-      billingLabel: '30-Day Free Trial',
-      termLabel: '30-Day Free Trial',
-      subtext: 'Free for 30 days',
+      billingLabel: '60-Day Free Trial',
+      termLabel: '60-Day Free Trial',
+      subtext: 'Free for 60 days',
     };
   };
 
@@ -251,7 +251,7 @@ export default function Subscription() {
 
   // Live countdown derived from the server-backed expiry (trialEndsAt or
   // subscriptionExpiresAt). This is the single source of truth for every
-  // tier — it updates when the admin re-assigns a plan, including the 30-day
+  // tier — it updates when the admin re-assigns a plan, including the 60-day
   // trial reset which writes a fresh trialEndsAt.
   const [nowMs, setNowMs] = useState(() => Date.now());
   useEffect(() => {
@@ -261,7 +261,7 @@ export default function Subscription() {
   const live = (() => {
     if (!sub.expiresAt) return null;
     const remainingMs = Math.max(0, sub.expiresAt.getTime() - nowMs);
-    const totalMs = isFreeTier ? 10 * 24 * 60 * 60 * 1000 : null;
+    const totalMs = isFreeTier ? 60 * 24 * 60 * 60 * 1000 : null;
     const daysLeft = Math.floor(remainingMs / (24 * 60 * 60 * 1000));
     const hoursLeft = Math.floor((remainingMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
     const minutesLeft = Math.floor((remainingMs % (60 * 60 * 1000)) / (60 * 1000));
@@ -501,7 +501,7 @@ export default function Subscription() {
               disabled={startingTrial}
               className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold text-sm px-6 py-3 transition-colors"
             >
-              {startingTrial ? 'Activating…' : 'Start Free Trial (30 days)'}
+              {startingTrial ? 'Activating…' : 'Start Free Trial (60 days)'}
             </button>
             <button
               type="button"
@@ -655,7 +655,7 @@ export default function Subscription() {
                   <p className='text-xs sm:text-sm text-gray-800 font-semibold leading-snug'>
                     {isFreeTier
                       ? isExpired
-                        ? 'Your 30-day trial has concluded'
+                        ? 'Your 60-day trial has concluded'
                         : 'Full unrestricted access active across Starter, Business & Scale-Up'
                       : isExpired
                         ? `Your ${sub.planName} plan has expired`

@@ -17,7 +17,7 @@ import {
 export default function Pricing() {
   useDocumentTitle(
     'Subscription Plans | WallXERP',
-    'Simple, predictable subscription plans for Nigerian SMEs. 30-days FREE Trial, Starter at ₦5,000/mo, Business at ₦12,000/quarter, and Scale-Up at ₦45,000/yr.',
+    'Simple, predictable subscription plans for Nigerian SMEs. 60-days FREE Trial, Starter at ₦5,000/mo, Business at ₦12,000/quarter, and Scale-Up at ₦45,000/yr.',
   );
 
   const user = useAuthStore((s) => s.user);
@@ -51,7 +51,7 @@ export default function Pricing() {
             </h1>
 
             <p className='mt-4 sm:mt-5 text-base sm:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed'>
-              Start with a 30-days FREE Trial with full unrestricted access across all features. No credit card required. Upgrade whenever you need higher capacity and multi-branch management.
+              Start with a 60-days FREE Trial with full unrestricted access across all features. No credit card required. Upgrade whenever you need higher capacity and multi-branch management.
             </p>
           </ScrollReveal>
         </div>
@@ -88,7 +88,7 @@ export default function Pricing() {
                   </div>
                   <div className='min-w-0'>
                     <p className='text-xs sm:text-sm text-gray-800 font-semibold leading-snug'>
-                      Personalized 30-Day Trial Active
+                      Personalized 60-Day Trial Active
                       <span className='text-gray-500 font-normal hidden lg:inline ml-1.5'>
                         • Full unrestricted access across all tiers.
                       </span>
@@ -104,7 +104,7 @@ export default function Pricing() {
               ) : isAuthenticated && isExpired ? (
                 <div>
                   <p className='text-xs sm:text-sm font-bold text-gray-900 leading-snug'>
-                    30-Day Trial Period Concluded
+                    60-Day Trial Period Concluded
                   </p>
                   <p className='text-xs text-gray-500 mt-0.5'>
                     Select an executive plan below to lock in permanent capacity.
@@ -351,8 +351,8 @@ export default function Pricing() {
       <FinalCta
         title='Ready to get started? Test WallXERP with zero risk.'
         accentWord='zero'
-        subtitle='Sign up in under 2 minutes. Start with a 30-day free trial with complete access across all features.'
-        buttonText='Start 30-Day Free Trial'
+        subtitle='Sign up in under 2 minutes. Start with a 60-day free trial with complete access across all features.'
+        buttonText='Start 60-Day Free Trial'
         buttonLink='/register?plan=free'
       />
     </div>
