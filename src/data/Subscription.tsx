@@ -60,11 +60,11 @@ interface PlanOption {
 const PLANS: PlanOption[] = [
   {
     id: 'free',
-    name: '30-days FREE Trial (Freemiums)',
+    name: '60-days FREE Trial (Freemiums)',
     priceMonth: 0,
     priceQuarter: 0,
     priceAnnual: 0,
-    trialBadge: '30-Day Free Trial',
+    trialBadge: '60-Day Free Trial',
     tagline: 'Full exploratory trial for growing businesses and sole vendors.',
     features: ['Everything in Starter, Business and ScaleUp'],
   },
@@ -231,9 +231,9 @@ export default function Subscription() {
       amount: 0,
       period: '',
       cycle: 'trial',
-      billingLabel: '30-Day Free Trial',
-      termLabel: '30-Day Free Trial',
-      subtext: 'Free for 30 days',
+      billingLabel: '60-Day Free Trial',
+      termLabel: '60-Day Free Trial',
+      subtext: 'Free for 60 days',
     };
   };
 

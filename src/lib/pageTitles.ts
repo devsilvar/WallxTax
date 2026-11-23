@@ -15,6 +15,7 @@ export const pageTitles: Record<string, string> = {
   '/reminders': 'Reminders',
   '/account': 'Banking & Wallet',
   '/subscription': 'Subscription',
+  '/disputes': 'Disputes & Support',
   '/settings': 'Settings',
   '/transactions': 'Transactions',
   '/settlement': 'Settlement',

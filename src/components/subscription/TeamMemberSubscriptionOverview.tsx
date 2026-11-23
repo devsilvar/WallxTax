@@ -43,7 +43,7 @@ const TIER_FEATURES: Record<string, string[]> = {
     'Priority Enterprise Operational Support',
   ],
   free: [
-    'Exploratory 30-Day Free Trial',
+    'Exploratory 60-Day Free Trial',
     'Sales & Expense Management',
     'Team Collaboration & Permissions',
     'Dedicated Virtual Account (DVA)',

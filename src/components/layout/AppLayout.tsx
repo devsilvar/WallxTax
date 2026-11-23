@@ -41,7 +41,7 @@ export default function AppLayout({
   // Fixed: previous version returned the clearTimeout handle to an inner
   // function instead of the effect itself, so the timer leaked past logout
   // and fired the modal on a dead session (the "blip back to dashboard"
-  // with 30-Day Trial modal).
+  // with 60-Day Trial modal).
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
 

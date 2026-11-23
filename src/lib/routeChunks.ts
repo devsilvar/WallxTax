@@ -25,6 +25,7 @@ export const PATH_CHUNKS: Record<string, readonly (() => Promise<unknown>)[]> = 
   '/settlement': [() => import('@/pages/Settlement.tsx')],
   '/account': [() => import('@/pages/Account.tsx')],
   '/subscription': [() => import('@/pages/Subscription.tsx')],
+  '/disputes': [() => import('@/pages/Disputes.tsx')],
   '/settings': [() => import('@/pages/Settings.tsx')],
 };
 

@@ -102,9 +102,9 @@ export function useSubscriptionStatus(): SubscriptionStatus {
         isExpired: false,
         canWrite: true,
         expiresAt: null,
-        daysRemaining: 30,
+        daysRemaining: 60,
         graceHoursRemaining: 0,
-        formattedCountdown: '30 Days Left',
+        formattedCountdown: '60 Days Left',
         isInherited: false,
         ownerName: null,
         ownerEmail: null,
@@ -234,7 +234,7 @@ export function useSubscriptionStatus(): SubscriptionStatus {
     }
 
     // 2. Free Trial Tier — inherited staff must mirror the Owner's clock.
-    // Using the staff's own `createdAt + 30` would resurrect a fresh 30-day
+    // Using the staff's own `createdAt + TRIAL_DAYS` would resurrect a fresh 60-day
     // trial and hide the Owner's remaining 22 days (reported bug). For
     // isInherited we derive from subscriptionCreatedAt (Owner's createdAt)
     // and mirror the backend's max(stored, derived) bump logic.

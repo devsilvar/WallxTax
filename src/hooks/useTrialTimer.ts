@@ -64,11 +64,11 @@ export function useTrialTimer(trialEndsAt?: string | null): TrialTimerState {
     return {
       hasStarted: false,
       isExpired: false,
-      daysLeft: 30,
+      daysLeft: 60,
       hoursLeft: 0,
       minutesLeft: 0,
       secondsLeft: 0,
-      formattedTime: '30 Days',
+      formattedTime: '60 Days',
       percentRemaining: 100,
       startTrial,
       startedAt: null,

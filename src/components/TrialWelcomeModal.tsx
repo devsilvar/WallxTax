@@ -34,7 +34,7 @@ export default function TrialWelcomeModal({
     (() => {
       if (!subscriptionStatus.expiresAt) {
         return {
-          daysLeft: 30,
+          daysLeft: 60,
           hoursLeft: 0,
           minutesLeft: 0,
           secondsLeft: 0,
@@ -45,7 +45,7 @@ export default function TrialWelcomeModal({
         0,
         subscriptionStatus.expiresAt.getTime() - nowMs,
       );
-      const totalMs = 30 * 24 * 60 * 60 * 1000; // 30-day trial
+      const totalMs = 60 * 24 * 60 * 60 * 1000; // 60-day trial
       const daysLeft = Math.floor(remainingMs / (24 * 60 * 60 * 1000));
       const hoursLeft = Math.floor(
         (remainingMs % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000),

@@ -1,4 +1,4 @@
-export const TRIAL_DAYS = 30;
+export const TRIAL_DAYS = 60;
 export const GRACE_DAYS = 2;
 export const TRIAL_STORAGE_KEY = 'wallx_trial_started_at';
 
@@ -12,7 +12,7 @@ export interface FrontendPlanLimits {
 
 export const PLAN_LIMITS: Record<string, FrontendPlanLimits> = {
   free: {
-    name: '30-Day Free Trial',
+    name: '60-Day Free Trial',
     maxBusinesses: 5,
     maxTeamMembers: 10,
     maxMonthlyAiQueries: 30,

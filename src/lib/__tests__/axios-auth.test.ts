@@ -366,7 +366,7 @@ describe('Axios Authentication & Interceptor Suite', () => {
       vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
 
       const msg = getErrorMessage(error);
-      expect(msg).toContain('30-day free trial has ended');
+      expect(msg).toContain('60-day free trial has ended');
     });
 
     it('returns friendly message for TRIAL_IN_GRACE_PERIOD code', () => {

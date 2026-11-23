@@ -13,9 +13,9 @@ describe('SubscriptionGraceBanner (Soft Read-Only Grace & Expiry)', () => {
     useAuthStore.setState({ user: null, isAuthenticated: false });
   });
 
-  it('renders read-only grace warning during 2-day grace period (Day 31)', () => {
-    // Day 31 (within 2-day grace period for 30-day trial)
-    const createdAt = new Date(Date.now() - 31 * ONE_DAY_MS).toISOString();
+  it('renders read-only grace warning during 2-day grace period (Day 61)', () => {
+    // Day 61 (within 2-day grace period for 60-day trial)
+    const createdAt = new Date(Date.now() - 61 * ONE_DAY_MS).toISOString();
     const mockUser = {
       id: 'u-grace',
       email: 'grace@test.com',
@@ -56,8 +56,8 @@ describe('SubscriptionGraceBanner (Soft Read-Only Grace & Expiry)', () => {
     expect(screen.queryByText(/Your trial has ended/i)).toBeNull();
   });
 
-  it('renders non-blocking expired notice when past grace period (Day 35)', () => {
-    const createdAt = new Date(Date.now() - 35 * ONE_DAY_MS).toISOString();
+  it('renders non-blocking expired notice when past grace period (Day 65)', () => {
+    const createdAt = new Date(Date.now() - 65 * ONE_DAY_MS).toISOString();
     const mockUser = {
       id: 'u-expired',
       email: 'expired@test.com',
@@ -78,7 +78,7 @@ describe('SubscriptionGraceBanner (Soft Read-Only Grace & Expiry)', () => {
   });
 
   it('allows dismissing banner for current session', () => {
-    const createdAt = new Date(Date.now() - 31 * ONE_DAY_MS).toISOString();
+    const createdAt = new Date(Date.now() - 61 * ONE_DAY_MS).toISOString();
     const mockUser = {
       id: 'u-grace',
       email: 'grace@test.com',
@@ -101,7 +101,7 @@ describe('SubscriptionGraceBanner (Soft Read-Only Grace & Expiry)', () => {
   });
 
   it('renders team member tailored copy and View Status button when subscription is inherited', () => {
-    const createdAt = new Date(Date.now() - 31 * ONE_DAY_MS).toISOString();
+    const createdAt = new Date(Date.now() - 61 * ONE_DAY_MS).toISOString();
     const mockUser = {
       id: 'u-staff',
       email: 'staff@test.com',
