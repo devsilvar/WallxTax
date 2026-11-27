@@ -1,7 +1,19 @@
-import { useState, useEffect, useRef } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Modal from '@/components/ui/Modal.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Input from '@/components/ui/Input.tsx';
+import { ProductSocialInputs } from '@/components/marketplace/ProductSocialInputs.tsx';
+import { useProductDraft } from '@/hooks/useProductDraft.ts';
+import { stripHtmlToText } from '@/lib/description.ts';
+import {
+  EMPTY_SOCIAL_LINKS,
+  normalizeSocialLinksForPayload,
+  validateAllSocialLinks,
+  validateSocialUrl,
+  type SocialLinksErrors,
+  type SocialLinksValue,
+  type SocialPlatformKey,
+} from '@/lib/socialUrls.ts';
 import {
   Package,
   Layers,
@@ -16,6 +28,8 @@ import {
   ArrowRight,
   ArrowLeft,
   Check,
+  Info,
+  RotateCcw,
 } from 'lucide-react';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
 import type {
@@ -24,6 +38,68 @@ import type {
   ProductType,
   CreateProductPayload,
 } from '@/types/index.ts';
+
+const LazyRichTextEditor = lazy(() =>
+  import('@/components/marketplace/RichTextEditor.tsx').then((mod) => ({
+    default: mod.RichTextEditor,
+  }))
+);
+
+const DEFAULT_FASHION_ATTRIBUTES: Record<string, string> = {
+  size: 'M',
+  color: 'Black',
+  gender: 'unisex',
+};
+const MAX_HTML_DESCRIPTION_LENGTH = 6000;
+
+type ProductDraftSnapshot = {
+  name: string;
+  productType: ProductType;
+  category: MarketplaceCategory;
+  description: string;
+  price: string;
+  compareAtPrice: string;
+  trackInventory: boolean;
+  stockQuantity: string;
+  images: string[];
+  contactPhone: string;
+  contactWhatsapp: string;
+  purchaseUrl: string;
+  socialFacebook: string;
+  socialInstagram: string;
+  socialTiktok: string;
+  socialTwitter: string;
+  attributes: Record<string, unknown>;
+};
+
+function isDraftSnapshotEmpty(draft: ProductDraftSnapshot): boolean {
+  const attrs = draft.attributes ?? {};
+  const matchesDefaultAttrs =
+    Object.keys(attrs).length === 3 &&
+    attrs.size === DEFAULT_FASHION_ATTRIBUTES.size &&
+    attrs.color === DEFAULT_FASHION_ATTRIBUTES.color &&
+    attrs.gender === DEFAULT_FASHION_ATTRIBUTES.gender;
+
+  return (
+    !draft.name.trim() &&
+    !draft.description.trim() &&
+    !draft.price.trim() &&
+    !draft.compareAtPrice.trim() &&
+    draft.images.length === 0 &&
+    !draft.contactPhone.trim() &&
+    !draft.contactWhatsapp.trim() &&
+    !draft.purchaseUrl.trim() &&
+    !draft.socialFacebook.trim() &&
+    !draft.socialInstagram.trim() &&
+    !draft.socialTiktok.trim() &&
+    !draft.socialTwitter.trim() &&
+    draft.category === 'fashion' &&
+    draft.productType === 'physical' &&
+    draft.trackInventory === true &&
+    draft.stockQuantity === '1' &&
+    matchesDefaultAttrs
+  );
+}
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -100,12 +176,39 @@ export default function ProductModal({
   const [contactPhone, setContactPhone] = useState('');
   const [contactWhatsapp, setContactWhatsapp] = useState('');
   const [purchaseUrl, setPurchaseUrl] = useState('');
+  const [socialLinks, setSocialLinks] = useState<SocialLinksValue>(EMPTY_SOCIAL_LINKS);
+  const [socialErrors, setSocialErrors] = useState<SocialLinksErrors>({});
 
   // Category attributes dictionary
   const [attributes, setAttributes] = useState<Record<string, any>>({});
   const [newAttributeKey, setNewAttributeKey] = useState('');
   const [newAttributeValue, setNewAttributeValue] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  const resetCreateDefaults = useCallback(() => {
+    setName('');
+    setProductType('physical');
+    setCategory('fashion');
+    setDescription('');
+    setPrice('');
+    setCompareAtPrice('');
+    setTrackInventory(true);
+    setStockQuantity('1');
+    setImages([]);
+    setContactPhone('');
+    setContactWhatsapp('');
+    setPurchaseUrl('');
+    setSocialLinks(EMPTY_SOCIAL_LINKS);
+    setSocialErrors({});
+    setAttributes({ ...DEFAULT_FASHION_ATTRIBUTES });
+    setActiveTab('details');
+    setNewAttributeKey('');
+    setNewAttributeValue('');
+    setValidationError(null);
+    setUploadError(null);
+    setShowUrlFallback(false);
+    setNewImageUrl('');
+  }, []);
 
   // Initialize or reset form on open/edit
   useEffect(() => {
@@ -128,30 +231,121 @@ export default function ProductModal({
       setContactPhone(product.contactPhone || '');
       setContactWhatsapp(product.contactWhatsapp || '');
       setPurchaseUrl(product.purchaseUrl || '');
+      setSocialLinks({
+        socialFacebook: product.socialFacebook || '',
+        socialInstagram: product.socialInstagram || '',
+        socialTiktok: product.socialTiktok || '',
+        socialTwitter: product.socialTwitter || '',
+      });
+      setSocialErrors({});
       setAttributes(product.attributes ? { ...product.attributes } : {});
-    } else {
-      setName('');
-      setProductType('physical');
-      setCategory('fashion');
-      setDescription('');
-      setPrice('');
-      setCompareAtPrice('');
-      setTrackInventory(true);
-      setStockQuantity('1');
-      setImages([]);
-      setContactPhone('');
-      setContactWhatsapp('');
-      setPurchaseUrl('');
-      setAttributes({ size: 'M', color: 'Black', gender: 'unisex' });
+      setActiveTab('details');
+      setNewAttributeKey('');
+      setNewAttributeValue('');
+      setValidationError(null);
+      setUploadError(null);
+      setShowUrlFallback(false);
+      setNewImageUrl('');
+    } else if (isOpen) {
+      resetCreateDefaults();
     }
-    setActiveTab('details');
-    setNewAttributeKey('');
-    setNewAttributeValue('');
-    setValidationError(null);
-    setUploadError(null);
-    setShowUrlFallback(false);
-    setNewImageUrl('');
-  }, [product, isOpen]);
+  }, [product, isOpen, resetCreateDefaults]);
+
+  const draftValue = useMemo<ProductDraftSnapshot>(
+    () => ({
+      name,
+      productType,
+      category,
+      description,
+      price,
+      compareAtPrice,
+      trackInventory,
+      stockQuantity,
+      images,
+      contactPhone,
+      contactWhatsapp,
+      purchaseUrl,
+      socialFacebook: socialLinks.socialFacebook,
+      socialInstagram: socialLinks.socialInstagram,
+      socialTiktok: socialLinks.socialTiktok,
+      socialTwitter: socialLinks.socialTwitter,
+      attributes,
+    }),
+    [
+      attributes,
+      category,
+      compareAtPrice,
+      contactPhone,
+      contactWhatsapp,
+      description,
+      images,
+      name,
+      price,
+      productType,
+      purchaseUrl,
+      socialLinks.socialFacebook,
+      socialLinks.socialInstagram,
+      socialLinks.socialTiktok,
+      socialLinks.socialTwitter,
+      stockQuantity,
+      trackInventory,
+    ],
+  );
+
+  const handleRestoreDraft = useCallback((draft: ProductDraftSnapshot) => {
+    setName(typeof draft.name === 'string' ? draft.name : '');
+    setProductType(draft.productType === 'service' ? 'service' : 'physical');
+    setCategory(draft.category || 'fashion');
+    setDescription(typeof draft.description === 'string' ? draft.description : '');
+    setPrice(typeof draft.price === 'string' ? draft.price : '');
+    setCompareAtPrice(typeof draft.compareAtPrice === 'string' ? draft.compareAtPrice : '');
+    setTrackInventory(typeof draft.trackInventory === 'boolean' ? draft.trackInventory : true);
+    setStockQuantity(typeof draft.stockQuantity === 'string' ? draft.stockQuantity : '1');
+    setImages(Array.isArray(draft.images) ? draft.images : []);
+    setContactPhone(typeof draft.contactPhone === 'string' ? draft.contactPhone : '');
+    setContactWhatsapp(typeof draft.contactWhatsapp === 'string' ? draft.contactWhatsapp : '');
+    setPurchaseUrl(typeof draft.purchaseUrl === 'string' ? draft.purchaseUrl : '');
+    setSocialLinks({
+      socialFacebook: typeof draft.socialFacebook === 'string' ? draft.socialFacebook : '',
+      socialInstagram: typeof draft.socialInstagram === 'string' ? draft.socialInstagram : '',
+      socialTiktok: typeof draft.socialTiktok === 'string' ? draft.socialTiktok : '',
+      socialTwitter: typeof draft.socialTwitter === 'string' ? draft.socialTwitter : '',
+    });
+    setSocialErrors({});
+    setAttributes(
+      draft.attributes && typeof draft.attributes === 'object'
+        ? { ...draft.attributes }
+        : { ...DEFAULT_FASHION_ATTRIBUTES },
+    );
+  }, []);
+
+  const { hasDraft, clearDraft } = useProductDraft({
+    businessId,
+    enabled: isOpen && !isEditing,
+    value: draftValue,
+    isEmpty: isDraftSnapshotEmpty,
+    onRestore: handleRestoreDraft,
+  });
+
+  const handleDiscardDraft = useCallback(() => {
+    clearDraft();
+    resetCreateDefaults();
+  }, [clearDraft, resetCreateDefaults]);
+
+  const handleSocialChange = useCallback((key: SocialPlatformKey, value: string) => {
+    setSocialLinks((prev) => ({ ...prev, [key]: value }));
+    const fieldError = validateSocialUrl(key, value);
+    setSocialErrors((prev) => {
+      if (!fieldError && !prev[key]) return prev;
+      const next = { ...prev };
+      if (fieldError) {
+        next[key] = fieldError;
+      } else {
+        delete next[key];
+      }
+      return next;
+    });
+  }, []);
 
   // Adjust defaults when category changes
   const handleCategoryChange = (newCat: MarketplaceCategory) => {
@@ -268,14 +462,21 @@ export default function ProductModal({
   // ── Step Validations ──
   const validateCurrentStep = (targetStep: TabKey): boolean => {
     setValidationError(null);
+    const plainDescLength = stripHtmlToText(description).length;
     if (activeTab === 'details') {
       if (!name.trim() || name.trim().length < 3) {
         setValidationError('Product name must be at least 3 characters.');
         return false;
       }
-      if (!description.trim() || description.trim().length < 10) {
+      if (plainDescLength < 10) {
         setValidationError(
           'Product description must be at least 10 characters.',
+        );
+        return false;
+      }
+      if (description.trim().length > MAX_HTML_DESCRIPTION_LENGTH) {
+        setValidationError(
+          `Formatted description exceeds the ${MAX_HTML_DESCRIPTION_LENGTH.toLocaleString()}-character storage limit.`,
         );
         return false;
       }
@@ -325,13 +526,21 @@ export default function ProductModal({
 
   const validateAllForSubmission = (submitImmediately: boolean): boolean => {
     setValidationError(null);
+    const plainDescLength = stripHtmlToText(description).length;
     if (!name.trim() || name.trim().length < 3) {
       setValidationError('Product name must be at least 3 characters.');
       setActiveTab('details');
       return false;
     }
-    if (!description.trim() || description.trim().length < 10) {
+    if (plainDescLength < 10) {
       setValidationError('Product description must be at least 10 characters.');
+      setActiveTab('details');
+      return false;
+    }
+    if (description.trim().length > MAX_HTML_DESCRIPTION_LENGTH) {
+      setValidationError(
+        `Formatted description exceeds the ${MAX_HTML_DESCRIPTION_LENGTH.toLocaleString()}-character storage limit.`,
+      );
       setActiveTab('details');
       return false;
     }
@@ -368,6 +577,14 @@ export default function ProductModal({
       setActiveTab('media');
       return false;
     }
+
+    const nextSocialErrors = validateAllSocialLinks(socialLinks);
+    if (Object.keys(nextSocialErrors).length > 0) {
+      setSocialErrors(nextSocialErrors);
+      setValidationError('Please fix the highlighted social media URL(s) before saving.');
+      setActiveTab('media');
+      return false;
+    }
     return true;
   };
 
@@ -392,10 +609,14 @@ export default function ProductModal({
       contactPhone: contactPhone.trim() || null,
       contactWhatsapp: contactWhatsapp.trim() || null,
       purchaseUrl: purchaseUrl.trim() || null,
+      ...normalizeSocialLinksForPayload(socialLinks),
     };
 
     try {
       await onSave(payload, submitImmediately);
+      if (!isEditing) {
+        clearDraft();
+      }
       onClose();
     } catch (err: any) {
       setValidationError(err.message || 'Failed to save product');
@@ -571,6 +792,23 @@ export default function ProductModal({
           </div>
         </div>
 
+        {/* Restored Create-Mode Draft Notice */}
+        {!isEditing && hasDraft && (
+          <div className='p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-center justify-between gap-3 text-sm text-blue-800'>
+            <div className='flex items-center gap-2'>
+              <RotateCcw className='w-4 h-4 text-blue-600 flex-shrink-0' />
+              <span>Restored your unsaved draft.</span>
+            </div>
+            <button
+              type='button'
+              onClick={handleDiscardDraft}
+              className='px-2.5 py-1 rounded border border-blue-300 bg-white text-xs font-medium text-blue-700 hover:bg-blue-100 transition-colors whitespace-nowrap'
+            >
+              Discard draft
+            </button>
+          </div>
+        )}
+
         {/* Validation Error Banner */}
         {validationError && (
           <div className='p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2 text-sm text-red-700'>
@@ -621,23 +859,26 @@ export default function ProductModal({
               <label className='block text-sm font-medium text-gray-700 mb-1'>
                 Description <span className='text-red-500'>*</span>
               </label>
-              <textarea
-                rows={4}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder='Describe your item, key highlights, materials, warranty, or delivery details...'
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500'
-              />
-              <p
-                className={`text-xs mt-1 ${
-                  description.trim().length >= 120
-                    ? 'text-emerald-600'
-                    : 'text-gray-400'
-                }`}
+              <Suspense
+                fallback={
+                  <div
+                    aria-label='Loading rich text editor'
+                    className='h-48 rounded-lg border border-gray-200 bg-gray-50 animate-pulse'
+                  />
+                }
               >
-                {description.trim().length}/120 characters — listings with a
-                120+ character description score the full 25 points for
-                description.
+                <LazyRichTextEditor
+                  value={description}
+                  onChange={setDescription}
+                  placeholder='Describe your item, key highlights, materials, warranty, or delivery details...'
+                  minLength={120}
+                  maxLength={MAX_HTML_DESCRIPTION_LENGTH}
+                  rows={6}
+                />
+              </Suspense>
+              <p className='text-xs text-purple-600 mt-1 flex items-center gap-1'>
+                <Info className='w-3 h-3' />
+                Format your listing visually with headings, bold, lists, links, and live preview.
               </p>
             </div>
           </div>
@@ -1220,7 +1461,7 @@ export default function ProductModal({
 
             <div>
               <label className='block text-sm font-medium text-gray-700 mb-1'>
-                Direct Checkout / Store Link / Social Media Handle / Page{' '}
+                Direct Checkout / Store Link{' '}
                 <span className='text-gray-400 font-normal'>(Optional)</span>
               </label>
               <Input
@@ -1233,6 +1474,13 @@ export default function ProductModal({
                 checkout button pointing to your website.
               </p>
             </div>
+
+            <ProductSocialInputs
+              values={socialLinks}
+              errors={socialErrors}
+              onChange={handleSocialChange}
+              disabled={isSubmitting}
+            />
           </div>
         )}
       </div>

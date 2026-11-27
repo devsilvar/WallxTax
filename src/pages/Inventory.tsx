@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
+import { stripHtmlToText } from '@/lib/description.ts';
 import ProductModal from '@/components/marketplace/ProductModal.tsx';
 import PurchaseSlotModal from '@/components/marketplace/PurchaseSlotModal.tsx';
 import LockedSlotCard from '@/components/marketplace/LockedSlotCard.tsx';
@@ -372,7 +373,7 @@ export default function Inventory() {
                   </h3>
 
                   <p className="text-xs text-gray-500 line-clamp-2">
-                    {product.description}
+                    {stripHtmlToText(product.description)}
                   </p>
 
                   {/* Pricing and Stock */}

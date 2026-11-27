@@ -1607,6 +1607,10 @@ export interface MarketplaceProduct {
   contactPhone?: string | null;
   contactWhatsapp?: string | null;
   purchaseUrl?: string | null;
+  socialFacebook?: string | null;
+  socialInstagram?: string | null;
+  socialTiktok?: string | null;
+  socialTwitter?: string | null;
   status: ProductListingStatus;
   rejectionReason?: string | null;
   approvedAt?: string | null;
@@ -1635,6 +1639,10 @@ export interface CreateProductPayload {
   contactPhone?: string | null;
   contactWhatsapp?: string | null;
   purchaseUrl?: string | null;
+  socialFacebook?: string | null;
+  socialInstagram?: string | null;
+  socialTiktok?: string | null;
+  socialTwitter?: string | null;
 }
 
 export type UpdateProductPayload = Partial<CreateProductPayload>;
