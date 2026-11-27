@@ -707,7 +707,7 @@ export default function TransactionDetailPanel({
                     </span>
                   </span>
                 ) : (
-                  'Under Nigerian tax law, sales and tax obligations belong to the assigned business entity. Move misattributed transfers to keep ledgers accurate.'
+                  'Under African tax law, sales and tax obligations belong to the assigned business entity. Move misattributed transfers to keep ledgers accurate.'
                 )}
               </p>
               {showReassign && !isCreditLinked && (

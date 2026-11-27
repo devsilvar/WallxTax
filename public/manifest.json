@@ -1,0 +1,14 @@
+{
+  "name": "WallXERP - The Toolkit For African Business Owners",
+  "short_name": "WallXERP",
+  "description": "The Toolkit For African Business Owners",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

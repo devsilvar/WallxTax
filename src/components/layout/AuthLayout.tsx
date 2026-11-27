@@ -102,7 +102,7 @@ export default function AuthLayout() {
             {/* Status indicator badge */}
             <div className='inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-purple-100 text-xs font-semibold tracking-wide shadow-sm w-fit mb-4 xl:mb-5'>
               <span className='h-2 w-2 rounded-full bg-emerald-400 animate-pulse' />
-              <span>Official NRS Tax Compliance Engine</span>
+              <span>Endorsed By Various Business Support Groups</span>
             </div>
 
             <h2 className='text-3xl sm:text-4xl xl:text-[42px] 2xl:text-5xl font-bold text-white leading-[1.15] tracking-tight'>
@@ -114,7 +114,7 @@ export default function AuthLayout() {
             </h2>
 
             <p className='mt-3 xl:mt-4 max-w-lg font-body text-sm xl:text-base text-purple-100/80 leading-relaxed'>
-              Join thousands of Nigerian SMEs managing sales, computing accurate
+              Join thousands of African SMEs managing sales, computing accurate
               tax liabilities, and staying penalty-free with confidence.
             </p>
 
@@ -128,7 +128,10 @@ export default function AuthLayout() {
                   <div
                     className={`flex h-10 w-10 xl:h-11 xl:w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all duration-300 group-hover:scale-110 ${circleStyle}`}
                   >
-                    <Icon className='h-4.5 w-4.5 xl:h-5 xl:w-5' strokeWidth={2.2} />
+                    <Icon
+                      className='h-4.5 w-4.5 xl:h-5 xl:w-5'
+                      strokeWidth={2.2}
+                    />
                   </div>
                   <span className='font-semibold text-white text-[13px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[15px] tracking-tight group-hover:text-purple-100 transition-colors leading-snug'>
                     {title}
@@ -144,7 +147,9 @@ export default function AuthLayout() {
               <div className='relative flex items-center justify-between gap-3'>
                 <div className='flex items-center gap-2.5'>
                   <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 shadow-[0_0_16px_rgba(251,191,36,0.4)] ring-1 ring-amber-300/40'>
-                    <span className='text-sm font-black text-white leading-none'>60</span>
+                    <span className='text-sm font-black text-white leading-none'>
+                      60
+                    </span>
                   </span>
                   <div>
                     <p className='text-[13px] xl:text-sm font-extrabold text-white tracking-tight leading-snug'>
@@ -208,7 +213,7 @@ export default function AuthLayout() {
             />
           </Link>
           <p className='mt-3 font-body text-sm text-gray-500'>
-            Simple tax management for Nigerian businesses
+            Simple tax management for African businesses
           </p>
         </div>
 

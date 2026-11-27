@@ -14,6 +14,7 @@ import {
   FileText,
   Globe2,
   Bell,
+ExternalLink,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useDocumentTitle } from '@/components/marketing/useDocumentTitle.ts';
@@ -500,7 +501,7 @@ export default function Home() {
           eyebrowIcon={<Zap className='h-3.5 w-3.5 text-primary-600' />}
           title='Everything needed to operate cleanly and stay compliant.'
           accentWord='compliant.'
-          subtitle='Built specifically for the everyday financial workflow of Nigerian sole proprietors and registered companies.'
+          subtitle='Built specifically for the everyday financial workflow of African sole proprietors and registered companies.'
         />
 
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7'>
@@ -591,7 +592,7 @@ export default function Home() {
           eyebrowIcon={<CheckCircle2 className='h-3.5 w-3.5 text-primary-600' />}
           title='Get compliant in three effortless steps.'
           accentWord='three'
-          subtitle='Designed for Nigerian business owners who need speed and clarity, not complicated accounting spreadsheets.'
+          subtitle='Designed for African business owners who need speed and clarity, not complicated accounting spreadsheets.'
         />
 
         <div className='grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8'>
@@ -776,11 +777,32 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── 6. Final CTA ── */}
+      {/* ── 5b. Other WallX services ── */}
+<section className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12'>
+<ScrollReveal>
+<div className='rounded-2xl border border-gray-200 bg-gradient-to-br from-primary-50/60 to-white p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
+<div>
+<h3 className='text-lg sm:text-xl font-bold text-gray-900'>Explore more WallX services</h3>
+<p className='mt-1 text-sm text-gray-600'>WallX powers payments, credit, and commerce tools for African businesses. Visit our services hub.</p>
+</div>
+<a
+href='https://externalwallx.vercel.app/'
+target='_blank'
+rel='noopener noreferrer'
+className='inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 transition-colors'
+>
+Visit WallX Services
+<ExternalLink className='h-4 w-4' />
+</a>
+</div>
+</ScrollReveal>
+</section>
+
+{/* ── 6. Final CTA ── */}
       <FinalCta
         title='Start tracking your business and staying compliant today.'
         accentWord='compliant'
-        subtitle='Join Nigerian SMEs automating their taxes and counter sales. Get set up in under 2 minutes.'
+        subtitle='Join African SMEs automating their taxes and counter sales. Get set up in under 2 minutes.'
         buttonText='Create Free Account'
         buttonLink='/register'
       />

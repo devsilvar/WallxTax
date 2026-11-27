@@ -14,8 +14,8 @@ import { testimonials } from '@/data/marketing.ts';
 
 export default function About() {
   useDocumentTitle(
-    'About WallXERP — Nigerian SME Tax Compliance & Ledger',
-    'Learn how WallXERP helps Nigerian businesses track sales, handle VAT and income tax correctly, and stay FIRS/NRS compliant.',
+    'About WallXERP — African SME Tax Compliance & Ledger',
+    'Learn how WallXERP helps African businesses track sales, handle VAT and income tax correctly, and stay FIRS/NRS compliant.',
   );
 
   return (
@@ -32,7 +32,7 @@ export default function About() {
             </div>
 
             <h1 className='text-3xl sm:text-4xl lg:text-5xl font-extrabold text-gray-900 tracking-tight leading-tight sm:leading-snug'>
-              Built for Nigerian business owners, not{' '}
+              Built for African business owners, not{' '}
               <span className='text-primary-600'>tax accountants.</span>
             </h1>
 
@@ -52,7 +52,7 @@ export default function About() {
       <SectionContainer background='gray'>
         <SectionHeader
           eyebrow='Core Principles'
-          title='Our commitments to Nigerian businesses.'
+          title='Our commitments to African businesses.'
           accentWord='commitments'
           subtitle='Every line of code and tax formula is governed by three foundational pillars.'
         />
@@ -243,7 +243,7 @@ export default function About() {
         <SectionHeader
           eyebrow='Founder Testimonials'
           eyebrowIcon={<Star className='h-3.5 w-3.5 text-primary-600' />}
-          title='What Nigerian founders say about WallXERP.'
+          title='What African founders say about WallXERP.'
           accentWord='WallXERP.'
           subtitle='Real feedback from businesses managing daily transactions and filing compliance reports.'
         />
@@ -289,7 +289,7 @@ export default function About() {
       <FinalCta
         title='Experience effortless tax compliance for your business.'
         accentWord='compliance'
-        subtitle='Join Nigerian business owners who have simplified their accounting and eliminated tax stress.'
+        subtitle='Join African business owners who have simplified their accounting and eliminated tax stress.'
         buttonText='Start Free Account'
         buttonLink='/register'
       />

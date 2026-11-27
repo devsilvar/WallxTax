@@ -37,7 +37,7 @@ export const testimonials: Testimonial[] = [
     name: 'Chioma Nwosu',
     role: 'Founder, CraftHub Lagos',
     quote:
-      'Finally, a tax platform that actually understands Nigerian businesses. The reminders have saved us from NRS penalties.',
+      'Finally, a tax platform that actually understands African businesses. The reminders have saved us from NRS penalties.',
     avatar: 'CN',
     color: 'from-purple-500 to-indigo-600',
     verified: true,
@@ -506,7 +506,7 @@ export const featuresList: FeatureItem[] = [
     iconColor: 'from-indigo-500 to-purple-600',
     title: 'Virtual CFO Assistant',
     description:
-      'Ask financial questions in plain Nigerian business terms. Forecast tax liabilities, review inventory trends, and spot cost leaks.',
+      'Ask financial questions in plain African business terms. Forecast tax liabilities, review inventory trends, and spot cost leaks.',
     tag: 'AI Powered',
   },
   {
@@ -538,7 +538,7 @@ export const featuresList: FeatureItem[] = [
     id: 'tax-calc',
     icon: ShieldCheck,
     iconColor: 'from-emerald-500 to-green-500',
-    title: 'Official NRS Tax Engine',
+    title: 'Endorsed By Various Business Support Groups',
     description:
       'Automated VAT and income-tax calculations derived from your real sales and expenses, strictly following Nigerian tax rules, with full audit logs.',
     tag: 'NRS 2026',

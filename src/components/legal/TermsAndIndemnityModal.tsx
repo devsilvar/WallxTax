@@ -107,7 +107,7 @@ export default function TermsAndIndemnityModal({
             <div className="bg-purple-50/70 border border-purple-200/80 rounded-xl p-4 space-y-2">
               <div className="flex items-center gap-2 text-purple-900 font-bold text-xs uppercase tracking-wider">
                 <Scale className="h-4 w-4 text-purple-700" />
-                <span>Summary of Key Legal Protections for Nigerian Business Owners</span>
+                <span>Summary of Key Legal Protections for African Business Owners</span>
               </div>
               <p className="text-xs text-purple-950 leading-relaxed">
                 Before signing up, please review how WallX operates. WallX provides computational accounting

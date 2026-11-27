@@ -71,7 +71,7 @@ export default function ReviewPromptModal() {
 
       markSubmitted();
       toast.success(
-        "Thank you, Boss! You're helping us build the best ERP for Nigerian businesses",
+        "Thank you, Boss! You're helping us build the best ERP for African businesses",
         { duration: 5000 },
       );
     } catch (err) {

@@ -21,6 +21,7 @@ import {
   Users,
   Package,
   LifeBuoy,
+ExternalLink,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
@@ -435,6 +436,19 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           </div>
         ))}
       </nav>
+
+{/* External services link */}
+<div className='px-4 py-3 border-t border-gray-100'>
+<a
+href='https://externalwallx.vercel.app/'
+target='_blank'
+rel='noopener noreferrer'
+className='flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-gray-600 hover:bg-primary-50 hover:text-primary-700 transition-colors'
+>
+<ExternalLink className='h-[18px] w-[18px]' />
+<span className='truncate'>WallX Services</span>
+</a>
+</div>
 
     </>
   );

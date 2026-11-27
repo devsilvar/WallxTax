@@ -19,7 +19,7 @@ export default function FinalCta({
   eyebrow = 'Get Started Today',
   title = 'Ready to streamline your business and stay NRS compliant?',
   accentWord = 'compliant?',
-  subtitle = 'Join thousands of Nigerian businesses that track sales, manage debtors, and compute taxes with confidence.',
+  subtitle = 'Join thousands of African businesses that track sales, manage debtors, and compute taxes with confidence.',
   buttonText = 'Start Free Trial',
   buttonLink = '/register',
   className = '',

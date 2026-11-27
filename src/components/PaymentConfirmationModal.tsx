@@ -234,7 +234,7 @@ export default function PaymentConfirmationModal({
                     Paystack Secured Payment Gateway
                   </p>
                   <p className='text-blue-900/80 mt-0.5 text-[11px] leading-relaxed'>
-                    Supports Nigerian Debit Cards (Mastercard, Visa, Verve),
+                    Supports African Debit Cards (Mastercard, Visa, Verve),
                     Direct Bank Transfer, and USSD. Official NRS payment
                     receipts are generated automatically.
                   </p>

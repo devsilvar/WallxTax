@@ -17,7 +17,7 @@ import {
 export default function Pricing() {
   useDocumentTitle(
     'Subscription Plans | WallXERP',
-    'Simple, predictable subscription plans for Nigerian SMEs. 60-days FREE Trial, Starter at ₦5,000/mo, Business at ₦12,000/quarter, and Scale-Up at ₦45,000/yr.',
+    'Simple, predictable subscription plans for African SMEs. 60-days FREE Trial, Starter at ₦5,000/mo, Business at ₦12,000/quarter, and Scale-Up at ₦45,000/yr.',
   );
 
   const user = useAuthStore((s) => s.user);
