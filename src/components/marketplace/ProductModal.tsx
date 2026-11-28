@@ -50,6 +50,44 @@ const DEFAULT_FASHION_ATTRIBUTES: Record<string, string> = {
   color: 'Black',
   gender: 'unisex',
 };
+
+function getDefaultAttributesForCategory(
+  cat: MarketplaceCategory,
+): Record<string, any> {
+  switch (cat) {
+    case 'fashion':
+      return { ...DEFAULT_FASHION_ATTRIBUTES };
+    case 'bags':
+      return { bagType: 'backpack', material: 'Leather' };
+    case 'electronics':
+      return { brand: '', model: '', warrantyMonths: 12 };
+    case 'books':
+      return { author: '', format: 'paperback' };
+    case 'food':
+      return { perishable: false };
+    case 'furniture':
+      return { material: 'Wood', assemblyRequired: false };
+    case 'services':
+      return { deliveryMethod: 'remote', serviceDurationMinutes: 60 };
+    default:
+      return {};
+  }
+}
+
+function hydrateAttributesWithDefaults(
+  cat: MarketplaceCategory,
+  existing?: Record<string, any> | null,
+): Record<string, any> {
+  const merged = getDefaultAttributesForCategory(cat);
+  if (existing && typeof existing === 'object') {
+    for (const [key, val] of Object.entries(existing)) {
+      if (val !== undefined && val !== null) {
+        merged[key] = val;
+      }
+    }
+  }
+  return merged;
+}
 const MIN_PLAIN_DESCRIPTION_LENGTH = 10;
 const MAX_PLAIN_DESCRIPTION_LENGTH = 4000;
 const MAX_HTML_DESCRIPTION_LENGTH = 16000;
@@ -263,9 +301,10 @@ export default function ProductModal({
     if (product) {
       uploadedPublicIdsRef.current = {};
       pendingDeletePublicIdsRef.current = [];
+      const resolvedCategory = product.category || 'fashion';
       setName(product.name || '');
       setProductType(product.productType || 'physical');
-      setCategory(product.category || 'fashion');
+      setCategory(resolvedCategory);
       setDescription(product.description || '');
       setPrice(product.price ? String(product.price) : '');
       setCompareAtPrice(
@@ -288,7 +327,9 @@ export default function ProductModal({
         socialTwitter: product.socialTwitter || '',
       });
       setSocialErrors({});
-      setAttributes(product.attributes ? { ...product.attributes } : {});
+      setAttributes(
+        hydrateAttributesWithDefaults(resolvedCategory, product.attributes),
+      );
       setActiveTab('details');
       setNewAttributeKey('');
       setNewAttributeValue('');
@@ -452,24 +493,8 @@ export default function ProductModal({
       setProductType('service');
       setTrackInventory(false);
       setStockQuantity('');
-      setAttributes({ deliveryMethod: 'remote', serviceDurationMinutes: 60 });
-    } else {
-      if (newCat === 'fashion') {
-        setAttributes({ size: 'M', color: 'Black', gender: 'unisex' });
-      } else if (newCat === 'bags') {
-        setAttributes({ bagType: 'backpack', material: 'Leather' });
-      } else if (newCat === 'electronics') {
-        setAttributes({ brand: '', model: '', warrantyMonths: 12 });
-      } else if (newCat === 'books') {
-        setAttributes({ author: '', format: 'paperback' });
-      } else if (newCat === 'food') {
-        setAttributes({ perishable: false });
-      } else if (newCat === 'furniture') {
-        setAttributes({ material: 'Wood', assemblyRequired: false });
-      } else {
-        setAttributes({});
-      }
     }
+    setAttributes(getDefaultAttributesForCategory(newCat));
   };
 
   const handleAddAttribute = () => {

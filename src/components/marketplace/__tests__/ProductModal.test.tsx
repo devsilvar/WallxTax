@@ -965,4 +965,126 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
       );
     });
   });
+
+  it('hydrates missing default attribute fields in Edit mode for books, electronics, and furniture while preserving existing keys', async () => {
+    const baseEditProduct = {
+      businessId: 'biz_attr_edit',
+      slug: 'api-item',
+      productType: 'physical' as const,
+      description: '<p>Cleanly API-created item missing optional UI default attribute keys.</p>',
+      price: 25000,
+      compareAtPrice: null,
+      currency: 'NGN',
+      trackInventory: true,
+      stockQuantity: 4,
+      images: ['https://cdn.example.com/item.jpg'],
+      contactPhone: null,
+      contactWhatsapp: null,
+      purchaseUrl: null,
+      socialFacebook: null,
+      socialInstagram: null,
+      socialTiktok: null,
+      socialTwitter: null,
+      status: 'draft' as const,
+      rejectionReason: null,
+      takedownReason: null,
+      submittedAt: null,
+      approvedAt: null,
+      expiresAt: null,
+      soldAt: null,
+      archivedAt: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+
+    const onSaveBooks = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSaveBooks}
+        businessId='biz_attr_edit'
+        product={{
+          ...baseEditProduct,
+          id: 'prod_books_1',
+          name: 'Half of a Yellow Sun',
+          category: 'books',
+          attributes: { author: 'Chimamanda Ngozi Adichie' },
+        }}
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Category Specs/i }));
+    expect(screen.getByDisplayValue('Chimamanda Ngozi Adichie')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('paperback')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+    await waitFor(() => {
+      expect(onSaveBooks).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attributes: { author: 'Chimamanda Ngozi Adichie', format: 'paperback' },
+        }),
+        false,
+      );
+    });
+
+    // Electronics item missing model & warrantyMonths
+    rerender(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSaveBooks}
+        businessId='biz_attr_edit'
+        product={{
+          ...baseEditProduct,
+          id: 'prod_elec_1',
+          name: 'Noise Cancelling Headphones',
+          category: 'electronics',
+          attributes: { brand: 'Sony' },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Category Specs/i }));
+    expect(screen.getByPlaceholderText(/Sony, Apple, Samsung/i)).toHaveValue('Sony');
+    expect(screen.getByPlaceholderText(/WH-1000XM5/i)).toHaveValue('');
+    expect(screen.getByPlaceholderText('e.g. 12')).toHaveValue(12);
+
+    // Furniture item with custom finish & no material/assemblyRequired defaults
+    const onSaveFurniture = vi.fn().mockResolvedValue(undefined);
+    rerender(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSaveFurniture}
+        businessId='biz_attr_edit'
+        product={{
+          ...baseEditProduct,
+          id: 'prod_furn_1',
+          name: 'Writing Desk',
+          category: 'furniture',
+          attributes: { color: 'Walnut' },
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Category Specs/i }));
+    expect(screen.getByDisplayValue('Wood')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Walnut')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+    await waitFor(() => {
+      expect(onSaveFurniture).toHaveBeenCalledWith(
+        expect.objectContaining({
+          attributes: {
+            material: 'Wood',
+            assemblyRequired: false,
+            color: 'Walnut',
+          },
+        }),
+        false,
+      );
+    });
+  });
 });
