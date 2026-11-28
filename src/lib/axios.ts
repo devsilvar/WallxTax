@@ -61,9 +61,18 @@ function isNetworkishMessage(msg: string): boolean {
 }
 
 export function getErrorMessage(error: unknown, fallback?: string): string {
-  if (axios.isAxiosError<{ error?: { message?: string; code?: string } }>(error)) {
+  if (
+    axios.isAxiosError<{
+      error?: {
+        message?: string;
+        code?: string;
+        details?: Array<{ field?: string; message?: string }> | unknown;
+      };
+    }>(error)
+  ) {
     const code = error.response?.data?.error?.code;
     const serverMsg = error.response?.data?.error?.message;
+    const rawDetails = error.response?.data?.error?.details;
 
     // 1. Map known technical error codes to friendly text
     if (code && FRIENDLY_MESSAGES[code]) {
@@ -80,7 +89,22 @@ export function getErrorMessage(error: unknown, fallback?: string): string {
       return "Unable to connect. Please check your internet connection and try again.";
     }
 
-    // 4. Server returned a message that's safe to show
+    // 4. Surface actionable field-level Zod validation details instead of opaque "Invalid input data"
+    if (
+      Array.isArray(rawDetails) &&
+      rawDetails.length > 0 &&
+      (code === 'VALIDATION_ERROR' || !serverMsg || serverMsg === 'Invalid input data')
+    ) {
+      const detailMessages = rawDetails
+        .slice(0, 2)
+        .map((d: { field?: string; message?: string }) => d?.message?.trim())
+        .filter((m): m is string => Boolean(m));
+      if (detailMessages.length > 0) {
+        return detailMessages.join(' ');
+      }
+    }
+
+    // 5. Server returned a message that's safe to show
     return serverMsg || error.message || fallback || "An error occurred";
   }
 
