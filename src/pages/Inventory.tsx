@@ -8,6 +8,7 @@ import LockedSlotCard from '@/components/marketplace/LockedSlotCard.tsx';
 import ListingOptimizationPanel from '@/components/marketplace/ListingOptimizationPanel.tsx';
 import MarketplaceAnalyticsPanel from '@/components/marketplace/MarketplaceAnalyticsPanel.tsx';
 import Button from '@/components/ui/Button.tsx';
+import Modal from '@/components/ui/Modal.tsx';
 import PageLoader from '@/components/ui/PageLoader.tsx';
 import {
   Package,
@@ -54,6 +55,11 @@ export default function Inventory() {
   const [editingProduct, setEditingProduct] = useState<MarketplaceProduct | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [actionWarning, setActionWarning] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    type: 'mark_sold' | 'archive';
+    product: MarketplaceProduct;
+  } | null>(null);
   const [analyticsDays, setAnalyticsDays] = useState<number>(30);
 
   useEffect(() => {
@@ -79,12 +85,14 @@ export default function Inventory() {
     setEditingProduct(null);
     setIsModalOpen(true);
     setActionSuccess(null);
+    setActionWarning(null);
   };
 
   const handleOpenEdit = (product: MarketplaceProduct) => {
     setEditingProduct(product);
     setIsModalOpen(true);
     setActionSuccess(null);
+    setActionWarning(null);
   };
 
   const handleSaveProduct = async (payload: CreateProductPayload, submitImmediately: boolean) => {
@@ -130,8 +138,10 @@ export default function Inventory() {
 
   const handleSubmitForReview = async (product: MarketplaceProduct) => {
     if (!activeBusiness?.id) return;
+    setActionSuccess(null);
+    setActionWarning(null);
     if (product.listingScore && product.listingScore.score < 50) {
-      alert(
+      setActionWarning(
         `Listing strength is currently ${product.listingScore.score}/100. WallX requires a minimum score of 50 to submit for approval. Please edit the listing to add photos, detailed description, or attributes.`
       );
       return;
@@ -144,25 +154,19 @@ export default function Inventory() {
     }
   };
 
-  const handleMarkAsSold = async (product: MarketplaceProduct) => {
+  const handleMarkAsSold = (product: MarketplaceProduct) => {
     if (!activeBusiness?.id) return;
-    const confirmSold = window.confirm(
-      `Mark "${product.name}" as sold? This will move it to your archived items and free up an active showcase slot.`
-    );
-    if (!confirmSold) return;
-
-    try {
-      await markAsSold(activeBusiness.id, product.id, product.version);
-      setActionSuccess(`"${product.name}" marked as sold! An active slot has been freed.`);
-    } catch {
-      // Error handled in store
-    }
+    setActionSuccess(null);
+    setActionWarning(null);
+    setPendingConfirm({ type: 'mark_sold', product });
   };
 
   const handleRenew = async (product: MarketplaceProduct) => {
     if (!activeBusiness?.id) return;
+    setActionSuccess(null);
+    setActionWarning(null);
     if (emptySlotsCount <= 0) {
-      alert(
+      setActionWarning(
         `You have reached your showcase capacity of ${slotAllowance} active products. Archive or mark another product as sold before renewing this listing, or unlock an additional slot.`
       );
       return;
@@ -178,18 +182,28 @@ export default function Inventory() {
     }
   };
 
-  const handleArchive = async (product: MarketplaceProduct) => {
+  const handleArchive = (product: MarketplaceProduct) => {
     if (!activeBusiness?.id) return;
-    const confirmArchive = window.confirm(
-      `Are you sure you want to archive "${product.name}"? Archiving will remove it from active listings and free up an inventory slot.`
-    );
-    if (!confirmArchive) return;
+    setActionSuccess(null);
+    setActionWarning(null);
+    setPendingConfirm({ type: 'archive', product });
+  };
 
+  const handleConfirmPendingAction = async () => {
+    if (!activeBusiness?.id || !pendingConfirm) return;
+    const { type, product } = pendingConfirm;
     try {
-      await archiveProduct(activeBusiness.id, product.id, product.version);
-      setActionSuccess(`"${product.name}" archived. An inventory slot has been freed!`);
+      if (type === 'mark_sold') {
+        await markAsSold(activeBusiness.id, product.id, product.version);
+        setActionSuccess(`"${product.name}" marked as sold! An active slot has been freed.`);
+      } else {
+        await archiveProduct(activeBusiness.id, product.id, product.version);
+        setActionSuccess(`"${product.name}" archived. An inventory slot has been freed!`);
+      }
+      setPendingConfirm(null);
     } catch {
-      // Error handled in store
+      // Error handled in store; keep dialog closed so global error banner is visible
+      setPendingConfirm(null);
     }
   };
 
@@ -258,6 +272,26 @@ export default function Inventory() {
             type="button"
             onClick={() => setActionSuccess(null)}
             className="text-emerald-700 font-semibold hover:underline text-xs"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Action Warning Banner */}
+      {actionWarning && (
+        <div
+          role="alert"
+          className="p-4 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-between gap-3 text-sm text-amber-900"
+        >
+          <div className="flex items-start gap-2">
+            <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <span>{actionWarning}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActionWarning(null)}
+            className="text-amber-800 font-semibold hover:underline text-xs whitespace-nowrap"
           >
             Dismiss
           </button>
@@ -761,6 +795,48 @@ export default function Inventory() {
         totalContacts={totalContacts}
         onSuccess={(msg) => setActionSuccess(msg)}
       />
+
+      {/* In-App Confirmation Modal for Archive / Mark as Sold */}
+      <Modal
+        isOpen={Boolean(pendingConfirm)}
+        onClose={() => !submitting && setPendingConfirm(null)}
+        title={
+          pendingConfirm?.type === 'mark_sold'
+            ? 'Mark Product as Sold'
+            : 'Archive Listing'
+        }
+        size="sm"
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            <Button
+              subscriptionExempt
+              variant="ghost"
+              onClick={() => setPendingConfirm(null)}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              subscriptionExempt
+              variant={pendingConfirm?.type === 'archive' ? 'danger' : 'primary'}
+              onClick={handleConfirmPendingAction}
+              disabled={submitting}
+            >
+              {pendingConfirm?.type === 'mark_sold'
+                ? 'Confirm Mark as Sold'
+                : 'Confirm Archive'}
+            </Button>
+          </div>
+        }
+      >
+        {pendingConfirm && (
+          <p className="text-sm text-gray-700 leading-relaxed">
+            {pendingConfirm.type === 'mark_sold'
+              ? `Mark "${pendingConfirm.product.name}" as sold? This will move it to your archived items and free up an active showcase slot.`
+              : `Are you sure you want to archive "${pendingConfirm.product.name}"? Archiving will remove it from active listings and free up an inventory slot.`}
+          </p>
+        )}
+      </Modal>
     </div>
   );
 }
