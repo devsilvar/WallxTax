@@ -17,7 +17,28 @@ export type UseProductDraftOptions<T extends Record<string, unknown>> = {
 export type UseProductDraftResult = {
   hasDraft: boolean;
   clearDraft: () => void;
+  storageWarning: boolean;
 };
+
+function stripOversizedDataUris<T extends Record<string, unknown>>(payload: T): T {
+  let changed = false;
+  const next: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(payload)) {
+    if (Array.isArray(v)) {
+      const filtered = v.filter(
+        (item) => !(typeof item === 'string' && item.startsWith('data:'))
+      );
+      if (filtered.length !== v.length) changed = true;
+      next[k] = filtered;
+    } else if (typeof v === 'string' && v.startsWith('data:')) {
+      changed = true;
+      next[k] = '';
+    } else {
+      next[k] = v;
+    }
+  }
+  return (changed ? next : payload) as T;
+}
 
 function getSessionStorage(): Storage | null {
   if (typeof window === 'undefined') {
@@ -55,6 +76,7 @@ export function useProductDraft<T extends Record<string, unknown>>({
   debounceMs = DEFAULT_DEBOUNCE_MS,
 }: UseProductDraftOptions<T>): UseProductDraftResult {
   const [hasDraft, setHasDraft] = useState(false);
+  const [storageWarning, setStorageWarning] = useState(false);
 
   const storageDisabledRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -88,24 +110,33 @@ export function useProductDraft<T extends Record<string, unknown>>({
     if (!storage) {
       return;
     }
-    if (isEmptyRef.current(payload)) {
+    const compactPayload = stripOversizedDataUris(payload);
+    if (isEmptyRef.current(compactPayload)) {
       return;
     }
+    const serialized = JSON.stringify(compactPayload);
     try {
-      const serialized = JSON.stringify(payload);
       storage.setItem(key, serialized);
       lastPersistedJsonRef.current = serialized;
-    } catch {
-      // QuotaExceededError or blocked storage: fail softly without crashing the form
-      storageDisabledRef.current = true;
+      setStorageWarning(false);
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'SecurityError') {
+        storageDisabledRef.current = true;
+        return;
+      }
+      // QuotaExceededError is transient; warn cleanly without disabling future smaller writes
+      setStorageWarning(true);
     }
   }, []);
 
   const clearDraft = useCallback(() => {
     cancelPendingTimer();
     skipNextFlushRef.current = true;
-    lastPersistedJsonRef.current = JSON.stringify(latestValueRef.current);
+    lastPersistedJsonRef.current = JSON.stringify(
+      stripOversizedDataUris(latestValueRef.current),
+    );
     setHasDraft(false);
+    setStorageWarning(false);
 
     const key = buildDraftKey(businessId);
     if (!key) {
@@ -231,5 +262,5 @@ export function useProductDraft<T extends Record<string, unknown>>({
     };
   }, [draftKey, writeDraftNow]);
 
-  return { hasDraft, clearDraft };
+  return { hasDraft, clearDraft, storageWarning };
 }

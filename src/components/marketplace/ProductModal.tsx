@@ -430,7 +430,7 @@ export default function ProductModal({
       compareAtPrice,
       trackInventory,
       stockQuantity,
-      images,
+      images: images.filter((u) => !u.startsWith('data:')),
       contactPhone,
       contactWhatsapp,
       purchaseUrl,
@@ -488,7 +488,7 @@ export default function ProductModal({
     );
   }, []);
 
-  const { hasDraft, clearDraft } = useProductDraft({
+  const { hasDraft, clearDraft, storageWarning } = useProductDraft({
     businessId,
     enabled: isOpen && !isEditing,
     value: draftValue,
@@ -1066,6 +1066,15 @@ export default function ProductModal({
             >
               Discard draft
             </button>
+          </div>
+        )}
+
+        {!isEditing && storageWarning && (
+          <div className='p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-xs text-amber-800'>
+            <AlertCircle className='w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0' />
+            <span>
+              Browser draft storage is full. Your current form edits are still active, but may not restore if you close the tab.
+            </span>
           </div>
         )}
 

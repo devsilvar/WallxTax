@@ -176,5 +176,51 @@ describe('useProductDraft', () => {
       vi.advanceTimersByTime(600);
     });
     expect(setItemSpy).toHaveBeenCalledTimes(1);
+    expect(result.current.storageWarning).toBe(true);
+
+    // Subsequent write recovers cleanly once storage quota frees up (never permanently dead)
+    setItemSpy.mockRestore();
+    rerender({ value: { name: 'Light Draft', description: 'Recovered' } });
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(result.current.storageWarning).toBe(false);
+    expect(JSON.parse(window.sessionStorage.getItem('marketplace:product-draft:biz_quota')!).name).toBe('Light Draft');
+  });
+
+  it('strips multi-MB data: URI strings before writing to sessionStorage', () => {
+    type DraftWithImages = SampleDraft & { images: string[] };
+    const { rerender } = renderHook(
+      ({ value }: { value: DraftWithImages }) =>
+        useProductDraft({
+          businessId: 'biz_datauri',
+          enabled: true,
+          value,
+          isEmpty: (d) => !d.name.trim() && d.images.length === 0,
+          onRestore: vi.fn(),
+        }),
+      { initialProps: { value: { name: '', description: '', images: [] } as DraftWithImages } }
+    );
+
+    rerender({
+      value: {
+        name: 'Cloud Photo Item',
+        description: 'Specs',
+        images: [
+          'https://res.cloudinary.com/wallx/image/upload/v1/item.jpg',
+          `data:image/png;base64,${'A'.repeat(4000)}`,
+        ],
+      },
+    });
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+
+    const saved = JSON.parse(
+      window.sessionStorage.getItem('marketplace:product-draft:biz_datauri')!,
+    );
+    expect(saved.images).toEqual([
+      'https://res.cloudinary.com/wallx/image/upload/v1/item.jpg',
+    ]);
   });
 });
