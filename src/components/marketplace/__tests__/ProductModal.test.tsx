@@ -774,4 +774,124 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     ).toBeInTheDocument();
     expect(blockedSave).not.toHaveBeenCalled();
   });
+
+  it('rejects zero or non-numeric price/compareAtPrice values and blocks exponent keys', async () => {
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_price_zero',
+      JSON.stringify({
+        name: 'Pricing Edge Bag',
+        productType: 'physical',
+        category: 'bags',
+        description: '<p>Full grain vegetable-tanned handbag with solid brass clasp.</p>',
+        price: '0',
+        compareAtPrice: '0',
+        trackInventory: true,
+        stockQuantity: '4',
+        images: ['https://cdn.example.com/item.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'tote', material: 'Leather' },
+      }),
+    );
+
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_price_zero'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+
+    const priceInput = screen.getByPlaceholderText('e.g. 25000');
+    const oldPriceInput = screen.getByPlaceholderText('e.g. 35000');
+
+    // Pressing 'e' in number inputs is prevented
+    const keyEventPrevented = !fireEvent.keyDown(priceInput, { key: 'e' });
+    expect(keyEventPrevented).toBe(true);
+
+    // Price "0" must fail
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+    expect(
+      await screen.findByText('Please enter a valid price greater than 0.'),
+    ).toBeInTheDocument();
+
+    // Valid price + "0" old price must fail (never silently coerced or passed)
+    fireEvent.change(priceInput, { target: { value: '25000' } });
+    expect(
+      screen.getByText(/Old price must be a valid number greater than 0, or left blank\./i),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Whitespace-only optional old price succeeds cleanly
+    fireEvent.change(oldPriceInput, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          price: 25000,
+          compareAtPrice: null,
+        }),
+        false,
+      );
+    });
+  });
+
+  it('rejects non-numeric NaN compareAtPrice restored from draft instead of silently bypassing validation', async () => {
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_price_nan',
+      JSON.stringify({
+        name: 'Corrupt Draft Price Item',
+        productType: 'physical',
+        category: 'bags',
+        description: '<p>Structured everyday shopper tote with zippered pouch.</p>',
+        price: '15000',
+        compareAtPrice: '1e',
+        trackInventory: true,
+        stockQuantity: '2',
+        images: ['https://cdn.example.com/bag.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'tote', material: 'Leather' },
+      }),
+    );
+
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_price_nan'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Media & Contact/i }));
+
+    const errorMatches = await screen.findAllByText(
+      /Old price must be a valid number greater than 0, or left blank\./i,
+    );
+    expect(errorMatches.length).toBeGreaterThanOrEqual(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });

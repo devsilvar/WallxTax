@@ -197,16 +197,21 @@ export default function ProductModal({
   const [trackInventory, setTrackInventory] = useState(true);
   const [stockQuantity, setStockQuantity] = useState<string>('1');
 
- // Live discount preview derived from the two prices (same maths as the public site)
- const priceNum = Number(price);
- const compareNum = Number(compareAtPrice);
- const hasOldPrice = compareAtPrice.trim() !== '' && compareNum > 0;
- const discountPct =
-   hasOldPrice && priceNum > 0 && compareNum > priceNum
-     ? Math.round(((compareNum - priceNum) / compareNum) * 100)
-     : null;
- const savings = discountPct !== null ? compareNum - priceNum : null;
- const oldPriceTooLow = hasOldPrice && priceNum > 0 && compareNum <= priceNum;
+  // Live discount preview derived from the two prices (same maths as the public site)
+  const priceTrimmed = price.trim();
+  const compareTrimmed = compareAtPrice.trim();
+  const priceNum = Number(priceTrimmed);
+  const compareNum = Number(compareTrimmed);
+  const hasValidPrice = priceTrimmed !== '' && Number.isFinite(priceNum) && priceNum > 0;
+  const hasOldPriceInput = compareTrimmed !== '';
+  const hasValidOldPrice = hasOldPriceInput && Number.isFinite(compareNum) && compareNum > 0;
+  const oldPriceInvalid = hasOldPriceInput && !hasValidOldPrice;
+  const discountPct =
+    hasValidOldPrice && hasValidPrice && compareNum > priceNum
+      ? Math.round(((compareNum - priceNum) / compareNum) * 100)
+      : null;
+  const savings = discountPct !== null ? compareNum - priceNum : null;
+  const oldPriceTooLow = hasValidOldPrice && hasValidPrice && compareNum <= priceNum;
   // Images state
   const [images, setImages] = useState<string[]>([]);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -578,6 +583,32 @@ export default function ProductModal({
     setUploadError(null);
   };
 
+  const validatePricingFields = (): string | null => {
+    const pTrimmed = price.trim();
+    const numPrice = Number(pTrimmed);
+    if (!pTrimmed || !Number.isFinite(numPrice) || numPrice <= 0) {
+      return 'Please enter a valid price greater than 0.';
+    }
+    if (numPrice > 1_000_000_000) {
+      return 'Price cannot exceed ₦1,000,000,000.';
+    }
+
+    const cTrimmed = compareAtPrice.trim();
+    if (cTrimmed !== '') {
+      const numCompare = Number(cTrimmed);
+      if (!Number.isFinite(numCompare) || numCompare <= 0) {
+        return 'Old price must be a valid number greater than 0, or left blank.';
+      }
+      if (numCompare > 1_000_000_000) {
+        return 'Old price cannot exceed ₦1,000,000,000.';
+      }
+      if (numCompare < numPrice) {
+        return 'Old price must be higher than your price.';
+      }
+    }
+    return null;
+  };
+
   // ── Step Validations ──
   const validateCurrentStep = (targetStep: TabKey): boolean => {
     setValidationError(null);
@@ -598,21 +629,11 @@ export default function ProductModal({
       targetStep === 'attributes' ||
       targetStep === 'media'
     ) {
-      const numPrice = Number(price);
-      if (!numPrice || numPrice <= 0) {
-        setValidationError('Please enter a valid price greater than 0.');
+      const pricingError = validatePricingFields();
+      if (pricingError) {
+        setValidationError(pricingError);
         setActiveTab('pricing');
         return false;
-      }
-      if (compareAtPrice) {
-        const numCompare = Number(compareAtPrice);
-        if (numCompare < numPrice) {
-          setValidationError(
-            'Old price must be higher than your price.',
-          );
-          setActiveTab('pricing');
-          return false;
-        }
       }
       if (productType === 'physical' && trackInventory) {
         const qty = parseInt(stockQuantity, 10);
@@ -648,21 +669,11 @@ export default function ProductModal({
       setActiveTab('details');
       return false;
     }
-    const numPrice = Number(price);
-    if (!numPrice || numPrice <= 0) {
-      setValidationError('Please enter a valid price greater than 0.');
+    const pricingError = validatePricingFields();
+    if (pricingError) {
+      setValidationError(pricingError);
       setActiveTab('pricing');
       return false;
-    }
-    if (compareAtPrice) {
-      const numCompare = Number(compareAtPrice);
-      if (numCompare < numPrice) {
-        setValidationError(
-          'Old price must be higher than your price.',
-        );
-        setActiveTab('pricing');
-        return false;
-      }
     }
     if (productType === 'physical' && trackInventory) {
       const qty = parseInt(stockQuantity, 10);
@@ -700,8 +711,8 @@ export default function ProductModal({
       productType,
       category,
       description: description.trim(),
-      price: Number(price),
-      compareAtPrice: compareAtPrice ? Number(compareAtPrice) : null,
+      price: Number(price.trim()),
+      compareAtPrice: compareAtPrice.trim() ? Number(compareAtPrice.trim()) : null,
       currency: 'NGN',
       trackInventory: productType === 'physical' ? trackInventory : false,
       stockQuantity:
@@ -1016,8 +1027,13 @@ export default function ProductModal({
  </label>
  <Input
  type='number'
+ min='1'
+ step='any'
  placeholder='e.g. 25000'
  value={price}
+ onKeyDown={(e) => {
+   if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+ }}
  onChange={(e) => setPrice(e.target.value)}
  required
  />
@@ -1032,8 +1048,13 @@ export default function ProductModal({
  </label>
  <Input
  type='number'
+ min='1'
+ step='any'
  placeholder='e.g. 35000'
  value={compareAtPrice}
+ onKeyDown={(e) => {
+   if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
+ }}
  onChange={(e) => setCompareAtPrice(e.target.value)}
  />
  <p className='text-xs text-gray-400 mt-1'>
@@ -1045,6 +1066,11 @@ export default function ProductModal({
  <span className='text-emerald-700'>· They save ₦{savings.toLocaleString()}</span>
  <span className='ml-auto text-gray-400 line-through'>₦{compareNum.toLocaleString()}</span>
  </div>
+ )}
+ {oldPriceInvalid && (
+ <p className='text-xs text-red-600 mt-1'>
+ Old price must be a valid number greater than 0, or left blank.
+ </p>
  )}
  {oldPriceTooLow && (
  <p className='text-xs text-amber-600 mt-1'>
