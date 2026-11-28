@@ -7,6 +7,7 @@ import AuthLayout from '@/components/layout/AuthLayout.tsx';
 import AppLayout from '@/components/layout/AppLayout.tsx';
 import ProtectedRoute from '@/routes/ProtectedRoute.tsx';
 import GuestRoute from '@/routes/GuestRoute.tsx';
+import PermissionGate from '@/components/auth/PermissionGate.tsx';
 import PageLoader from '@/components/ui/PageLoader.tsx';
 import ScrollToTop from '@/components/ScrollToTop.tsx';
 import MaintenanceScreen from '@/components/MaintenanceScreen.tsx';
@@ -163,7 +164,22 @@ function AppRoutes() {
                 <Route path="/customers" element={<Customers />} />
                 <Route path="/customers/:customerId" element={<CustomerDetail />} />
                 <Route path="/inventory" element={<Inventory />} />
-                <Route path="/ai" element={<AIAssistant />} />
+                <Route
+                  path='/ai'
+                  element={
+                    <PermissionGate
+                      requires='ai.use'
+                      fallback={
+                        <div className='p-8 text-center text-[14px] text-neutral-600'>
+                          Your role does not include access to the AI assistant.
+                          Ask a business owner or manager to grant it.
+                        </div>
+                      }
+                    >
+                      <AIAssistant />
+                    </PermissionGate>
+                  }
+                />
                 <Route path="/tax" element={<TaxReports />} />
                 <Route path="/payments" element={<Navigate to="/tax?tab=payments" replace />} />
                 <Route path="/payments/callback" element={<PaymentCallback />} />
