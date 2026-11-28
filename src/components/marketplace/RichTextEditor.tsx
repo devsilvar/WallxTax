@@ -21,14 +21,17 @@ import {
 import { renderDescriptionToSafeHtml, stripHtmlToText } from '@/lib/description.ts';
 
 const DEFAULT_MIN_QUALITY_LENGTH = 120;
-const DEFAULT_MAX_HTML_LENGTH = 6000;
-const HTML_WARNING_THRESHOLD = 5200;
+const DEFAULT_MAX_PLAIN_LENGTH = 4000;
+const PLAIN_WARNING_THRESHOLD = 3600;
+const DEFAULT_MAX_HTML_LENGTH = 16000;
+const HTML_WARNING_THRESHOLD = 14000;
 
 export type RichTextEditorProps = {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   minLength?: number;
+  maxPlainLength?: number;
   maxLength?: number;
   rows?: number;
   id?: string;
@@ -153,6 +156,7 @@ export function RichTextEditor({
   onChange,
   placeholder = 'Write a clear product description...',
   minLength = DEFAULT_MIN_QUALITY_LENGTH,
+  maxPlainLength = DEFAULT_MAX_PLAIN_LENGTH,
   maxLength = DEFAULT_MAX_HTML_LENGTH,
   rows = 6,
   id,
@@ -298,6 +302,7 @@ export function RichTextEditor({
 
   const plainCount = activeFlags?.plainLength ?? stripHtmlToText(value).length;
   const htmlCount = value.length;
+  const isOverPlainLimit = plainCount > maxPlainLength;
   const isOverHtmlLimit = htmlCount > maxLength;
   const meetsQualityGoal = plainCount >= minLength;
   const previewHtml = useMemo(() => {
@@ -473,13 +478,19 @@ export function RichTextEditor({
       <div className='flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-gray-50 border-t border-gray-200 text-xs'>
         <span
           className={
-            meetsQualityGoal
-              ? 'inline-flex items-center gap-1 text-emerald-700 font-medium'
-              : 'text-gray-600'
+            isOverPlainLimit
+              ? 'text-red-600 font-medium'
+              : plainCount >= PLAIN_WARNING_THRESHOLD
+                ? 'text-amber-700 font-medium'
+                : meetsQualityGoal
+                  ? 'inline-flex items-center gap-1 text-emerald-700 font-medium'
+                  : 'text-gray-600'
           }
         >
-          {meetsQualityGoal && <CheckCircle2 className='w-3.5 h-3.5' />}
-          {plainCount} / {minLength} chars {meetsQualityGoal ? '(quality target met)' : '(recommended minimum)'}
+          {!isOverPlainLimit && meetsQualityGoal && <CheckCircle2 className='w-3.5 h-3.5' />}
+          {plainCount >= PLAIN_WARNING_THRESHOLD
+            ? `${plainCount} / ${maxPlainLength} chars (${isOverPlainLimit ? 'limit exceeded' : 'max readable'})`
+            : `${plainCount} / ${minLength} chars ${meetsQualityGoal ? '(quality target met)' : '(recommended minimum)'}`}
         </span>
 
         {htmlCount >= HTML_WARNING_THRESHOLD && (

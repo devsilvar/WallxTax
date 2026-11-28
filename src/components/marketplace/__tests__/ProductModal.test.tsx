@@ -683,4 +683,95 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     expect(screen.getByAltText('Product preview 1')).toBeInTheDocument();
     expect(mockDeleteImage).not.toHaveBeenCalled();
   });
+
+  it('allows TipTap HTML past 6000 raw chars when readable text is under 4000, and rejects > 4000 readable chars', async () => {
+    const linkSegment =
+      '<p><a href="https://example.com/catalog/item" target="_blank" rel="noopener noreferrer nofollow">Shop item</a> details. </p>';
+    const richWithOverhead = linkSegment.repeat(55); // ~6930 HTML chars, 1045 readable chars
+    expect(richWithOverhead.length).toBeGreaterThan(6000);
+
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_richtext_len',
+      JSON.stringify({
+        name: 'Rich Link Catalog Product',
+        productType: 'physical',
+        category: 'bags',
+        description: richWithOverhead,
+        price: '19500',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '4',
+        images: ['https://cdn.example.com/item.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'tote', material: 'Canvas' },
+      }),
+    );
+
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_richtext_len'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    advanceToMediaStep();
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    unmount();
+
+    // Now test readable text > 4000 is rejected clearly
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_plain_overflow',
+      JSON.stringify({
+        name: 'Oversized Copy Bag',
+        productType: 'physical',
+        category: 'bags',
+        description: `<p>${'w'.repeat(4005)}</p>`,
+        price: '19500',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '4',
+        images: ['https://cdn.example.com/item.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'tote', material: 'Canvas' },
+      }),
+    );
+
+    const blockedSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={blockedSave}
+        businessId='biz_plain_overflow'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+
+    expect(
+      await screen.findByText(/Product description cannot exceed 4,000 readable characters\./i),
+    ).toBeInTheDocument();
+    expect(blockedSave).not.toHaveBeenCalled();
+  });
 });

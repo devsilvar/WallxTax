@@ -50,7 +50,23 @@ const DEFAULT_FASHION_ATTRIBUTES: Record<string, string> = {
   color: 'Black',
   gender: 'unisex',
 };
-const MAX_HTML_DESCRIPTION_LENGTH = 6000;
+const MIN_PLAIN_DESCRIPTION_LENGTH = 10;
+const MAX_PLAIN_DESCRIPTION_LENGTH = 4000;
+const MAX_HTML_DESCRIPTION_LENGTH = 16000;
+
+function validateDescriptionField(rawHtml: string): string | null {
+  const plainDescLength = stripHtmlToText(rawHtml).length;
+  if (plainDescLength < MIN_PLAIN_DESCRIPTION_LENGTH) {
+    return `Product description must be at least ${MIN_PLAIN_DESCRIPTION_LENGTH} characters.`;
+  }
+  if (plainDescLength > MAX_PLAIN_DESCRIPTION_LENGTH) {
+    return `Product description cannot exceed ${MAX_PLAIN_DESCRIPTION_LENGTH.toLocaleString()} readable characters.`;
+  }
+  if (rawHtml.trim().length > MAX_HTML_DESCRIPTION_LENGTH) {
+    return `Formatted description exceeds the ${MAX_HTML_DESCRIPTION_LENGTH.toLocaleString()}-character HTML storage limit.`;
+  }
+  return null;
+}
 
 type ProductDraftSnapshot = {
   name: string;
@@ -565,22 +581,14 @@ export default function ProductModal({
   // ── Step Validations ──
   const validateCurrentStep = (targetStep: TabKey): boolean => {
     setValidationError(null);
-    const plainDescLength = stripHtmlToText(description).length;
     if (activeTab === 'details') {
       if (!name.trim() || name.trim().length < 3) {
         setValidationError('Product name must be at least 3 characters.');
         return false;
       }
-      if (plainDescLength < 10) {
-        setValidationError(
-          'Product description must be at least 10 characters.',
-        );
-        return false;
-      }
-      if (description.trim().length > MAX_HTML_DESCRIPTION_LENGTH) {
-        setValidationError(
-          `Formatted description exceeds the ${MAX_HTML_DESCRIPTION_LENGTH.toLocaleString()}-character storage limit.`,
-        );
+      const descError = validateDescriptionField(description);
+      if (descError) {
+        setValidationError(descError);
         return false;
       }
     }
@@ -629,21 +637,14 @@ export default function ProductModal({
 
   const validateAllForSubmission = (submitImmediately: boolean): boolean => {
     setValidationError(null);
-    const plainDescLength = stripHtmlToText(description).length;
     if (!name.trim() || name.trim().length < 3) {
       setValidationError('Product name must be at least 3 characters.');
       setActiveTab('details');
       return false;
     }
-    if (plainDescLength < 10) {
-      setValidationError('Product description must be at least 10 characters.');
-      setActiveTab('details');
-      return false;
-    }
-    if (description.trim().length > MAX_HTML_DESCRIPTION_LENGTH) {
-      setValidationError(
-        `Formatted description exceeds the ${MAX_HTML_DESCRIPTION_LENGTH.toLocaleString()}-character storage limit.`,
-      );
+    const descError = validateDescriptionField(description);
+    if (descError) {
+      setValidationError(descError);
       setActiveTab('details');
       return false;
     }
@@ -992,6 +993,7 @@ export default function ProductModal({
                   onChange={setDescription}
                   placeholder='Describe your item, key highlights, materials, warranty, or delivery details...'
                   minLength={120}
+                  maxPlainLength={MAX_PLAIN_DESCRIPTION_LENGTH}
                   maxLength={MAX_HTML_DESCRIPTION_LENGTH}
                   rows={6}
                 />

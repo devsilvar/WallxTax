@@ -63,4 +63,23 @@ describe('RichTextEditor', () => {
 
     expect(screen.getByText(/Only http:\/\/ and https:\/\/ URLs are allowed/i)).toBeInTheDocument();
   });
+
+  it('tracks readable length up to 4000 chars separately from TipTap HTML storage overhead', () => {
+    const linkParagraph =
+      '<p><a href="https://example.com/item" target="_blank" rel="noopener noreferrer nofollow">View spec</a> details.</p>';
+    const richOver6000Html = linkParagraph.repeat(55); // readable < 4000, HTML > 6000
+    expect(richOver6000Html.length).toBeGreaterThan(6000);
+
+    const { rerender } = render(
+      <RichTextEditor value={richOver6000Html} onChange={vi.fn()} />
+    );
+
+    expect(screen.queryByText(/limit exceeded/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/formatted chars/i)).not.toBeInTheDocument();
+
+    const overPlainLimit = `<p>${'x'.repeat(4005)}</p>`;
+    rerender(<RichTextEditor value={overPlainLimit} onChange={vi.fn()} />);
+
+    expect(screen.getByText(/4005 \/ 4000 chars \(limit exceeded\)/i)).toBeInTheDocument();
+  });
 });
