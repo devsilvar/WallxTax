@@ -182,6 +182,7 @@ describe('Auth Store - Logout Cleanup', () => {
     localStorage.setItem('wallx_trial_started_at', '123');
     localStorage.setItem('hasSeenTrialWelcome', 'true');
     localStorage.setItem('ai_chats_v2_biz-1', '[]');
+    localStorage.setItem('ai_active_chat_biz-1', 'chat-1');
     localStorage.setItem('wallx_review_submitted', 'true');
     
     sessionStorage.setItem('pendingVerificationEmail', 'test@example.com');
@@ -203,6 +204,7 @@ describe('Auth Store - Logout Cleanup', () => {
     expect(localStorage.getItem('wallx_trial_started_at')).toBeNull();
     expect(localStorage.getItem('hasSeenTrialWelcome')).toBeNull();
     expect(localStorage.getItem('ai_chats_v2_biz-1')).toBeNull();
+    expect(localStorage.getItem('ai_active_chat_biz-1')).toBeNull();
     expect(localStorage.getItem('wallx_review_submitted')).toBeNull();
     
     expect(sessionStorage.getItem('pendingVerificationEmail')).toBeNull();
