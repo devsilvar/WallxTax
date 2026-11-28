@@ -490,7 +490,13 @@ export function RichTextEditor({
           {!isOverPlainLimit && meetsQualityGoal && <CheckCircle2 className='w-3.5 h-3.5' />}
           {plainCount >= PLAIN_WARNING_THRESHOLD
             ? `${plainCount} / ${maxPlainLength} chars (${isOverPlainLimit ? 'limit exceeded' : 'max readable'})`
-            : `${plainCount} / ${minLength} chars ${meetsQualityGoal ? '(quality target met)' : '(recommended minimum)'}`}
+            : `${plainCount} / ${minLength} chars ${
+                meetsQualityGoal
+                  ? '(quality target met)'
+                  : plainCount < 10
+                    ? '(10+ required; 120+ recommended)'
+                    : '(recommended for quality target)'
+              }`}
         </span>
 
         {htmlCount >= HTML_WARNING_THRESHOLD && (

@@ -1281,4 +1281,62 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
       expect(onSave).toHaveBeenCalledTimes(1);
     });
   });
+
+  it('rejects decimal stockQuantity values like 2.5 rather than truncating via parseInt', async () => {
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_stock_int',
+      JSON.stringify({
+        name: 'Strict Int Stock Bag',
+        productType: 'physical',
+        category: 'bags',
+        description: '<p>Genuine full-grain structured shoulder bag with lining.</p>',
+        price: '28000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '2.5',
+        images: ['https://cdn.example.com/bag.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'shoulder', material: 'Leather' },
+      }),
+    );
+
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_stock_int'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+
+    expect(
+      await screen.findByText(/valid whole-number stock quantity/i),
+    ).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByPlaceholderText('e.g. 10'), {
+      target: { value: '0' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ stockQuantity: 0 }),
+        false,
+      );
+    });
+  });
 });

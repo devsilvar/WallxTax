@@ -714,6 +714,15 @@ export default function ProductModal({
     return null;
   };
 
+  const validateStockQuantityField = (): string | null => {
+    if (productType === 'physical' && trackInventory) {
+      if (!/^\d+$/.test(stockQuantity.trim())) {
+        return 'Please provide a valid whole-number stock quantity (0 or greater).';
+      }
+    }
+    return null;
+  };
+
   // ── Step Validations ──
   const validateCurrentStep = (targetStep: TabKey): boolean => {
     setValidationError(null);
@@ -740,15 +749,11 @@ export default function ProductModal({
         setActiveTab('pricing');
         return false;
       }
-      if (productType === 'physical' && trackInventory) {
-        const qty = parseInt(stockQuantity, 10);
-        if (isNaN(qty) || qty < 0) {
-          setValidationError(
-            'Please provide a valid stock quantity (0 or greater).',
-          );
-          setActiveTab('pricing');
-          return false;
-        }
+      const stockError = validateStockQuantityField();
+      if (stockError) {
+        setValidationError(stockError);
+        setActiveTab('pricing');
+        return false;
       }
     }
 
@@ -789,15 +794,11 @@ export default function ProductModal({
       setActiveTab('pricing');
       return false;
     }
-    if (productType === 'physical' && trackInventory) {
-      const qty = parseInt(stockQuantity, 10);
-      if (isNaN(qty) || qty < 0) {
-        setValidationError(
-          'Please provide a valid stock quantity (0 or greater).',
-        );
-        setActiveTab('pricing');
-        return false;
-      }
+    const stockError = validateStockQuantityField();
+    if (stockError) {
+      setValidationError(stockError);
+      setActiveTab('pricing');
+      return false;
     }
     const attrError = validateCategoryAttributes(category, attributes);
     if (attrError) {
@@ -839,7 +840,7 @@ export default function ProductModal({
       trackInventory: productType === 'physical' ? trackInventory : false,
       stockQuantity:
         productType === 'physical' && trackInventory
-          ? parseInt(stockQuantity, 10) || 0
+          ? Number.parseInt(stockQuantity.trim(), 10)
           : null,
       attributes: Object.keys(attributes).length > 0 ? { ...attributes } : {},
       images,
@@ -1148,7 +1149,7 @@ export default function ProductModal({
               </Suspense>
               <p className='text-xs text-purple-600 mt-1 flex items-center gap-1'>
                 <Info className='w-3 h-3' />
-                Format your listing visually with headings, bold, lists, links, and live preview.
+                Minimum 10 readable characters required to save; 120+ earns full quality score.
               </p>
             </div>
           </div>
@@ -1283,8 +1284,12 @@ export default function ProductModal({
                       type='number'
                       placeholder='e.g. 10'
                       value={stockQuantity}
+                      onKeyDown={(e) => {
+                        if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault();
+                      }}
                       onChange={(e) => setStockQuantity(e.target.value)}
                       min='0'
+                      step='1'
                     />
                   </div>
                 )}
@@ -1409,14 +1414,29 @@ export default function ProductModal({
                   </label>
                   <Input
                     type='number'
+                    min='0'
+                    step='1'
                     placeholder='e.g. 12'
                     value={attributes.warrantyMonths ?? ''}
-                    onChange={(e) =>
-                      setAttributes({
-                        ...attributes,
-                        warrantyMonths: Number(e.target.value) || 0,
-                      })
-                    }
+                    onKeyDown={(e) => {
+                      if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault();
+                    }}
+                    onChange={(e) => {
+                      const raw = e.target.value.trim();
+                      if (raw === '') {
+                        const next = { ...attributes };
+                        delete next.warrantyMonths;
+                        setAttributes(next);
+                        return;
+                      }
+                      const parsed = Number(raw);
+                      if (Number.isFinite(parsed) && parsed >= 0) {
+                        setAttributes({
+                          ...attributes,
+                          warrantyMonths: Math.floor(parsed),
+                        });
+                      }
+                    }}
                   />
                 </div>
               </div>

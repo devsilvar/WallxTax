@@ -81,5 +81,8 @@ describe('RichTextEditor', () => {
     rerender(<RichTextEditor value={overPlainLimit} onChange={vi.fn()} />);
 
     expect(screen.getByText(/4005 \/ 4000 chars \(limit exceeded\)/i)).toBeInTheDocument();
+
+    rerender(<RichTextEditor value='<p>Hi</p>' onChange={vi.fn()} />);
+    expect(screen.getByText(/2 \/ 120 chars \(10\+ required; 120\+ recommended\)/i)).toBeInTheDocument();
   });
 });
