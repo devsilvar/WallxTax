@@ -38,61 +38,62 @@ interface Chat {
   messages: Message[];
 }
 
-interface QuestionCategory {
+interface StarterQuestion {
+  intent: 'health' | 'expenses' | 'tax' | 'improve';
   title: string;
   icon: typeof TrendingUp;
   accent: string;
-  questions: string[];
+  question: string;
 }
 
-const QUESTION_CATEGORIES: QuestionCategory[] = [
+const STARTER_QUESTIONS: StarterQuestion[] = [
   {
+    intent: 'health',
     title: 'Business health',
     icon: TrendingUp,
     accent: 'text-emerald-700 bg-emerald-50 ring-emerald-700/10',
-    questions: [
-      'How is my business performing this month?',
-      'Is my profit margin healthy compared to target?',
-    ],
+    question: 'How is my business performing this month?',
   },
   {
-    title: 'Diagnostics',
+    intent: 'expenses',
+    title: 'Expenses & spending',
     icon: AlertTriangle,
     accent: 'text-rose-700 bg-rose-50 ring-rose-700/10',
-    questions: [
-      'What is going wrong about my business right now?',
-      'Where am I spending or losing the most money?',
-    ],
+    question: 'Where am I spending the most money?',
   },
   {
-    title: 'Growth',
-    icon: Lightbulb,
-    accent: 'text-amber-700 bg-amber-50 ring-amber-700/10',
-    questions: [
-      'What can I improve to increase my profits?',
-      'Which expenses should I reduce first?',
-    ],
-  },
-  {
+    intent: 'tax',
     title: 'Tax & compliance',
     icon: ShieldCheck,
     accent: 'text-primary-700 bg-primary-50 ring-primary-700/10',
-    questions: [
-      'What is my tax payable and next NRS deadline?',
-      'How much revenue is tied up in unpaid invoices?',
-    ],
+    question: 'What is my tax payable and next NRS deadline?',
+  },
+  {
+    intent: 'improve',
+    title: 'Growth & advice',
+    icon: Lightbulb,
+    accent: 'text-amber-700 bg-amber-50 ring-amber-700/10',
+    question: 'What should I improve in my business?',
   },
 ];
 
-const FOLLOW_UPS = [
-  'Where am I spending the most money?',
-  'What is my tax payable and next NRS deadline?',
-  'What can I improve to increase my profits?',
-];
+function detectClientIntent(query: string): StarterQuestion['intent'] {
+  const q = query.toLowerCase();
+  if (/(tax|firs|nrs|deadline|due|remit|payable|owe|vat)/.test(q)) return 'tax';
+  if (/(spend|spending|expense|cost|biggest|most money|where am i)/.test(q)) return 'expenses';
+  if (/(improve|better|fix|advice|grow|recommend|should i)/.test(q)) return 'improve';
+  return 'health';
+}
+
+function getFollowUps(messages: Message[]): string[] {
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
+  const currentIntent = detectClientIntent(lastUser);
+  return STARTER_QUESTIONS.filter((s) => s.intent !== currentIntent).map((s) => s.question);
+}
 
 const MAX_MESSAGES = 40;
-const chatsKey = (id: string) => `ai_chats_${id}`;
-const activeKey = (id: string) => `ai_active_${id}`;
+const chatsKey = (id: string) => `ai_chats_v2_${id}`;
+const activeKey = (id: string) => `ai_active_chat_${id}`;
 
 function deriveTitle(messages: Message[]) {
   const first = messages.find((m) => m.role === 'user')?.content ?? '';
@@ -139,6 +140,17 @@ function clockTime(ts: number) {
 }
 
 function readChats(bizId: string): Chat[] {
+  // One-time migration from the pre-v2 keys, which logout() never cleared.
+  const migratedKey = chatsKey(bizId);
+  if (!localStorage.getItem(migratedKey)) {
+    const legacyChats = localStorage.getItem(`ai_chats_${bizId}`);
+    const legacyActive = localStorage.getItem(`ai_active_${bizId}`);
+    if (legacyChats) localStorage.setItem(migratedKey, legacyChats);
+    if (legacyActive) localStorage.setItem(activeKey(bizId), legacyActive);
+  }
+  localStorage.removeItem(`ai_chats_${bizId}`);
+  localStorage.removeItem(`ai_active_${bizId}`);
+
   const key = chatsKey(bizId);
   const raw = localStorage.getItem(key);
   if (raw) {
@@ -494,9 +506,26 @@ export default function AIAssistant() {
         messages: [...c.messages, replyMessage].slice(-MAX_MESSAGES),
       }));
     } catch (err: any) {
-      const msg =
+      const status = err.response?.status;
+      const code = err.response?.data?.error?.code;
+      let msg =
         err.response?.data?.error?.message ||
         'Something went wrong reaching the analysis service.';
+      let toastMsg = 'Could not reach the assistant';
+
+      if (status === 503 && code === 'AI_DISABLED') {
+        msg = 'The assistant is temporarily unavailable.';
+        toastMsg = 'The assistant is temporarily unavailable.';
+      } else if (status === 403 && code === 'AI_QUERY_LIMIT_REACHED') {
+        msg =
+          err.response?.data?.error?.message ||
+          "You've reached your monthly AI query limit. Upgrade your plan for more queries.";
+        toastMsg = 'Monthly AI query limit reached';
+      } else if (status === 403 && (code === 'PERMISSION_DENIED' || code === 'FORBIDDEN')) {
+        msg = 'Ask an owner for AI access.';
+        toastMsg = 'Ask an owner for AI access.';
+      }
+
       const errorMessage: Message = {
         id: `${Date.now()}-a`,
         role: 'assistant',
@@ -508,7 +537,7 @@ export default function AIAssistant() {
         ...c,
         messages: [...c.messages, errorMessage].slice(-MAX_MESSAGES),
       }));
-      toast.error('Could not reach the assistant');
+      toast.error(toastMsg);
     } finally {
       setLoading(false);
     }
@@ -706,36 +735,29 @@ export default function AIAssistant() {
                   </div>
 
                   <div className='grid gap-2.5 sm:grid-cols-2'>
-                    {QUESTION_CATEGORIES.map((cat) => {
-                      const Icon = cat.icon;
+                    {STARTER_QUESTIONS.map((starter) => {
+                      const Icon = starter.icon;
                       return (
-                        <div
-                          key={cat.title}
-                          className='rounded-2xl border border-gray-200 bg-white p-3.5 transition-colors hover:border-gray-300'
+                        <button
+                          key={starter.intent}
+                          onClick={() => sendMessage(starter.question)}
+                          className='group flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-4 text-left transition-colors hover:border-gray-300 hover:bg-gray-50/50'
                         >
-                          <div className='mb-2 flex items-center gap-2'>
+                          <div className='mb-2.5 flex items-center gap-2'>
                             <span
-                              className={`flex h-6 w-6 items-center justify-center rounded-md ring-1 ring-inset ${cat.accent}`}
+                              className={`flex h-6 w-6 items-center justify-center rounded-md ring-1 ring-inset ${starter.accent}`}
                             >
                               <Icon className='h-3.5 w-3.5' />
                             </span>
                             <span className='text-xs font-semibold text-gray-800'>
-                              {cat.title}
+                              {starter.title}
                             </span>
                           </div>
-                          <div className='space-y-0.5'>
-                            {cat.questions.map((q) => (
-                              <button
-                                key={q}
-                                onClick={() => sendMessage(q)}
-                                className='group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[0.8125rem] leading-snug text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900'
-                              >
-                                <span className='flex-1'>{q}</span>
-                                <Send className='h-3 w-3 shrink-0 text-gray-300 transition-colors group-hover:text-gray-600' />
-                              </button>
-                            ))}
+                          <div className='flex items-center gap-2 text-[0.875rem] font-medium leading-snug text-gray-700 group-hover:text-gray-900'>
+                            <span className='flex-1'>{starter.question}</span>
+                            <Send className='h-3.5 w-3.5 shrink-0 text-gray-300 transition-colors group-hover:text-gray-600' />
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -840,7 +862,7 @@ export default function AIAssistant() {
                       <span className='text-[11px] font-medium text-gray-400'>
                         Ask next
                       </span>
-                      {FOLLOW_UPS.map((f) => (
+                      {getFollowUps(messages).map((f) => (
                         <button
                           key={f}
                           onClick={() => sendMessage(f)}
