@@ -28,11 +28,11 @@ interface MarketplaceState {
   fetchProducts: (businessId: string) => Promise<void>;
   fetchProduct: (businessId: string, id: string) => Promise<MarketplaceProduct | null>;
   createProduct: (businessId: string, payload: CreateProductPayload) => Promise<MarketplaceProduct>;
-  updateProduct: (businessId: string, id: string, payload: UpdateProductPayload) => Promise<MarketplaceProduct>;
-  submitForApproval: (businessId: string, id: string) => Promise<MarketplaceProduct>;
-  archiveProduct: (businessId: string, id: string) => Promise<MarketplaceProduct>;
-  markAsSold: (businessId: string, id: string) => Promise<MarketplaceProduct>;
-  renewProduct: (businessId: string, id: string) => Promise<MarketplaceProduct>;
+  updateProduct: (businessId: string, id: string, payload: UpdateProductPayload, expectedVersion?: number) => Promise<MarketplaceProduct>;
+  submitForApproval: (businessId: string, id: string, expectedVersion?: number) => Promise<MarketplaceProduct>;
+  archiveProduct: (businessId: string, id: string, expectedVersion?: number) => Promise<MarketplaceProduct>;
+  markAsSold: (businessId: string, id: string, expectedVersion?: number) => Promise<MarketplaceProduct>;
+  renewProduct: (businessId: string, id: string, expectedVersion?: number) => Promise<MarketplaceProduct>;
   purchaseSlotsViaWallet: (businessId: string, slots?: number) => Promise<SlotPurchaseResponse>;
   submitSlotProof: (businessId: string, slots: number, proof: File) => Promise<{ purchase: MarketplaceSlotPurchase; status: string }>;
   getWalletBalance: () => Promise<number>;
@@ -55,7 +55,31 @@ function patchInList(products: MarketplaceProduct[], updated: MarketplaceProduct
   return next;
 }
 
-export const useMarketplaceStore = create<MarketplaceState>((set) => ({
+function buildIfMatchConfig(
+  state: MarketplaceState,
+  productId: string,
+  explicitVersion?: number
+): { headers: { 'If-Match': string } } | undefined {
+  const ver =
+    explicitVersion ??
+    state.products.find((p) => p.id === productId)?.version ??
+    (state.activeProduct?.id === productId ? state.activeProduct.version : undefined);
+  if (typeof ver === 'number' && Number.isInteger(ver) && ver >= 1) {
+    return { headers: { 'If-Match': `"${ver}"` } };
+  }
+  return undefined;
+}
+
+function isConcurrencyConflict(err: unknown): boolean {
+  return Boolean(
+    err &&
+      typeof err === 'object' &&
+      'response' in err &&
+      (err as { response?: { status?: number } }).response?.status === 409
+  );
+}
+
+export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
   products: [],
   loading: false,
   error: null,
@@ -129,10 +153,18 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
     }
   },
 
-  updateProduct: async (businessId: string, id: string, payload: UpdateProductPayload) => {
+  updateProduct: async (
+    businessId: string,
+    id: string,
+    payload: UpdateProductPayload,
+    expectedVersion?: number
+  ) => {
     set({ submitting: true, error: null });
+    const config = buildIfMatchConfig(get(), id, expectedVersion ?? payload.version);
     try {
-      const { data } = await api.patch(`${basePath(businessId)}/${id}`, payload);
+      const { data } = config
+        ? await api.patch(`${basePath(businessId)}/${id}`, payload, config)
+        : await api.patch(`${basePath(businessId)}/${id}`, payload);
       const updated = data.data;
       set((state) => ({
         products: patchInList(state.products, updated),
@@ -140,6 +172,9 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
       }));
       return updated;
     } catch (err: any) {
+      if (isConcurrencyConflict(err)) {
+        void get().fetchProducts(businessId);
+      }
       const message = getErrorMessage(err, 'Failed to update product');
       set({ error: message });
       throw new Error(message);
@@ -148,10 +183,13 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
     }
   },
 
-  submitForApproval: async (businessId: string, id: string) => {
+  submitForApproval: async (businessId: string, id: string, expectedVersion?: number) => {
     set({ submitting: true, error: null });
+    const config = buildIfMatchConfig(get(), id, expectedVersion);
     try {
-      const { data } = await api.post(`${basePath(businessId)}/${id}/submit`);
+      const { data } = config
+        ? await api.post(`${basePath(businessId)}/${id}/submit`, undefined, config)
+        : await api.post(`${basePath(businessId)}/${id}/submit`);
       const updated = data.data;
       set((state) => ({
         products: patchInList(state.products, updated),
@@ -159,6 +197,9 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
       }));
       return updated;
     } catch (err: any) {
+      if (isConcurrencyConflict(err)) {
+        void get().fetchProducts(businessId);
+      }
       const message = getErrorMessage(err, 'Failed to submit product for approval');
       set({ error: message });
       throw new Error(message);
@@ -167,10 +208,13 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
     }
   },
 
-  archiveProduct: async (businessId: string, id: string) => {
+  archiveProduct: async (businessId: string, id: string, expectedVersion?: number) => {
     set({ submitting: true, error: null });
+    const config = buildIfMatchConfig(get(), id, expectedVersion);
     try {
-      const { data } = await api.post(`${basePath(businessId)}/${id}/archive`);
+      const { data } = config
+        ? await api.post(`${basePath(businessId)}/${id}/archive`, undefined, config)
+        : await api.post(`${basePath(businessId)}/${id}/archive`);
       const updated = data.data;
       set((state) => ({
         products: patchInList(state.products, updated),
@@ -178,6 +222,9 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
       }));
       return updated;
     } catch (err: any) {
+      if (isConcurrencyConflict(err)) {
+        void get().fetchProducts(businessId);
+      }
       const message = getErrorMessage(err, 'Failed to archive product');
       set({ error: message });
       throw new Error(message);
@@ -186,10 +233,13 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
     }
   },
 
-  markAsSold: async (businessId: string, id: string) => {
+  markAsSold: async (businessId: string, id: string, expectedVersion?: number) => {
     set({ submitting: true, error: null });
+    const config = buildIfMatchConfig(get(), id, expectedVersion);
     try {
-      const { data } = await api.post(`${basePath(businessId)}/${id}/mark-sold`);
+      const { data } = config
+        ? await api.post(`${basePath(businessId)}/${id}/mark-sold`, undefined, config)
+        : await api.post(`${basePath(businessId)}/${id}/mark-sold`);
       const updated = data.data;
       set((state) => ({
         products: patchInList(state.products, updated),
@@ -197,6 +247,9 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
       }));
       return updated;
     } catch (err: unknown) {
+      if (isConcurrencyConflict(err)) {
+        void get().fetchProducts(businessId);
+      }
       const message = getErrorMessage(err, 'Failed to mark product as sold');
       set({ error: message });
       throw new Error(message);
@@ -205,10 +258,13 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
     }
   },
 
-  renewProduct: async (businessId: string, id: string) => {
+  renewProduct: async (businessId: string, id: string, expectedVersion?: number) => {
     set({ submitting: true, error: null });
+    const config = buildIfMatchConfig(get(), id, expectedVersion);
     try {
-      const { data } = await api.post(`${basePath(businessId)}/${id}/renew`);
+      const { data } = config
+        ? await api.post(`${basePath(businessId)}/${id}/renew`, undefined, config)
+        : await api.post(`${basePath(businessId)}/${id}/renew`);
       const updated = data.data;
       set((state) => ({
         products: patchInList(state.products, updated),
@@ -216,6 +272,9 @@ export const useMarketplaceStore = create<MarketplaceState>((set) => ({
       }));
       return updated;
     } catch (err: unknown) {
+      if (isConcurrencyConflict(err)) {
+        void get().fetchProducts(businessId);
+      }
       const message = getErrorMessage(err, 'Failed to renew product listing');
       set({ error: message });
       throw new Error(message);

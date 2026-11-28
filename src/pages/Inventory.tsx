@@ -91,7 +91,12 @@ export default function Inventory() {
     if (!activeBusiness?.id) return;
 
     if (editingProduct) {
-      const updated = await updateProduct(activeBusiness.id, editingProduct.id, payload);
+      const updated = await updateProduct(
+        activeBusiness.id,
+        editingProduct.id,
+        payload,
+        editingProduct.version,
+      );
       if (updated.status === 'pending_approval') {
         setActionSuccess(`"${updated.name}" updated and sent back for review. You'll be notified once approved.`);
       } else if (submitImmediately) {
@@ -101,7 +106,7 @@ export default function Inventory() {
           );
           return;
         }
-        await submitForApproval(activeBusiness.id, updated.id);
+        await submitForApproval(activeBusiness.id, updated.id, updated.version);
         setActionSuccess(`"${updated.name}" updated and submitted for approval!`);
       } else {
         setActionSuccess(`"${updated.name}" updated successfully.`);
@@ -115,7 +120,7 @@ export default function Inventory() {
           );
           return;
         }
-        await submitForApproval(activeBusiness.id, created.id);
+        await submitForApproval(activeBusiness.id, created.id, created.version);
         setActionSuccess(`"${created.name}" created and submitted for review!`);
       } else {
         setActionSuccess(`"${created.name}" saved as draft.`);
@@ -132,7 +137,7 @@ export default function Inventory() {
       return;
     }
     try {
-      await submitForApproval(activeBusiness.id, product.id);
+      await submitForApproval(activeBusiness.id, product.id, product.version);
       setActionSuccess(`"${product.name}" submitted for moderation review.`);
     } catch {
       // Error handled in store
@@ -147,7 +152,7 @@ export default function Inventory() {
     if (!confirmSold) return;
 
     try {
-      await markAsSold(activeBusiness.id, product.id);
+      await markAsSold(activeBusiness.id, product.id, product.version);
       setActionSuccess(`"${product.name}" marked as sold! An active slot has been freed.`);
     } catch {
       // Error handled in store
@@ -164,7 +169,7 @@ export default function Inventory() {
     }
 
     try {
-      await renewProduct(activeBusiness.id, product.id);
+      await renewProduct(activeBusiness.id, product.id, product.version);
       setActionSuccess(
         `"${product.name}" renewed for another 90 days and restored to your active showcase!`
       );
@@ -181,7 +186,7 @@ export default function Inventory() {
     if (!confirmArchive) return;
 
     try {
-      await archiveProduct(activeBusiness.id, product.id);
+      await archiveProduct(activeBusiness.id, product.id, product.version);
       setActionSuccess(`"${product.name}" archived. An inventory slot has been freed!`);
     } catch {
       // Error handled in store

@@ -1619,6 +1619,7 @@ export interface MarketplaceProduct {
   soldAt?: string | null;
   viewCount?: number;
   contactCount?: number;
+  version?: number;
   listingScore?: ListingScore;
   createdAt: string;
   updatedAt: string;
@@ -1645,7 +1646,9 @@ export interface CreateProductPayload {
   socialTwitter?: string | null;
 }
 
-export type UpdateProductPayload = Partial<CreateProductPayload>;
+export type UpdateProductPayload = Partial<CreateProductPayload> & {
+  version?: number;
+};
 
 export interface MarketplaceSlotPurchase {
   id: string;

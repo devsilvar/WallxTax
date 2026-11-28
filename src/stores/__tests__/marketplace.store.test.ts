@@ -251,4 +251,51 @@ describe('useMarketplaceStore - Unit & Integration Tests (Phase 7)', () => {
     expect(state.error).toBeNull();
     expect(state.activeProduct).toBeNull();
   });
+
+  it('sends If-Match header when version is known and refreshes list on 409 concurrency conflict', async () => {
+    const versionedProduct: MarketplaceProduct = {
+      ...sampleProduct,
+      version: 3,
+    };
+    useMarketplaceStore.setState({ products: [versionedProduct] });
+
+    const patchSpy = vi.spyOn(api, 'patch').mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: { ...versionedProduct, price: 47000, version: 4 },
+      },
+    });
+
+    const updated = await useMarketplaceStore
+      .getState()
+      .updateProduct(businessId, 'prod_1', { price: 47000 });
+
+    expect(updated.version).toBe(4);
+    expect(patchSpy).toHaveBeenCalledWith(
+      `/businesses/${businessId}/marketplace/prod_1`,
+      { price: 47000 },
+      { headers: { 'If-Match': '"3"' } }
+    );
+
+    const postSpy = vi.spyOn(api, 'post').mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: { error: { message: 'This listing was modified elsewhere. Please refresh and try again.' } },
+      },
+    });
+    const fetchSpy = vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: { success: true, data: [{ ...versionedProduct, version: 5, status: 'approved' }] },
+    });
+
+    await expect(
+      useMarketplaceStore.getState().submitForApproval(businessId, 'prod_1')
+    ).rejects.toThrow();
+
+    expect(postSpy).toHaveBeenCalledWith(
+      `/businesses/${businessId}/marketplace/prod_1/submit`,
+      undefined,
+      { headers: { 'If-Match': '"4"' } }
+    );
+    expect(fetchSpy).toHaveBeenCalledWith(`/businesses/${businessId}/marketplace`);
+  });
 });
