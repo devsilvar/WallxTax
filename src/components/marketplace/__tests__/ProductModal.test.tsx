@@ -1339,4 +1339,89 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
       );
     });
   });
+
+  it('validates all selected photos upfront and uploads valid files in parallel preserving successes on partial failure', async () => {
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_parallel',
+      JSON.stringify({
+        name: 'Parallel Batch Bag',
+        productType: 'physical',
+        category: 'bags',
+        description: '<p>Handcrafted full grain leather bag with reinforced strap.</p>',
+        price: '38000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '5',
+        images: [],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'tote', material: 'Leather' },
+      }),
+    );
+
+    let resolveFirst!: (val: { url: string; publicId: string }) => void;
+    let rejectSecond!: (err: Error) => void;
+
+    mockUploadImage
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectSecond = reject;
+          }),
+      );
+
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+        businessId='biz_parallel'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    advanceToMediaStep();
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput).not.toBeNull();
+
+    // If second file is invalid format, NO upload is fired at all
+    const okFile = new File(['abc'], 'ok.jpg', { type: 'image/jpeg' });
+    const badFile = new File(['gif'], 'anim.gif', { type: 'image/gif' });
+    fireEvent.change(fileInput, { target: { files: [okFile, badFile] } });
+
+    expect(await screen.findByText(/is not a supported format/i)).toBeInTheDocument();
+    expect(mockUploadImage).not.toHaveBeenCalled();
+
+    // Selecting 2 valid files initiates both uploads concurrently before either settles
+    const file1 = new File(['a'], 'photo1.jpg', { type: 'image/jpeg' });
+    const file2 = new File(['b'], 'photo2.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [file1, file2] } });
+
+    await waitFor(() => {
+      expect(mockUploadImage).toHaveBeenCalledTimes(2);
+    });
+
+    resolveFirst({
+      url: 'https://res.cloudinary.com/wallx/image/upload/v1/photo1.jpg',
+      publicId: 'paymytax/marketplace/biz_parallel/photo1',
+    });
+    rejectSecond(new Error('Network timeout on photo 2'));
+
+    await waitFor(() => {
+      expect(screen.getByAltText('Product preview 1')).toBeInTheDocument();
+      expect(screen.getByText(/Network timeout on photo 2/i)).toBeInTheDocument();
+    });
+  });
 });

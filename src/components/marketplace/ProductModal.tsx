@@ -605,34 +605,60 @@ export default function ProductModal({
       return;
     }
 
+    const ALLOWED_IMAGE_MIME_TYPES = new Set([
+      'image/jpeg',
+      'image/jpg',
+      'image/pjpeg',
+      'image/png',
+      'image/webp',
+    ]);
+
+    for (const file of fileList) {
+      if (!ALLOWED_IMAGE_MIME_TYPES.has(file.type.toLowerCase())) {
+        setUploadError(
+          `"${file.name}" is not a supported format. Please use JPEG, PNG, or WebP.`,
+        );
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setUploadError(`"${file.name}" exceeds the 5MB size limit.`);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        return;
+      }
+    }
+
     const uploadImageFn = useMarketplaceStore.getState().uploadImage;
 
     setIsUploadingImage(true);
     try {
-      const uploadedUrls: string[] = [];
-      for (const file of fileList) {
-        if (
-          !['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(
-            file.type.toLowerCase(),
-          )
-        ) {
-          throw new Error(
-            `"${file.name}" is not a supported format. Please use JPEG, PNG, or WebP.`,
-          );
-        }
-        if (file.size > 5 * 1024 * 1024) {
-          throw new Error(`"${file.name}" exceeds the 5MB size limit.`);
-        }
+      const results = await Promise.allSettled(
+        fileList.map((file) => uploadImageFn(businessId, file)),
+      );
 
-        const res = await uploadImageFn(businessId, file);
-        if (res && res.url) {
-          uploadedUrls.push(res.url);
-          if (res.publicId && res.publicId !== 'local_data_uri') {
-            uploadedPublicIdsRef.current[res.url] = res.publicId;
+      const uploadedUrls: string[] = [];
+      let firstError: string | null = null;
+
+      for (const outcome of results) {
+        if (outcome.status === 'fulfilled') {
+          const res = outcome.value;
+          if (res?.url) {
+            uploadedUrls.push(res.url);
+            if (res.publicId && res.publicId !== 'local_data_uri') {
+              uploadedPublicIdsRef.current[res.url] = res.publicId;
+            }
           }
+        } else if (!firstError) {
+          firstError = outcome.reason?.message || 'Failed to upload image to Cloudinary';
         }
       }
-      setImages((prev) => [...prev, ...uploadedUrls]);
+
+      if (uploadedUrls.length > 0) {
+        setImages((prev) => [...prev, ...uploadedUrls]);
+      }
+      if (firstError) {
+        setUploadError(firstError);
+      }
     } catch (err: any) {
       setUploadError(err.message || 'Failed to upload image to Cloudinary');
     } finally {

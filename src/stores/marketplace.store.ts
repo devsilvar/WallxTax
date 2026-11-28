@@ -335,6 +335,7 @@ export const useMarketplaceStore = create<MarketplaceState>((set, get) => ({
         headers: {
           'Content-Type': 'multipart/form-data',
         },
+        timeout: 35_000,
       });
       return data.data;
     } catch (err: any) {
