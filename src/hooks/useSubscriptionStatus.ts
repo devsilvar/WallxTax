@@ -7,7 +7,7 @@
  * @author WallX Engineering Team
  */
 
-import { useMemo, useEffect, useState, useRef } from 'react';
+import { useMemo, useEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth.store';
 
 export type SubscriptionTier = 'free' | 'starter' | 'business' | 'scale';
@@ -58,37 +58,89 @@ import { TRIAL_DAYS, GRACE_DAYS } from '@/config/subscription';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MS_PER_HOUR = 60 * 60 * 1000;
+const FETCH_COOLDOWN_MS = 30_000;
+
+let inFlightFetchMe: Promise<unknown> | null = null;
+let lastFetchMeAt = 0;
+let lastFetchedUserId: string | null = null;
+let lastFetchMeFn: unknown = null;
+
+const tickSubscribers = new Set<() => void>();
+let sharedTimerId: ReturnType<typeof setInterval> | null = null;
+let sharedListenersAttached = false;
+
+function triggerSharedFetchMe(): void {
+  const { user, fetchMe } = useAuthStore.getState();
+  if (!user || typeof fetchMe !== 'function') return;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+
+  const now = Date.now();
+  const sameContext = lastFetchedUserId === user.id && lastFetchMeFn === fetchMe;
+  if (sameContext && (inFlightFetchMe || now - lastFetchMeAt < FETCH_COOLDOWN_MS)) {
+    return;
+  }
+
+  lastFetchedUserId = user.id;
+  lastFetchMeFn = fetchMe;
+  lastFetchMeAt = now;
+
+  try {
+    const promise = Promise.resolve(fetchMe());
+    inFlightFetchMe = promise;
+    void promise.finally(() => {
+      if (inFlightFetchMe === promise) {
+        inFlightFetchMe = null;
+      }
+    });
+  } catch {
+    inFlightFetchMe = null;
+  }
+}
+
+function subscribeSharedSubscriptionClock(onTick: () => void): () => void {
+  tickSubscribers.add(onTick);
+
+  if (sharedTimerId === null) {
+    sharedTimerId = setInterval(() => {
+      tickSubscribers.forEach((cb) => cb());
+    }, 60_000);
+  }
+
+  if (!sharedListenersAttached && typeof window !== 'undefined' && typeof document !== 'undefined') {
+    window.addEventListener('focus', triggerSharedFetchMe);
+    document.addEventListener('visibilitychange', triggerSharedFetchMe);
+    sharedListenersAttached = true;
+  }
+
+  return () => {
+    tickSubscribers.delete(onTick);
+    if (tickSubscribers.size === 0) {
+      if (sharedTimerId !== null) {
+        clearInterval(sharedTimerId);
+        sharedTimerId = null;
+      }
+      if (sharedListenersAttached && typeof window !== 'undefined' && typeof document !== 'undefined') {
+        window.removeEventListener('focus', triggerSharedFetchMe);
+        document.removeEventListener('visibilitychange', triggerSharedFetchMe);
+        sharedListenersAttached = false;
+      }
+    }
+  };
+}
 
 export function useSubscriptionStatus(): SubscriptionStatus {
   const user = useAuthStore((s) => s.user);
   const [, setTick] = useState(0);
-  const lastFetchRef = useRef(0);
 
   useEffect(() => {
-    if (user) void useAuthStore.getState().fetchMe();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    if (user) {
+      triggerSharedFetchMe();
+    }
+  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 60_000);
-    return () => clearInterval(id);
+    return subscribeSharedSubscriptionClock(() => setTick((t) => t + 1));
   }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    const maybeFetch = () => {
-      if (document.visibilityState === 'hidden') return;
-      const now = Date.now();
-      if (now - lastFetchRef.current < 30_000) return;
-      lastFetchRef.current = now;
-      void useAuthStore.getState().fetchMe();
-    };
-    window.addEventListener('focus', maybeFetch);
-    document.addEventListener('visibilitychange', maybeFetch);
-    return () => {
-      window.removeEventListener('focus', maybeFetch);
-      document.removeEventListener('visibilitychange', maybeFetch);
-    };
-  }, [user]);
 
   return useMemo(() => {
     if (!user) {

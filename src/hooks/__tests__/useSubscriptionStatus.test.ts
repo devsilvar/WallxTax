@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
 import { useSubscriptionStatus } from '../useSubscriptionStatus';
 import { useAuthStore } from '@/stores/auth.store';
 import type { User } from '@/types/index';
@@ -100,5 +100,41 @@ describe('Phase 4: useSubscriptionStatus Hook Unit Tests', () => {
     expect(result.current.isTrial).toBe(false);
     expect(result.current.tier).toBe('business');
     expect(result.current.planName).toBe('Business');
+  });
+
+  it('coalesces simultaneous fetchMe mounts and shares a single focus/timer subscription across instances', async () => {
+    const fetchMeSpy = vi.fn().mockResolvedValue(undefined);
+    const addWindowListenerSpy = vi.spyOn(window, 'addEventListener');
+    const mockUser = {
+      id: 'u-dedupe-5',
+      email: 'dedupe@sme.ng',
+      createdAt: new Date(Date.now() - 5 * ONE_DAY_MS).toISOString(),
+      subscriptionTier: 'free',
+      trialEndsAt: null,
+      subscriptionExpiresAt: null,
+    } as unknown as User;
+
+    useAuthStore.setState({ user: mockUser, isAuthenticated: true, fetchMe: fetchMeSpy });
+
+    const hooks = [
+      renderHook(() => useSubscriptionStatus()),
+      renderHook(() => useSubscriptionStatus()),
+      renderHook(() => useSubscriptionStatus()),
+      renderHook(() => useSubscriptionStatus()),
+      renderHook(() => useSubscriptionStatus()),
+    ];
+
+    expect(fetchMeSpy).toHaveBeenCalledTimes(1);
+    const focusCalls = addWindowListenerSpy.mock.calls.filter(([evt]) => evt === 'focus');
+    expect(focusCalls).toHaveLength(1);
+
+    // Focusing window inside 30s cooldown should not trigger another fetchMe burst
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(fetchMeSpy).toHaveBeenCalledTimes(1);
+
+    hooks.forEach((h) => h.unmount());
+    addWindowListenerSpy.mockRestore();
   });
 });
