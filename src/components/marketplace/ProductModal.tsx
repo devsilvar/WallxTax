@@ -101,6 +101,29 @@ function isDraftSnapshotEmpty(draft: ProductDraftSnapshot): boolean {
   );
 }
 
+function extractCloudinaryPublicId(imageUrl: string): string | null {
+  if (!imageUrl || imageUrl.startsWith('data:')) return null;
+  try {
+    const parsed = new URL(imageUrl);
+    if (!parsed.hostname.endsWith('cloudinary.com')) return null;
+    const uploadMarker = '/image/upload/';
+    const idx = parsed.pathname.indexOf(uploadMarker);
+    if (idx === -1) return null;
+    let remainder = parsed.pathname.slice(idx + uploadMarker.length);
+    const versionMatch = remainder.match(/(?:^|.*?\/)v\d+\/(.+)$/);
+    if (versionMatch?.[1]) {
+      remainder = versionMatch[1];
+    } else {
+      remainder = remainder.replace(/^(?:[^/]*,[^/]*\/)+/, '');
+    }
+    const decoded = decodeURIComponent(remainder);
+    const withoutExt = decoded.replace(/\.[a-zA-Z0-9]+$/, '');
+    return withoutExt || null;
+  } catch {
+    return null;
+  }
+}
+
 interface ProductModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -143,6 +166,8 @@ export default function ProductModal({
 }: ProductModalProps) {
   const isEditing = Boolean(product);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploadedPublicIdsRef = useRef<Record<string, string>>({});
+  const pendingDeletePublicIdsRef = useRef<string[]>([]);
 
   // Form State
   const [activeTab, setActiveTab] = useState<TabKey>('details');
@@ -208,11 +233,15 @@ export default function ProductModal({
     setUploadError(null);
     setShowUrlFallback(false);
     setNewImageUrl('');
+    uploadedPublicIdsRef.current = {};
+    pendingDeletePublicIdsRef.current = [];
   }, []);
 
   // Initialize or reset form on open/edit
   useEffect(() => {
     if (product) {
+      uploadedPublicIdsRef.current = {};
+      pendingDeletePublicIdsRef.current = [];
       setName(product.name || '');
       setProductType(product.productType || 'physical');
       setCategory(product.category || 'fashion');
@@ -329,18 +358,56 @@ export default function ProductModal({
     onRestore: handleRestoreDraft,
   });
 
+  const triggerCloudinaryDelete = useCallback(
+    (publicId: string | null | undefined) => {
+      if (!businessId || !publicId || publicId === 'local_data_uri') return;
+      const deleteImageFn = useMarketplaceStore.getState()?.deleteImage;
+      if (typeof deleteImageFn !== 'function') return;
+      void Promise.resolve(deleteImageFn(businessId, publicId)).catch(
+        () => undefined,
+      );
+    },
+    [businessId],
+  );
+
+  const cleanupUnsavedCloudinaryImages = useCallback(() => {
+    const ids = new Set<string>();
+    for (const pubId of Object.values(uploadedPublicIdsRef.current)) {
+      if (pubId && pubId !== 'local_data_uri') {
+        ids.add(pubId);
+      }
+    }
+    if (!isEditing) {
+      for (const url of images) {
+        const inferred = extractCloudinaryPublicId(url);
+        if (inferred) ids.add(inferred);
+      }
+    }
+    ids.forEach((pubId) => triggerCloudinaryDelete(pubId));
+    uploadedPublicIdsRef.current = {};
+    pendingDeletePublicIdsRef.current = [];
+  }, [images, isEditing, triggerCloudinaryDelete]);
+
   const handleDiscardDraft = useCallback(() => {
+    cleanupUnsavedCloudinaryImages();
     clearDraft();
     resetCreateDefaults();
-  }, [clearDraft, resetCreateDefaults]);
+  }, [cleanupUnsavedCloudinaryImages, clearDraft, resetCreateDefaults]);
 
   const handleExplicitCancel = useCallback(() => {
+    cleanupUnsavedCloudinaryImages();
     if (!isEditing) {
       clearDraft();
       resetCreateDefaults();
     }
     onClose();
-  }, [clearDraft, isEditing, onClose, resetCreateDefaults]);
+  }, [
+    cleanupUnsavedCloudinaryImages,
+    clearDraft,
+    isEditing,
+    onClose,
+    resetCreateDefaults,
+  ]);
 
   const handleSocialChange = useCallback((key: SocialPlatformKey, value: string) => {
     setSocialLinks((prev) => ({ ...prev, [key]: value }));
@@ -434,6 +501,9 @@ export default function ProductModal({
         const res = await uploadImageFn(businessId, file);
         if (res && res.url) {
           uploadedUrls.push(res.url);
+          if (res.publicId && res.publicId !== 'local_data_uri') {
+            uploadedPublicIdsRef.current[res.url] = res.publicId;
+          }
         }
       }
       setImages((prev) => [...prev, ...uploadedUrls]);
@@ -448,7 +518,29 @@ export default function ProductModal({
   };
 
   const handleRemoveImage = (index: number) => {
-    setImages(images.filter((_, idx) => idx !== index));
+    const targetUrl = images[index];
+    const remainingImages = images.filter((_, idx) => idx !== index);
+    setImages(remainingImages);
+
+    if (!targetUrl || remainingImages.includes(targetUrl)) return;
+
+    const sessionPublicId = uploadedPublicIdsRef.current[targetUrl];
+    if (sessionPublicId) {
+      delete uploadedPublicIdsRef.current[targetUrl];
+      triggerCloudinaryDelete(sessionPublicId);
+      return;
+    }
+
+    const inferredPublicId = extractCloudinaryPublicId(targetUrl);
+    if (!inferredPublicId) return;
+
+    if (isEditing) {
+      if (!pendingDeletePublicIdsRef.current.includes(inferredPublicId)) {
+        pendingDeletePublicIdsRef.current.push(inferredPublicId);
+      }
+    } else {
+      triggerCloudinaryDelete(inferredPublicId);
+    }
   };
 
   const handleAddManualImageUrl = () => {
@@ -624,6 +716,11 @@ export default function ProductModal({
 
     try {
       await onSave(payload, submitImmediately);
+      for (const pubId of pendingDeletePublicIdsRef.current) {
+        triggerCloudinaryDelete(pubId);
+      }
+      pendingDeletePublicIdsRef.current = [];
+      uploadedPublicIdsRef.current = {};
       if (!isEditing) {
         clearDraft();
         resetCreateDefaults();

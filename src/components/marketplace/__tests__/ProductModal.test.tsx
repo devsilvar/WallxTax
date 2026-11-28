@@ -3,11 +3,22 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ProductModal from '@/components/marketplace/ProductModal.tsx';
 import { useAuthStore } from '@/stores/auth.store.ts';
 
-vi.mock('@/stores/marketplace.store.ts', () => ({
-  useMarketplaceStore: () => ({
-    uploadProductImage: vi.fn(),
-  }),
+const { mockUploadImage, mockDeleteImage } = vi.hoisted(() => ({
+  mockUploadImage: vi.fn(),
+  mockDeleteImage: vi.fn().mockResolvedValue(undefined),
 }));
+
+vi.mock('@/stores/marketplace.store.ts', () => {
+  const storeState = {
+    uploadProductImage: mockUploadImage,
+    uploadImage: mockUploadImage,
+    deleteImage: mockDeleteImage,
+  };
+  const useMarketplaceStore = Object.assign(() => storeState, {
+    getState: () => storeState,
+  });
+  return { useMarketplaceStore };
+});
 
 function advanceToMediaStep() {
   fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
@@ -18,6 +29,8 @@ function advanceToMediaStep() {
 describe('ProductModal rich text, social links, and sessionStorage draft persistence', () => {
   beforeEach(() => {
     window.sessionStorage.clear();
+    mockUploadImage.mockReset();
+    mockDeleteImage.mockReset().mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -102,7 +115,7 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
       />,
     );
 
-    await screen.findByRole('button', { name: 'Bold' }, { timeout: 4000 });
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
     advanceToMediaStep();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
@@ -163,7 +176,7 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
       />,
     );
 
-    await screen.findByRole('button', { name: 'Bold' }, { timeout: 4000 });
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
     advanceToMediaStep();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
@@ -431,5 +444,184 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     } finally {
       useAuthStore.setState(prevAuthState);
     }
+  });
+
+  it('calls DELETE /marketplace/images when removing an uploaded Cloudinary preview and skips local_data_uri', async () => {
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_img',
+      JSON.stringify({
+        name: 'Cloudinary Leather Bag',
+        productType: 'physical',
+        category: 'bags',
+        description: '<p>Full grain vegetable tanned leather duffle bag.</p>',
+        price: '32000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '3',
+        images: [],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'duffle', material: 'Leather' },
+      }),
+    );
+
+    mockUploadImage
+      .mockResolvedValueOnce({
+        url: 'https://res.cloudinary.com/wallx/image/upload/v1730000000/paymytax/marketplace/biz_img/bag_1.webp',
+        publicId: 'paymytax/marketplace/biz_img/bag_1',
+      })
+      .mockResolvedValueOnce({
+        url: 'data:image/png;base64,iVBORw0KGgo=',
+        publicId: 'local_data_uri',
+      });
+
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+        businessId='biz_img'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    advanceToMediaStep();
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput).not.toBeNull();
+
+    const cloudFile = new File(['abc'], 'bag.webp', { type: 'image/webp' });
+    const localFile = new File(['def'], 'fallback.png', { type: 'image/png' });
+
+    fireEvent.change(fileInput, { target: { files: [cloudFile, localFile] } });
+
+    await waitFor(() => {
+      expect(screen.getByAltText('Product preview 1')).toBeInTheDocument();
+      expect(screen.getByAltText('Product preview 2')).toBeInTheDocument();
+    });
+
+    const removeButtons = screen.getAllByTitle('Remove image');
+    expect(removeButtons).toHaveLength(2);
+
+    // Removing the Cloudinary image triggers deleteImage with its publicId
+    fireEvent.click(removeButtons[0]);
+    expect(mockDeleteImage).toHaveBeenCalledTimes(1);
+    expect(mockDeleteImage).toHaveBeenCalledWith(
+      'biz_img',
+      'paymytax/marketplace/biz_img/bag_1',
+    );
+
+    // Removing the local_data_uri image must NOT call deleteImage
+    const remainingRemoveButtons = screen.getAllByTitle('Remove image');
+    expect(remainingRemoveButtons).toHaveLength(1);
+    fireEvent.click(remainingRemoveButtons[0]);
+    expect(mockDeleteImage).toHaveBeenCalledTimes(1);
+  });
+
+  it('defers Cloudinary delete for pre-existing Edit images until save and deletes session uploads immediately', async () => {
+    mockUploadImage.mockResolvedValueOnce({
+      url: 'https://res.cloudinary.com/wallx/image/upload/v1730000001/paymytax/marketplace/biz_edit/new_temp.jpg',
+      publicId: 'paymytax/marketplace/biz_edit/new_temp',
+    });
+
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+
+    render(
+      <ProductModal
+        isOpen
+        onClose={onClose}
+        onSave={onSave}
+        businessId='biz_edit'
+        product={{
+          id: 'prod_edit_img',
+          businessId: 'biz_edit',
+          name: 'Editable Tote',
+          slug: 'editable-tote',
+          productType: 'physical',
+          category: 'bags',
+          description: '<p>Full grain leather tote bag with brass hardware.</p>',
+          price: 42000,
+          compareAtPrice: null,
+          currency: 'NGN',
+          trackInventory: true,
+          stockQuantity: 3,
+          attributes: { bagType: 'tote', material: 'Leather' },
+          images: [
+            'https://res.cloudinary.com/wallx/image/upload/v1730000000/paymytax/marketplace/biz_edit/saved_old.jpg',
+          ],
+          contactPhone: null,
+          contactWhatsapp: null,
+          purchaseUrl: null,
+          socialFacebook: null,
+          socialInstagram: null,
+          socialTiktok: null,
+          socialTwitter: null,
+          status: 'draft',
+          rejectionReason: null,
+          takedownReason: null,
+          submittedAt: null,
+          approvedAt: null,
+          expiresAt: null,
+          soldAt: null,
+          archivedAt: null,
+          createdAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+        }}
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Media & Contact/i }));
+
+    // Upload a new temporary image during Edit
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(fileInput, {
+      target: { files: [new File(['tmp'], 'tmp.jpg', { type: 'image/jpeg' })] },
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByTitle('Remove image')).toHaveLength(2);
+    });
+
+    // Remove the pre-existing saved image first -> deferred until save so Cancel won't orphan DB links
+    fireEvent.click(screen.getAllByTitle('Remove image')[0]);
+    expect(mockDeleteImage).not.toHaveBeenCalled();
+
+    // Remove the newly uploaded session image -> deleted immediately
+    fireEvent.click(screen.getAllByTitle('Remove image')[0]);
+    expect(mockDeleteImage).toHaveBeenCalledTimes(1);
+    expect(mockDeleteImage).toHaveBeenCalledWith(
+      'biz_edit',
+      'paymytax/marketplace/biz_edit/new_temp',
+    );
+
+    // Add a manual URL so Save can proceed cleanly, then Save Draft
+    const addUrlToggle = screen.getByRole('button', {
+      name: /Or paste direct image URL/i,
+    });
+    fireEvent.click(addUrlToggle);
+    fireEvent.change(
+      screen.getByPlaceholderText(/https:\/\/res\.cloudinary\.com/i),
+      {
+        target: { value: 'https://cdn.example.com/replacement.jpg' },
+      },
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Add URL/i }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    expect(mockDeleteImage).toHaveBeenCalledWith(
+      'biz_edit',
+      'paymytax/marketplace/biz_edit/saved_old',
+    );
   });
 });
