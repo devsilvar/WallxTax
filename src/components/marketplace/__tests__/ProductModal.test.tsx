@@ -1024,7 +1024,7 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     await waitFor(() => {
       expect(onSaveBooks).toHaveBeenCalledWith(
         expect.objectContaining({
-          attributes: { author: 'Chimamanda Ngozi Adichie', format: 'paperback' },
+          attributes: { author: 'Chimamanda Ngozi Adichie', binding: 'paperback' },
         }),
         false,
       );
@@ -1082,6 +1082,132 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
             assemblyRequired: false,
             color: 'Walnut',
           },
+        }),
+        false,
+      );
+    });
+  });
+
+  it('aligns services/other category payloads and resets productType when switching back from services', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_contract',
+      JSON.stringify({
+        name: 'Advisory Session',
+        productType: 'physical',
+        category: 'fashion',
+        description: '<p>One-on-one corporate tax audit consultation and filing support.</p>',
+        price: '50000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '1',
+        images: ['https://cdn.example.com/service.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { size: 'M', color: 'Black', gender: 'unisex' },
+      }),
+    );
+
+    const { unmount } = render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_contract'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+
+    const categorySelect = screen.getByRole('combobox');
+    fireEvent.change(categorySelect, { target: { value: 'services' } });
+
+    // Switching away from services resets physical + trackInventory, then back to services
+    fireEvent.change(categorySelect, { target: { value: 'fashion' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+    expect(screen.getByText(/Track Inventory Quantity/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Details/i }));
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'services' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+
+    fireEvent.change(screen.getByPlaceholderText(/Tax Consulting, Design/i), {
+      target: { value: 'VAT Compliance Review' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          category: 'services',
+          productType: 'service',
+          trackInventory: false,
+          stockQuantity: null,
+          attributes: {
+            serviceType: 'VAT Compliance Review',
+            deliveryFormat: 'remote',
+            estimatedDuration: '60 mins',
+          },
+        }),
+        false,
+      );
+    });
+    unmount();
+
+    // Verify 'other' sends empty object {} instead of null
+    const onSaveOther = vi.fn().mockResolvedValue(undefined);
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_other_empty',
+      JSON.stringify({
+        name: 'Custom Handmade Craft',
+        productType: 'physical',
+        category: 'other',
+        description: '<p>Unique artisanal decor piece made with recycled brass.</p>',
+        price: '18000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '5',
+        images: ['https://cdn.example.com/craft.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: {},
+      }),
+    );
+
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSaveOther}
+        businessId='biz_other_empty'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    advanceToMediaStep();
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+
+    await waitFor(() => {
+      expect(onSaveOther).toHaveBeenCalledWith(
+        expect.objectContaining({
+          category: 'other',
+          attributes: {},
         }),
         false,
       );

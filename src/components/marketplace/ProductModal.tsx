@@ -62,13 +62,17 @@ function getDefaultAttributesForCategory(
     case 'electronics':
       return { brand: '', model: '', warrantyMonths: 12 };
     case 'books':
-      return { author: '', format: 'paperback' };
+      return { author: '', binding: 'paperback' };
     case 'food':
       return { perishable: false };
     case 'furniture':
       return { material: 'Wood', assemblyRequired: false };
     case 'services':
-      return { deliveryMethod: 'remote', serviceDurationMinutes: 60 };
+      return {
+        serviceType: '',
+        deliveryFormat: 'remote',
+        estimatedDuration: '60 mins',
+      };
     default:
       return {};
   }
@@ -82,6 +86,24 @@ function hydrateAttributesWithDefaults(
   if (existing && typeof existing === 'object') {
     for (const [key, val] of Object.entries(existing)) {
       if (val !== undefined && val !== null) {
+        if (cat === 'books' && key === 'format') {
+          if (existing.binding === undefined) {
+            merged.binding = val;
+          }
+          continue;
+        }
+        if (cat === 'services' && key === 'deliveryMethod') {
+          if (existing.deliveryFormat === undefined) {
+            merged.deliveryFormat = val === 'on_site' ? 'in_person' : val;
+          }
+          continue;
+        }
+        if (cat === 'services' && key === 'serviceDurationMinutes') {
+          if (existing.estimatedDuration === undefined) {
+            merged.estimatedDuration = `${val} mins`;
+          }
+          continue;
+        }
         merged[key] = val;
       }
     }
@@ -493,6 +515,10 @@ export default function ProductModal({
       setProductType('service');
       setTrackInventory(false);
       setStockQuantity('');
+    } else {
+      setProductType('physical');
+      setTrackInventory(true);
+      setStockQuantity((prev) => (prev.trim() ? prev : '1'));
     }
     setAttributes(getDefaultAttributesForCategory(newCat));
   };
@@ -744,7 +770,7 @@ export default function ProductModal({
         productType === 'physical' && trackInventory
           ? parseInt(stockQuantity, 10) || 0
           : null,
-      attributes: Object.keys(attributes).length > 0 ? attributes : null,
+      attributes: Object.keys(attributes).length > 0 ? { ...attributes } : {},
       images,
       contactPhone: contactPhone.trim() || null,
       contactWhatsapp: contactWhatsapp.trim() || null,
@@ -1311,38 +1337,52 @@ export default function ProductModal({
             )}
 
             {category === 'services' && (
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
+              <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 mb-1'>
-                    Delivery Method
+                    Service Type <span className='text-red-500'>*</span>
                   </label>
-                  <select
-                    value={attributes.deliveryMethod || 'remote'}
+                  <Input
+                    placeholder='e.g. Tax Consulting, Design'
+                    value={attributes.serviceType || ''}
                     onChange={(e) =>
                       setAttributes({
                         ...attributes,
-                        deliveryMethod: e.target.value,
+                        serviceType: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <label className='block text-xs font-medium text-gray-700 mb-1'>
+                    Delivery Format
+                  </label>
+                  <select
+                    value={attributes.deliveryFormat || 'remote'}
+                    onChange={(e) =>
+                      setAttributes({
+                        ...attributes,
+                        deliveryFormat: e.target.value,
                       })
                     }
                     className='w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white'
                   >
                     <option value='remote'>Online / Remote Delivery</option>
-                    <option value='on_site'>On-Site / Physical Visit</option>
+                    <option value='in_person'>In-Person / On-Site Visit</option>
                     <option value='hybrid'>Hybrid</option>
                   </select>
                 </div>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 mb-1'>
-                    Estimated Duration (Minutes)
+                    Estimated Duration
                   </label>
                   <Input
-                    type='number'
-                    placeholder='e.g. 60'
-                    value={attributes.serviceDurationMinutes ?? ''}
+                    placeholder='e.g. 60 mins, 2 days'
+                    value={attributes.estimatedDuration ?? ''}
                     onChange={(e) =>
                       setAttributes({
                         ...attributes,
-                        serviceDurationMinutes: Number(e.target.value) || 60,
+                        estimatedDuration: e.target.value,
                       })
                     }
                   />
@@ -1366,22 +1406,39 @@ export default function ProductModal({
                       <span className='w-32 shrink-0 truncate text-xs font-medium capitalize text-gray-700'>
                         {attrKey}
                       </span>
-                      <input
-                        type='text'
-                        value={
-                          attrValue === null || attrValue === undefined
-                            ? ''
-                            : String(attrValue)
-                        }
-                        onChange={(e) =>
-                          setAttributes({
-                            ...attributes,
-                            [attrKey]: e.target.value,
-                          })
-                        }
-                        className='flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500'
-                        placeholder={`Enter ${attrKey}`}
-                      />
+                      {typeof attrValue === 'boolean' ? (
+                        <label className='flex-1 flex items-center gap-2 text-sm text-gray-700 cursor-pointer py-1.5'>
+                          <input
+                            type='checkbox'
+                            checked={attrValue}
+                            onChange={(e) =>
+                              setAttributes({
+                                ...attributes,
+                                [attrKey]: e.target.checked,
+                              })
+                            }
+                            className='w-4 h-4 text-purple-600 rounded focus:ring-purple-500'
+                          />
+                          <span>{attrValue ? 'Yes' : 'No'}</span>
+                        </label>
+                      ) : (
+                        <input
+                          type='text'
+                          value={
+                            attrValue === null || attrValue === undefined
+                              ? ''
+                              : String(attrValue)
+                          }
+                          onChange={(e) =>
+                            setAttributes({
+                              ...attributes,
+                              [attrKey]: e.target.value,
+                            })
+                          }
+                          className='flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-500'
+                          placeholder={`Enter ${attrKey}`}
+                        />
+                      )}
                       <button
                         type='button'
                         onClick={() => {
