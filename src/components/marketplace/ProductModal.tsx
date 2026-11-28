@@ -518,6 +518,7 @@ export default function ProductModal({
   };
 
   const handleRemoveImage = (index: number) => {
+    if (isUploadingImage || isSubmitting) return;
     const targetUrl = images[index];
     const remainingImages = images.filter((_, idx) => idx !== index);
     setImages(remainingImages);
@@ -1424,9 +1425,9 @@ export default function ProductModal({
                     <button
                       type='button'
                       onClick={() => handleRemoveImage(idx)}
-                      disabled={isUploadingImage}
+                      disabled={isUploadingImage || isSubmitting}
                       title='Remove image'
-                      className='absolute top-1.5 right-1.5 p-1.5 bg-red-600 text-white rounded-full shadow hover:bg-red-700 transition'
+                      className='absolute top-1.5 right-1.5 p-1.5 bg-red-600 text-white rounded-full shadow hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition'
                     >
                       <Trash2 className='w-3.5 h-3.5' />
                     </button>

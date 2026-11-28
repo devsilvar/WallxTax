@@ -624,4 +624,63 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
       'paymytax/marketplace/biz_edit/saved_old',
     );
   });
+
+  it('disables preview remove-image trash button when isSubmitting is true', async () => {
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_submitting',
+      JSON.stringify({
+        name: 'Submitting Handbag',
+        productType: 'physical',
+        category: 'bags',
+        description: '<p>Handcrafted woven palm handbag with leather trim.</p>',
+        price: '21000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '2',
+        images: [
+          'https://res.cloudinary.com/wallx/image/upload/v1730000002/paymytax/marketplace/biz_submitting/handbag.jpg',
+        ],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'handbag', material: 'Leather' },
+      }),
+    );
+
+    const { rerender } = render(
+      <ProductModal
+        isOpen
+        isSubmitting={false}
+        onClose={vi.fn()}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+        businessId='biz_submitting'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    advanceToMediaStep();
+
+    expect(screen.getByTitle('Remove image')).not.toBeDisabled();
+
+    rerender(
+      <ProductModal
+        isOpen
+        isSubmitting
+        onClose={vi.fn()}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+        businessId='biz_submitting'
+      />,
+    );
+
+    const removeBtn = screen.getByTitle('Remove image');
+    expect(removeBtn).toBeDisabled();
+
+    fireEvent.click(removeBtn);
+    expect(screen.getByAltText('Product preview 1')).toBeInTheDocument();
+    expect(mockDeleteImage).not.toHaveBeenCalled();
+  });
 });
