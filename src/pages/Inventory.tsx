@@ -121,10 +121,16 @@ export default function Inventory() {
       }
     } else {
       const created = await createProduct(activeBusiness.id, payload);
+      setEditingProduct(created);
+      try {
+        window.sessionStorage.removeItem(`marketplace:product-draft:${activeBusiness.id}`);
+      } catch {
+        // Ignore storage errors
+      }
       if (submitImmediately) {
         if (created.listingScore && created.listingScore.score < 50) {
-          setActionSuccess(
-            `"${created.name}" created as draft. Listing strength is ${created.listingScore.score}/100 (minimum 50 required to submit).`
+          setActionWarning(
+            `"${created.name}" was saved as draft, but listing strength is ${created.listingScore.score}/100 (minimum 50 required to submit). Edit it to add photos, description, or specs.`
           );
           return;
         }

@@ -407,7 +407,7 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
           productType: 'physical',
           deliveryOptions: ['pickup'],
           tags: 'leather',
-          attributes: {},
+          attributes: { bagType: 'backpack', material: 'Leather' },
           images: [],
           socialLinks: {},
           activeTab: 'details',
@@ -1211,6 +1211,74 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
         }),
         false,
       );
+    });
+  });
+
+  it('blocks advancing past Step 3 when required category attributes are missing and prevents rapid double-submit', async () => {
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_step3_lock',
+      JSON.stringify({
+        name: 'Wireless Studio Speaker',
+        productType: 'physical',
+        category: 'electronics',
+        description: '<p>Portable wireless stereo speaker with 12-hour battery life.</p>',
+        price: '45000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '5',
+        images: ['https://cdn.example.com/speaker.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { brand: '', model: 'Pro-1', warrantyMonths: 12 },
+      }),
+    );
+
+    let resolveSave!: () => void;
+    const onSave = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_step3_lock'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+
+    // Trying to skip Step 3 without Brand must fail cleanly
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+    expect(
+      await screen.findByText(/Brand name is required for electronics listings\./i),
+    ).toBeInTheDocument();
+
+    // Fill Brand and advance to Step 4
+    fireEvent.change(screen.getByPlaceholderText(/Sony, Apple, Samsung/i), {
+      target: { value: 'Bose' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+
+    const draftBtn = screen.getByRole('button', { name: /Save as Draft/i });
+    fireEvent.click(draftBtn);
+    fireEvent.click(draftBtn); // synchronous second click before promise settles
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    resolveSave();
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
     });
   });
 });

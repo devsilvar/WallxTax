@@ -10,7 +10,44 @@ vi.mock('@/components/marketplace/MarketplaceAnalyticsPanel.tsx', () => ({
 }));
 
 vi.mock('@/components/marketplace/ProductModal.tsx', () => ({
-  default: () => null,
+  default: ({ isOpen, product, onSave, onClose }: any) => {
+    if (!isOpen) return null;
+    return (
+      <div
+        data-testid='mock-product-modal'
+        data-editing={product ? 'true' : 'false'}
+        data-product-id={product?.id || ''}
+      >
+        <button
+          type='button'
+          data-testid='mock-submit-product'
+          onClick={() => {
+            Promise.resolve(
+              onSave(
+                {
+                  name: 'Leather Tote New',
+                  productType: 'physical',
+                  category: 'bags',
+                  description: '<p>Full grain vegetable-tanned tote bag.</p>',
+                  price: 30000,
+                  stockQuantity: 4,
+                  trackInventory: true,
+                  attributes: { material: 'Leather' },
+                  images: ['https://cdn.example.com/tote1.jpg'],
+                },
+                true,
+              ),
+            ).catch(() => {});
+          }}
+        >
+          Trigger Submit
+        </button>
+        <button type='button' onClick={onClose}>
+          Close Mock Modal
+        </button>
+      </div>
+    );
+  },
 }));
 
 vi.mock('@/components/marketplace/PurchaseSlotModal.tsx', () => ({
@@ -162,5 +199,57 @@ describe('Inventory page in-app dialogs & banners (no blocking alert/confirm)', 
     ).toBeInTheDocument();
     expect(alertSpy).not.toHaveBeenCalled();
     expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it('switches modal to Edit mode after createProduct so retrying after failed submit updates instead of duplicating', async () => {
+    const createdDraft: MarketplaceProduct = {
+      ...approvedListing,
+      id: 'prod_newly_created',
+      status: 'draft',
+      version: 1,
+      listingScore: {
+        score: 75,
+        tips: [],
+        missingItems: [],
+      },
+    };
+    const createMock = vi.fn().mockResolvedValueOnce(createdDraft);
+    const updateMock = vi.fn().mockResolvedValueOnce({ ...createdDraft, version: 2 });
+    submitMock
+      .mockRejectedValueOnce(new Error('Minimum quality or moderation transient error'))
+      .mockResolvedValueOnce({ ...createdDraft, status: 'pending_approval', version: 3 });
+
+    useMarketplaceStore.setState({
+      products: [],
+      createProduct: createMock,
+      updateProduct: updateMock,
+      submitForApproval: submitMock,
+    });
+
+    render(<Inventory />);
+
+    fireEvent.click(screen.getAllByText(/\+ Add Product/i)[0]);
+    const modal = screen.getByTestId('mock-product-modal');
+    expect(modal).toHaveAttribute('data-editing', 'false');
+
+    // First click creates product then submit fails -> modal MUST become editing=true
+    fireEvent.click(screen.getByTestId('mock-submit-product'));
+    await waitFor(() => {
+      expect(createMock).toHaveBeenCalledTimes(1);
+      expect(submitMock).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByTestId('mock-product-modal')).toHaveAttribute('data-editing', 'true');
+    expect(screen.getByTestId('mock-product-modal')).toHaveAttribute(
+      'data-product-id',
+      'prod_newly_created',
+    );
+
+    // Second click retries via PATCH updateProduct (never creates a 2nd duplicate draft)
+    fireEvent.click(screen.getByTestId('mock-submit-product'));
+    await waitFor(() => {
+      expect(updateMock).toHaveBeenCalledTimes(1);
+      expect(submitMock).toHaveBeenCalledTimes(2);
+    });
+    expect(createMock).toHaveBeenCalledTimes(1);
   });
 });

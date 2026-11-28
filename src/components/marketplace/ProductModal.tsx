@@ -128,6 +128,47 @@ function validateDescriptionField(rawHtml: string): string | null {
   return null;
 }
 
+function validateCategoryAttributes(
+  cat: MarketplaceCategory,
+  attrs: Record<string, any>,
+): string | null {
+  const str = (key: string) => String(attrs?.[key] ?? '').trim();
+  switch (cat) {
+    case 'fashion':
+      if (!str('size') || !str('color')) {
+        return 'Clothing/shoe size and color are required for fashion listings.';
+      }
+      return null;
+    case 'bags':
+      if (!str('material')) {
+        return 'Bag material is required (e.g. Leather, Canvas).';
+      }
+      return null;
+    case 'electronics':
+      if (!str('brand')) {
+        return 'Brand name is required for electronics listings.';
+      }
+      return null;
+    case 'books':
+      if (!str('author')) {
+        return 'Author name is required for books & stationery listings.';
+      }
+      return null;
+    case 'furniture':
+      if (!str('material')) {
+        return 'Primary material is required for furniture listings.';
+      }
+      return null;
+    case 'services':
+      if (!str('serviceType')) {
+        return 'Service type is required for service listings.';
+      }
+      return null;
+    default:
+      return null;
+  }
+}
+
 type ProductDraftSnapshot = {
   name: string;
   productType: ProductType;
@@ -244,6 +285,11 @@ export default function ProductModal({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadedPublicIdsRef = useRef<Record<string, string>>({});
   const pendingDeletePublicIdsRef = useRef<string[]>([]);
+  const submitInFlightRef = useRef(false);
+  const prevOpenRef = useRef(isOpen);
+  const prevProductIdRef = useRef<string | undefined>(product?.id);
+  const [localSubmitting, setLocalSubmitting] = useState(false);
+  const effectiveSubmitting = isSubmitting || localSubmitting;
 
   // Form State
   const [activeTab, setActiveTab] = useState<TabKey>('details');
@@ -320,7 +366,13 @@ export default function ProductModal({
 
   // Initialize or reset form on open/edit
   useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    const prevProductId = prevProductIdRef.current;
+    prevOpenRef.current = isOpen;
+    prevProductIdRef.current = product?.id;
+
     if (product) {
+      const promotedFromCreateInPlace = wasOpen && !prevProductId;
       uploadedPublicIdsRef.current = {};
       pendingDeletePublicIdsRef.current = [];
       const resolvedCategory = product.category || 'fashion';
@@ -352,10 +404,12 @@ export default function ProductModal({
       setAttributes(
         hydrateAttributesWithDefaults(resolvedCategory, product.attributes),
       );
-      setActiveTab('details');
+      if (!promotedFromCreateInPlace) {
+        setActiveTab('details');
+        setValidationError(null);
+      }
       setNewAttributeKey('');
       setNewAttributeValue('');
-      setValidationError(null);
       setUploadError(null);
       setShowUrlFallback(false);
       setNewImageUrl('');
@@ -590,7 +644,7 @@ export default function ProductModal({
   };
 
   const handleRemoveImage = (index: number) => {
-    if (isUploadingImage || isSubmitting) return;
+    if (isUploadingImage || effectiveSubmitting) return;
     const targetUrl = images[index];
     const remainingImages = images.filter((_, idx) => idx !== index);
     setImages(remainingImages);
@@ -698,6 +752,15 @@ export default function ProductModal({
       }
     }
 
+    if (activeTab === 'attributes' || targetStep === 'media') {
+      const attrError = validateCategoryAttributes(category, attributes);
+      if (attrError) {
+        setValidationError(attrError);
+        setActiveTab('attributes');
+        return false;
+      }
+    }
+
     return true;
   };
 
@@ -736,6 +799,12 @@ export default function ProductModal({
         return false;
       }
     }
+    const attrError = validateCategoryAttributes(category, attributes);
+    if (attrError) {
+      setValidationError(attrError);
+      setActiveTab('attributes');
+      return false;
+    }
     if (submitImmediately && images.length === 0) {
       setValidationError(
         'At least one product image is required to submit for marketplace moderation review.',
@@ -751,10 +820,12 @@ export default function ProductModal({
       setActiveTab('media');
       return false;
     }
+
     return true;
   };
 
   const handleSubmit = async (submitImmediately: boolean) => {
+    if (submitInFlightRef.current || effectiveSubmitting) return;
     if (!validateAllForSubmission(submitImmediately)) return;
 
     const payload: CreateProductPayload = {
@@ -778,6 +849,8 @@ export default function ProductModal({
       ...normalizeSocialLinksForPayload(socialLinks),
     };
 
+    submitInFlightRef.current = true;
+    setLocalSubmitting(true);
     try {
       await onSave(payload, submitImmediately);
       for (const pubId of pendingDeletePublicIdsRef.current) {
@@ -792,6 +865,9 @@ export default function ProductModal({
       onClose();
     } catch (err: any) {
       setValidationError(err.message || 'Failed to save product');
+    } finally {
+      submitInFlightRef.current = false;
+      setLocalSubmitting(false);
     }
   };
 
@@ -858,44 +934,44 @@ export default function ProductModal({
           )}
 
           {/* Right Action Button(s) */}
-          <div className='flex items-center gap-2 w-full sm:w-auto'>
-            {activeTab === 'details' && (
-              <Button
-                variant='primary'
-                subscriptionExempt
-                onClick={() => handleContinue('pricing')}
-                disabled={isSubmitting}
-                className='w-full sm:w-auto'
-              >
-                Continue to Pricing <ArrowRight className='w-4 h-4 ml-1.5' />
-              </Button>
-            )}
+                <div className='flex items-center gap-2 w-full sm:w-auto'>
+                  {activeTab === 'details' && (
+                    <Button
+                      variant='primary'
+                      subscriptionExempt
+                      onClick={() => handleContinue('pricing')}
+                      disabled={effectiveSubmitting}
+                      className='w-full sm:w-auto'
+                    >
+                      Continue to Pricing <ArrowRight className='w-4 h-4 ml-1.5' />
+                    </Button>
+                  )}
 
-            {activeTab === 'pricing' && (
-              <Button
-                variant='primary'
-                subscriptionExempt
-                onClick={() => handleContinue('attributes')}
-                disabled={isSubmitting}
-                className='w-full sm:w-auto'
-              >
-                Continue to Specifications{' '}
-                <ArrowRight className='w-4 h-4 ml-1.5' />
-              </Button>
-            )}
+                  {activeTab === 'pricing' && (
+                    <Button
+                      variant='primary'
+                      subscriptionExempt
+                      onClick={() => handleContinue('attributes')}
+                      disabled={effectiveSubmitting}
+                      className='w-full sm:w-auto'
+                    >
+                      Continue to Specifications{' '}
+                      <ArrowRight className='w-4 h-4 ml-1.5' />
+                    </Button>
+                  )}
 
-            {activeTab === 'attributes' && (
-              <Button
-                variant='primary'
-                subscriptionExempt
-                onClick={() => handleContinue('media')}
-                disabled={isSubmitting}
-                className='w-full sm:w-auto'
-              >
-                Continue to Media &amp; Contact{' '}
-                <ArrowRight className='w-4 h-4 ml-1.5' />
-              </Button>
-            )}
+                  {activeTab === 'attributes' && (
+                    <Button
+                      variant='primary'
+                      subscriptionExempt
+                      onClick={() => handleContinue('media')}
+                      disabled={effectiveSubmitting}
+                      className='w-full sm:w-auto'
+                    >
+                      Continue to Media &amp; Contact{' '}
+                      <ArrowRight className='w-4 h-4 ml-1.5' />
+                    </Button>
+                  )}
 
             {/* ONLY ON STEP 4: SUBMIT BUTTONS */}
             {activeTab === 'media' && (
@@ -904,7 +980,8 @@ export default function ProductModal({
                   variant='outline'
                   subscriptionExempt
                   onClick={() => handleSubmit(false)}
-                  disabled={isSubmitting || isUploadingImage}
+                  disabled={effectiveSubmitting || isUploadingImage}
+                  isLoading={effectiveSubmitting}
                   className='w-full sm:w-auto'
                 >
                   Save as Draft
@@ -913,8 +990,8 @@ export default function ProductModal({
                   variant='primary'
                   subscriptionExempt
                   onClick={() => handleSubmit(true)}
-                  disabled={isSubmitting || isUploadingImage}
-                  isLoading={isSubmitting}
+                  disabled={effectiveSubmitting || isUploadingImage}
+                  isLoading={effectiveSubmitting}
                   className='w-full sm:w-auto'
                 >
                   <Check className='w-4 h-4 mr-1.5' />
@@ -1220,7 +1297,7 @@ export default function ProductModal({
               <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 mb-1'>
-                    Size
+                    Size <span className='text-red-500'>*</span>
                   </label>
                   <Input
                     placeholder='e.g. S, M, L, XL, 42'
@@ -1232,7 +1309,7 @@ export default function ProductModal({
                 </div>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 mb-1'>
-                    Color
+                    Color <span className='text-red-500'>*</span>
                   </label>
                   <Input
                     placeholder='e.g. Black, Navy, Brown'
@@ -1278,7 +1355,7 @@ export default function ProductModal({
                 </div>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 mb-1'>
-                    Material
+                    Material <span className='text-red-500'>*</span>
                   </label>
                   <Input
                     placeholder='e.g. Leather, Canvas, Nylon'
@@ -1295,7 +1372,7 @@ export default function ProductModal({
               <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
                 <div>
                   <label className='block text-xs font-medium text-gray-700 mb-1'>
-                    Brand
+                    Brand <span className='text-red-500'>*</span>
                   </label>
                   <Input
                     placeholder='e.g. Sony, Apple, Samsung'
@@ -1535,7 +1612,7 @@ export default function ProductModal({
                     <button
                       type='button'
                       onClick={() => handleRemoveImage(idx)}
-                      disabled={isUploadingImage || isSubmitting}
+                      disabled={isUploadingImage || effectiveSubmitting}
                       title='Remove image'
                       className='absolute top-1.5 right-1.5 p-1.5 bg-red-600 text-white rounded-full shadow hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition'
                     >
