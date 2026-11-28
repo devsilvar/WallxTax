@@ -30,8 +30,12 @@ type ModalProps = {
   /** Action bar under the body — see the footer-outside-form contract above */
   footer?: ReactNode;
   children: ReactNode;
-  /** Allow closing via Escape / backdrop tap. Default true */
+  /** Allow closing via Escape / backdrop tap / top-right close button. Default true */
   dismissible?: boolean;
+  /** Override whether clicking the outer backdrop closes the modal. Defaults to true */
+  closeOnBackdrop?: boolean;
+  /** Override whether pressing Escape closes the modal. Defaults to true */
+  closeOnEscape?: boolean;
 };
 
 const SIZE_CLASS: Record<ModalSize, string> = {
@@ -50,6 +54,8 @@ export default function Modal({
   footer,
   children,
   dismissible = true,
+  closeOnBackdrop = true,
+  closeOnEscape = true,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
@@ -58,7 +64,7 @@ export default function Modal({
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && dismissible) {
+      if (e.key === 'Escape' && dismissible && closeOnEscape) {
         onClose();
         return;
       }
@@ -104,7 +110,7 @@ export default function Modal({
       onClick={(e) => {
         // Only a direct tap on the backdrop closes — clicks inside the panel
         // bubble here but e.target !== e.currentTarget filters them out.
-        if (dismissible && e.target === e.currentTarget) onClose();
+        if (dismissible && closeOnBackdrop && e.target === e.currentTarget) onClose();
       }}
     >
       <div

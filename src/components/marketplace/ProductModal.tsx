@@ -248,6 +248,8 @@ export default function ProductModal({
       setNewImageUrl('');
     } else if (isOpen) {
       resetCreateDefaults();
+    } else {
+      resetCreateDefaults();
     }
   }, [product, isOpen, resetCreateDefaults]);
 
@@ -331,6 +333,14 @@ export default function ProductModal({
     clearDraft();
     resetCreateDefaults();
   }, [clearDraft, resetCreateDefaults]);
+
+  const handleExplicitCancel = useCallback(() => {
+    if (!isEditing) {
+      clearDraft();
+      resetCreateDefaults();
+    }
+    onClose();
+  }, [clearDraft, isEditing, onClose, resetCreateDefaults]);
 
   const handleSocialChange = useCallback((key: SocialPlatformKey, value: string) => {
     setSocialLinks((prev) => ({ ...prev, [key]: value }));
@@ -616,6 +626,7 @@ export default function ProductModal({
       await onSave(payload, submitImmediately);
       if (!isEditing) {
         clearDraft();
+        resetCreateDefaults();
       }
       onClose();
     } catch (err: any) {
@@ -630,6 +641,8 @@ export default function ProductModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      closeOnBackdrop={false}
+      closeOnEscape={false}
       title={isEditing ? 'Edit Product Listing' : 'Create Marketplace Product'}
       subtitle={
         isEditing
@@ -644,7 +657,7 @@ export default function ProductModal({
           {activeTab === 'details' ? (
             <Button
               variant='ghost'
-              onClick={onClose}
+              onClick={handleExplicitCancel}
               disabled={isSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
             >

@@ -213,4 +213,148 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     ).toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it('ignores backdrop clicks and Escape, closes on top-right X preserving draft, and clears draft on explicit Cancel', async () => {
+    const onClose = vi.fn();
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_modal_close',
+      JSON.stringify({
+        name: 'Typed Name',
+        productType: 'physical',
+        category: 'fashion',
+        description: '<p>Valid description for testing modal dismissal rules.</p>',
+        price: '12000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '2',
+        images: [],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { size: 'M', color: 'Black', gender: 'unisex' },
+      }),
+    );
+
+    const { rerender } = render(
+      <ProductModal
+        isOpen
+        onClose={onClose}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+        businessId='biz_modal_close'
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog');
+    // Backdrop overlay is parentElement of dialog
+    fireEvent.click(dialog.parentElement!);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    // Top-right X closes and leaves draft in sessionStorage for later return
+    fireEvent.click(screen.getByRole('button', { name: 'Close modal' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem('marketplace:product-draft:biz_modal_close')).not.toBeNull();
+
+    // Reopen -> restores draft, then explicit Cancel discards draft cleanly
+    rerender(
+      <ProductModal
+        isOpen={false}
+        onClose={onClose}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+        businessId='biz_modal_close'
+      />,
+    );
+    rerender(
+      <ProductModal
+        isOpen
+        onClose={onClose}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+        businessId='biz_modal_close'
+      />,
+    );
+    expect(screen.getByText('Restored your unsaved draft.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(window.sessionStorage.getItem('marketplace:product-draft:biz_modal_close')).toBeNull();
+  });
+
+  it('does not leak submitted Product #1 fields or sessionStorage draft when reopening for Product #2', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    let currentOpen = true;
+    const onClose = vi.fn(() => {
+      currentOpen = false;
+    });
+
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_next',
+      JSON.stringify({
+        name: 'First Submitted Bag',
+        productType: 'physical',
+        category: 'bags',
+        description: '<p>First bag description that meets the minimum characters.</p>',
+        price: '45000',
+        compareAtPrice: '',
+        trackInventory: true,
+        stockQuantity: '3',
+        images: ['https://res.cloudinary.com/demo/image/upload/v1/bag.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'tote', material: 'Leather' },
+      }),
+    );
+
+    const { rerender } = render(
+      <ProductModal
+        isOpen={currentOpen}
+        onClose={onClose}
+        onSave={onSave}
+        businessId='biz_next'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' });
+    advanceToMediaStep();
+    fireEvent.click(screen.getByRole('button', { name: /Submit for Review/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(window.sessionStorage.getItem('marketplace:product-draft:biz_next')).toBeNull();
+
+    // Parent closes then opens modal for Product #2
+    rerender(
+      <ProductModal
+        isOpen={false}
+        onClose={onClose}
+        onSave={onSave}
+        businessId='biz_next'
+      />,
+    );
+    rerender(
+      <ProductModal
+        isOpen={true}
+        onClose={onClose}
+        onSave={onSave}
+        businessId='biz_next'
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.queryByText('Restored your unsaved draft.')).not.toBeInTheDocument();
+    });
+    const nameInput = screen.getByPlaceholderText(/Handmade Leather Travel Bag/i) as HTMLInputElement;
+    expect(nameInput.value).toBe('');
+    expect(window.sessionStorage.getItem('marketplace:product-draft:biz_next')).toBeNull();
+  });
 });

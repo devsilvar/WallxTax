@@ -61,11 +61,14 @@ export function useProductDraft<T extends Record<string, unknown>>({
   const pendingValueRef = useRef<T | null>(null);
   const lastPersistedJsonRef = useRef<string>('');
   const hydratedKeyRef = useRef<string | null>(null);
+  const skipNextFlushRef = useRef(false);
 
   const onRestoreRef = useRef(onRestore);
   onRestoreRef.current = onRestore;
   const isEmptyRef = useRef(isEmpty);
   isEmptyRef.current = isEmpty;
+  const latestValueRef = useRef(value);
+  latestValueRef.current = value;
 
   const draftKey = enabled ? buildDraftKey(businessId) : null;
 
@@ -74,6 +77,7 @@ export function useProductDraft<T extends Record<string, unknown>>({
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
+    pendingValueRef.current = null;
   }, []);
 
   const writeDraftNow = useCallback((key: string, payload: T) => {
@@ -99,8 +103,8 @@ export function useProductDraft<T extends Record<string, unknown>>({
 
   const clearDraft = useCallback(() => {
     cancelPendingTimer();
-    pendingValueRef.current = null;
-    lastPersistedJsonRef.current = JSON.stringify(value);
+    skipNextFlushRef.current = true;
+    lastPersistedJsonRef.current = JSON.stringify(latestValueRef.current);
     setHasDraft(false);
 
     const key = buildDraftKey(businessId);
@@ -116,13 +120,15 @@ export function useProductDraft<T extends Record<string, unknown>>({
     } catch {
       // Ignore storage access failures on cleanup
     }
-  }, [businessId, cancelPendingTimer, value]);
+  }, [businessId, cancelPendingTimer]);
 
   // Restore once each time an enabled create session opens for a given business key
   useEffect(() => {
     if (!draftKey) {
       hydratedKeyRef.current = null;
       lastPersistedJsonRef.current = '';
+      skipNextFlushRef.current = false;
+      cancelPendingTimer();
       setHasDraft(false);
       return;
     }
@@ -130,6 +136,7 @@ export function useProductDraft<T extends Record<string, unknown>>({
       return;
     }
     hydratedKeyRef.current = draftKey;
+    skipNextFlushRef.current = false;
 
     const storage = getSessionStorage();
     if (!storage) {
@@ -175,35 +182,42 @@ export function useProductDraft<T extends Record<string, unknown>>({
 
     if (isEmptyRef.current(value)) {
       cancelPendingTimer();
-      pendingValueRef.current = null;
+      skipNextFlushRef.current = false;
+      return;
+    }
+
+    if (skipNextFlushRef.current) {
+      cancelPendingTimer();
       return;
     }
 
     const serialized = JSON.stringify(value);
     if (serialized === lastPersistedJsonRef.current) {
       cancelPendingTimer();
-      pendingValueRef.current = null;
       return;
     }
 
-    pendingValueRef.current = value;
     cancelPendingTimer();
+    pendingValueRef.current = value;
 
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
       const toWrite = pendingValueRef.current;
       pendingValueRef.current = null;
-      if (toWrite) {
+      if (toWrite && !skipNextFlushRef.current) {
         writeDraftNow(draftKey, toWrite);
       }
     }, debounceMs);
 
     return () => {
-      cancelPendingTimer();
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
     };
   }, [cancelPendingTimer, debounceMs, draftKey, value, writeDraftNow]);
 
-  // Flush an unsaved dirty draft if the modal closes or unmounts before the debounce fires
+  // Flush an unsaved dirty draft if the modal closes via navigation/X or unmounts before the debounce fires
   useEffect(() => {
     if (!draftKey) {
       return;
@@ -211,7 +225,7 @@ export function useProductDraft<T extends Record<string, unknown>>({
     return () => {
       const toFlush = pendingValueRef.current;
       pendingValueRef.current = null;
-      if (toFlush && !storageDisabledRef.current) {
+      if (toFlush && !skipNextFlushRef.current && !storageDisabledRef.current) {
         writeDraftNow(draftKey, toFlush);
       }
     };
