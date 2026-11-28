@@ -24,23 +24,20 @@ const sizes = {
   lg: 'px-6 py-3 text-base',
 };
 
-export default function Button({
+function BaseButton({
   variant = 'primary',
   size = 'md',
   isLoading,
-  subscriptionExempt,
+  subscriptionExempt: _subscriptionExempt,
   children,
   disabled,
   title,
   className = '',
+  gatedDisabled = false,
   ...props
-}: ButtonProps) {
-  const sub = useSubscriptionStatus();
-  const writesBlocked = !sub.canWrite && !!sub.expiresAt;
-  const shouldGate = writesBlocked && !subscriptionExempt;
-
-  const isDisabled = disabled || isLoading || shouldGate;
-  const resolvedTitle = shouldGate ? 'Upgrade your plan to enable this action' : title;
+}: ButtonProps & { gatedDisabled?: boolean }) {
+  const isDisabled = disabled || isLoading || gatedDisabled;
+  const resolvedTitle = gatedDisabled ? 'Upgrade your plan to enable this action' : title;
 
   const roundedClass = className.includes('rounded-') ? '' : 'rounded-lg';
 
@@ -55,4 +52,17 @@ export default function Button({
       {children}
     </button>
   );
+}
+
+function SubscriptionGatedButton(props: ButtonProps) {
+  const sub = useSubscriptionStatus();
+  const writesBlocked = !sub.canWrite && !!sub.expiresAt;
+  return <BaseButton {...props} gatedDisabled={writesBlocked} />;
+}
+
+export default function Button(props: ButtonProps) {
+  if (props.subscriptionExempt) {
+    return <BaseButton {...props} />;
+  }
+  return <SubscriptionGatedButton {...props} />;
 }

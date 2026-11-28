@@ -135,6 +135,7 @@ export default function ListingOptimizationPanel({
                   <Button
                     size="sm"
                     variant="outline"
+                    subscriptionExempt
                     onClick={() => onEditProduct(product)}
                     className="text-xs border-amber-300 text-amber-900 hover:bg-amber-100"
                   >

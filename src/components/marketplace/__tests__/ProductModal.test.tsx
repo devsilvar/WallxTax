@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ProductModal from '@/components/marketplace/ProductModal.tsx';
+import { useAuthStore } from '@/stores/auth.store.ts';
 
 vi.mock('@/stores/marketplace.store.ts', () => ({
   useMarketplaceStore: () => ({
@@ -356,5 +357,79 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     const nameInput = screen.getByPlaceholderText(/Handmade Leather Travel Bag/i) as HTMLInputElement;
     expect(nameInput.value).toBe('');
     expect(window.sessionStorage.getItem('marketplace:product-draft:biz_next')).toBeNull();
+  });
+
+  it('keeps ProductModal action buttons enabled without subscription on an expired plan', async () => {
+    const prevAuthState = useAuthStore.getState();
+    const fetchMeSpy = vi.fn().mockResolvedValue(undefined);
+
+    useAuthStore.setState({
+      isAuthenticated: true,
+      hasCheckedAuth: true,
+      user: {
+        id: 'u_exp',
+        email: 'expired@test.com',
+        role: 'user',
+        isVerified: true,
+        isActive: true,
+        createdAt: '2024-01-01T00:00:00.000Z',
+        subscriptionTier: 'starter',
+        subscriptionExpiresAt: '2020-01-01T00:00:00.000Z',
+        trialEndsAt: '2020-01-01T00:00:00.000Z',
+      },
+      fetchMe: fetchMeSpy,
+    });
+
+    try {
+      window.sessionStorage.setItem(
+        'marketplace:product-draft:biz_exp',
+        JSON.stringify({
+          name: 'Marketplace Wallet Test Item',
+          category: 'bags',
+          description: '<p>Valid rich description exceeding ten chars easily.</p>',
+          price: '12000',
+          compareAtPrice: '',
+          stockQty: '5',
+          trackInventory: true,
+          productType: 'physical',
+          deliveryOptions: ['pickup'],
+          tags: 'leather',
+          attributes: {},
+          images: [],
+          socialLinks: {},
+          activeTab: 'details',
+        }),
+      );
+
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      render(
+        <ProductModal
+          isOpen
+          onClose={vi.fn()}
+          onSave={onSave}
+          businessId='biz_exp'
+        />,
+      );
+
+      await screen.findByRole('button', { name: 'Bold' });
+      const continueBtn = screen.getByRole('button', { name: /Continue to Pricing/i });
+      expect(continueBtn).not.toBeDisabled();
+      expect(fetchMeSpy).not.toHaveBeenCalled();
+
+      advanceToMediaStep();
+
+      const draftBtn = screen.getByRole('button', { name: /Save as Draft/i });
+      const submitBtn = screen.getByRole('button', { name: /Submit for Review/i });
+      expect(draftBtn).not.toBeDisabled();
+      expect(submitBtn).not.toBeDisabled();
+
+      fireEvent.click(draftBtn);
+      await waitFor(() => {
+        expect(onSave).toHaveBeenCalledTimes(1);
+      });
+      expect(fetchMeSpy).not.toHaveBeenCalled();
+    } finally {
+      useAuthStore.setState(prevAuthState);
+    }
   });
 });

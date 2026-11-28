@@ -82,6 +82,7 @@ export default function LockedSlotCard({
           <Button
             size="sm"
             variant="primary"
+            subscriptionExempt
             onClick={onUnlock}
             className="w-full justify-center bg-purple-600 hover:bg-purple-700 text-white shadow-sm font-semibold text-xs py-2"
           >
@@ -91,6 +92,7 @@ export default function LockedSlotCard({
           <Button
             size="sm"
             variant="outline"
+            subscriptionExempt
             disabled
             className="w-full justify-center border-gray-200 text-gray-400 bg-gray-50 cursor-not-allowed text-xs py-2"
           >

@@ -501,6 +501,7 @@ export default function Inventory() {
                   <Button
                     size="sm"
                     variant="ghost"
+                    subscriptionExempt
                     onClick={() => handleOpenEdit(product)}
                     className="text-xs text-gray-700"
                   >
@@ -511,6 +512,7 @@ export default function Inventory() {
                     <Button
                       size="sm"
                       variant="outline"
+                      subscriptionExempt
                       onClick={() => handleSubmitForReview(product)}
                       disabled={submitting}
                       className="text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
@@ -524,6 +526,7 @@ export default function Inventory() {
                       <Button
                         size="sm"
                         variant="outline"
+                        subscriptionExempt
                         onClick={() => handleMarkAsSold(product)}
                         disabled={submitting}
                         className="text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
@@ -705,6 +708,7 @@ export default function Inventory() {
                             <Clock className="w-3 h-3" /> Expired
                           </span>
                           <Button
+                            subscriptionExempt
                             size="sm"
                             variant="outline"
                             disabled={!canRenew || submitting}

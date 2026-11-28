@@ -261,6 +261,7 @@ export default function PurchaseSlotModal({
 
             <Button
               variant="primary"
+              subscriptionExempt
               className="w-full justify-center bg-purple-600 hover:bg-purple-700 text-white"
               onClick={handleWalletPurchase}
               disabled={submitting || loadingBalance || !hasSufficientBalance}
@@ -341,6 +342,7 @@ export default function PurchaseSlotModal({
 
             <Button
               variant="primary"
+              subscriptionExempt
               className="w-full justify-center bg-purple-600 hover:bg-purple-700 text-white"
               onClick={handleProofSubmission}
               disabled={submitting || !proofFile}

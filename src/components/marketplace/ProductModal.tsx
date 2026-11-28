@@ -657,6 +657,7 @@ export default function ProductModal({
           {activeTab === 'details' ? (
             <Button
               variant='ghost'
+              subscriptionExempt
               onClick={handleExplicitCancel}
               disabled={isSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
@@ -666,6 +667,7 @@ export default function ProductModal({
           ) : activeTab === 'pricing' ? (
             <Button
               variant='ghost'
+              subscriptionExempt
               onClick={() => setActiveTab('details')}
               disabled={isSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
@@ -675,6 +677,7 @@ export default function ProductModal({
           ) : activeTab === 'attributes' ? (
             <Button
               variant='ghost'
+              subscriptionExempt
               onClick={() => setActiveTab('pricing')}
               disabled={isSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
@@ -684,6 +687,7 @@ export default function ProductModal({
           ) : (
             <Button
               variant='ghost'
+              subscriptionExempt
               onClick={() => setActiveTab('attributes')}
               disabled={isSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
@@ -697,6 +701,7 @@ export default function ProductModal({
             {activeTab === 'details' && (
               <Button
                 variant='primary'
+                subscriptionExempt
                 onClick={() => handleContinue('pricing')}
                 disabled={isSubmitting}
                 className='w-full sm:w-auto'
@@ -708,6 +713,7 @@ export default function ProductModal({
             {activeTab === 'pricing' && (
               <Button
                 variant='primary'
+                subscriptionExempt
                 onClick={() => handleContinue('attributes')}
                 disabled={isSubmitting}
                 className='w-full sm:w-auto'
@@ -720,6 +726,7 @@ export default function ProductModal({
             {activeTab === 'attributes' && (
               <Button
                 variant='primary'
+                subscriptionExempt
                 onClick={() => handleContinue('media')}
                 disabled={isSubmitting}
                 className='w-full sm:w-auto'
@@ -734,6 +741,7 @@ export default function ProductModal({
               <>
                 <Button
                   variant='outline'
+                  subscriptionExempt
                   onClick={() => handleSubmit(false)}
                   disabled={isSubmitting || isUploadingImage}
                   className='w-full sm:w-auto'
@@ -742,6 +750,7 @@ export default function ProductModal({
                 </Button>
                 <Button
                   variant='primary'
+                  subscriptionExempt
                   onClick={() => handleSubmit(true)}
                   disabled={isSubmitting || isUploadingImage}
                   isLoading={isSubmitting}
@@ -1263,6 +1272,7 @@ export default function ProductModal({
                       />
                     </div>
                     <Button
+                      subscriptionExempt
                       type='button'
                       variant='secondary'
                       onClick={handleAddAttribute}
@@ -1434,6 +1444,7 @@ export default function ProductModal({
                     className='flex-1 text-xs'
                   />
                   <Button
+                    subscriptionExempt
                     type='button'
                     variant='outline'
                     onClick={handleAddManualImageUrl}
