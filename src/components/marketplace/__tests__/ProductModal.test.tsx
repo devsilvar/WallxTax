@@ -894,4 +894,75 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     expect(errorMatches.length).toBeGreaterThanOrEqual(1);
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it('blocks compareAtPrice equal to price during both step progression and submission', async () => {
+    window.sessionStorage.setItem(
+      'marketplace:product-draft:biz_price_eq',
+      JSON.stringify({
+        name: 'Equal Compare Price Item',
+        productType: 'physical',
+        category: 'bags',
+        description: '<p>Handcrafted leather clutch with detachable wrist strap.</p>',
+        price: '25000',
+        compareAtPrice: '25000',
+        trackInventory: true,
+        stockQuantity: '3',
+        images: ['https://cdn.example.com/clutch.jpg'],
+        contactPhone: '',
+        contactWhatsapp: '',
+        purchaseUrl: '',
+        socialFacebook: '',
+        socialInstagram: '',
+        socialTiktok: '',
+        socialTwitter: '',
+        attributes: { bagType: 'clutch', material: 'Leather' },
+      }),
+    );
+
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_price_eq'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+
+    expect(
+      screen.getByText(/Old price must be higher than your price — otherwise no discount shows\./i),
+    ).toBeInTheDocument();
+
+    // Continuing past pricing when compareAtPrice === price must fail
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+    expect(
+      await screen.findByText('Old price must be higher than your price.'),
+    ).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Jumping directly to Media & Contact must also stay blocked
+    fireEvent.click(screen.getByRole('button', { name: /Media & Contact/i }));
+    expect(onSave).not.toHaveBeenCalled();
+
+    // Updating compareAtPrice > price allows advancing & saving cleanly
+    fireEvent.change(screen.getByPlaceholderText('e.g. 35000'), {
+      target: { value: '30000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          price: 25000,
+          compareAtPrice: 30000,
+        }),
+        false,
+      );
+    });
+  });
 });

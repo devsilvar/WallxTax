@@ -602,7 +602,7 @@ export default function ProductModal({
       if (numCompare > 1_000_000_000) {
         return 'Old price cannot exceed ₦1,000,000,000.';
       }
-      if (numCompare < numPrice) {
+      if (numCompare <= numPrice) {
         return 'Old price must be higher than your price.';
       }
     }
