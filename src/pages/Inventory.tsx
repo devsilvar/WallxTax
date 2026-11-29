@@ -109,7 +109,7 @@ export default function Inventory() {
         setActionSuccess(`"${updated.name}" updated and sent back for review. You'll be notified once approved.`);
       } else if (submitImmediately) {
         if (updated.listingScore && updated.listingScore.score < 50) {
-          setActionSuccess(
+          setActionWarning(
             `"${updated.name}" updated, but listing strength is ${updated.listingScore.score}/100. Minimum 50 required for approval.`
           );
           return;

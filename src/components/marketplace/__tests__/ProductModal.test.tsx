@@ -1497,4 +1497,58 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     // Step 2 also shows Save as Draft button
     expect(screen.getByRole('button', { name: /Save as Draft/i })).toBeInTheDocument();
   });
+
+  it('shows Save Changes (not Save as Draft) on approved listings and warns only when core buyer-visible fields change (BUG-10)', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_approved_edit'
+        product={{
+          id: 'prod_live_1',
+          businessId: 'biz_approved_edit',
+          name: 'Approved Suede Loafers',
+          slug: 'approved-suede-loafers',
+          productType: 'physical',
+          category: 'fashion',
+          description: '<p>Handcrafted Nigerian suede loafers with cushioned soles.</p>',
+          price: 42000,
+          compareAtPrice: 55000,
+          currency: 'NGN',
+          stockQuantity: 10,
+          trackInventory: true,
+          attributes: { size: '42', color: 'Brown', gender: 'unisex' },
+          images: ['https://cdn.example.com/loafers.jpg'],
+          contactPhone: '+2348012345678',
+          contactWhatsapp: null,
+          purchaseUrl: null,
+          status: 'approved',
+          version: 3,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }}
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    expect(screen.queryByRole('button', { name: /Save as Draft/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Save Changes/i })).toBeInTheDocument();
+    expect(screen.queryByText(/send this live listing back for moderation review/i)).not.toBeInTheDocument();
+
+    // Operational stock change stays clean without core-edit warning
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+    fireEvent.change(screen.getByPlaceholderText('e.g. 10'), { target: { value: '25' } });
+    expect(screen.queryByText(/send this live listing back for moderation review/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ stockQuantity: 25 }),
+        false,
+      );
+    });
+    expect(onSave.mock.calls[0][0].isDraft).toBeUndefined();
+  });
 });

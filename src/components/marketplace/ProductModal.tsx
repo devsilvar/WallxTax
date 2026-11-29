@@ -922,6 +922,39 @@ export default function ProductModal({
 
   // Find step position
   const currentStep = TABS.find((t) => t.key === activeTab)?.step || 1;
+  const isEditingLiveOrPending =
+    isEditing &&
+    (product?.status === 'approved' || product?.status === 'pending_approval');
+
+  const hasCoreFieldChanges = useMemo(() => {
+    if (!isEditing || product?.status !== 'approved' || !product) return false;
+    const origImages = product.images || [];
+    const priceChanged = (Number(price.trim()) || 0) !== (Number(product.price) || 0);
+    const nextCompare = compareAtPrice.trim() ? Number(compareAtPrice.trim()) : null;
+    const origCompare = product.compareAtPrice != null ? Number(product.compareAtPrice) : null;
+    const imagesChanged =
+      images.length !== origImages.length ||
+      images.some((url, idx) => url !== origImages[idx]);
+    return (
+      name.trim() !== (product.name || '').trim() ||
+      category !== (product.category || 'fashion') ||
+      productType !== (product.productType || 'physical') ||
+      description.trim() !== (product.description || '').trim() ||
+      priceChanged ||
+      nextCompare !== origCompare ||
+      imagesChanged
+    );
+  }, [
+    category,
+    compareAtPrice,
+    description,
+    images,
+    isEditing,
+    name,
+    price,
+    product,
+    productType,
+  ]);
 
   return (
     <Modal
@@ -931,9 +964,13 @@ export default function ProductModal({
       closeOnEscape={false}
       title={isEditing ? 'Edit Product Listing' : 'Create Marketplace Product'}
       subtitle={
-        isEditing
-          ? 'Update details or submit changes for review.'
-          : 'Add a product to your active 3-product inventory showcase.'
+        product?.status === 'approved'
+          ? 'Update stock or contact details live, or edit buyer-visible fields for moderation review.'
+          : product?.status === 'pending_approval'
+            ? 'Update details while your listing awaits moderation review.'
+            : isEditing
+              ? 'Update details or submit changes for review.'
+              : 'Add a product to your active 3-product inventory showcase.'
       }
       icon={<Package className='w-5 h-5 text-purple-600' />}
       size='lg'
@@ -984,18 +1021,19 @@ export default function ProductModal({
 
           {/* Right Action Button(s) */}
           <div className='flex items-center gap-2 w-full sm:w-auto'>
-            {canSaveRelaxedDraft && activeTab !== 'media' && (
-              <Button
-                variant='outline'
-                subscriptionExempt
-                onClick={() => handleSubmit(false)}
-                disabled={effectiveSubmitting || isUploadingImage}
-                isLoading={effectiveSubmitting}
-                className='w-full sm:w-auto'
-              >
-                Save as Draft
-              </Button>
-            )}
+            {(canSaveRelaxedDraft || isEditingLiveOrPending) &&
+              activeTab !== 'media' && (
+                <Button
+                  variant='outline'
+                  subscriptionExempt
+                  onClick={() => handleSubmit(false)}
+                  disabled={effectiveSubmitting || isUploadingImage}
+                  isLoading={effectiveSubmitting}
+                  className='w-full sm:w-auto'
+                >
+                  {isEditingLiveOrPending ? 'Save Changes' : 'Save as Draft'}
+                </Button>
+              )}
 
             {activeTab === 'details' && (
               <Button
@@ -1034,7 +1072,21 @@ export default function ProductModal({
               </Button>
             )}
 
-            {activeTab === 'media' && (
+            {activeTab === 'media' && isEditingLiveOrPending && (
+              <Button
+                variant='primary'
+                subscriptionExempt
+                onClick={() => handleSubmit(false)}
+                disabled={effectiveSubmitting || isUploadingImage}
+                isLoading={effectiveSubmitting}
+                className='w-full sm:w-auto'
+              >
+                <Check className='w-4 h-4 mr-1.5' />
+                Save Changes
+              </Button>
+            )}
+
+            {activeTab === 'media' && !isEditingLiveOrPending && (
               <>
                 <Button
                   variant='outline'
@@ -1134,6 +1186,15 @@ export default function ProductModal({
             <AlertCircle className='w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0' />
             <span>
               Browser draft storage is full. Your current form edits are still active, but may not restore if you close the tab.
+            </span>
+          </div>
+        )}
+
+        {hasCoreFieldChanges && (
+          <div className='p-3 bg-amber-50 border border-amber-200 rounded-lg flex items-start gap-2 text-xs text-amber-800'>
+            <AlertCircle className='w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0' />
+            <span>
+              Editing title, price, category, photos, or description will send this live listing back for moderation review. Stock &amp; contact edits update immediately.
             </span>
           </div>
         )}
