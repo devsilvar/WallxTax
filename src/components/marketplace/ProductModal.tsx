@@ -291,8 +291,14 @@ export default function ProductModal({
   const submitInFlightRef = useRef(false);
   const prevOpenRef = useRef(isOpen);
   const prevProductIdRef = useRef<string | undefined>(product?.id);
-  const [localSubmitting, setLocalSubmitting] = useState(false);
-  const effectiveSubmitting = isSubmitting || localSubmitting;
+  const [submittingAction, setSubmittingAction] = useState<'draft' | 'submit' | null>(
+    null,
+  );
+  const effectiveSubmitting = isSubmitting || submittingAction !== null;
+  const isDraftSpinnerActive =
+    submittingAction === 'draft' || (isSubmitting && submittingAction === null);
+  const isSubmitSpinnerActive =
+    submittingAction === 'submit' || (isSubmitting && submittingAction === null);
 
   // Form State
   const [activeTab, setActiveTab] = useState<TabKey>('details');
@@ -899,7 +905,7 @@ export default function ProductModal({
     };
 
     submitInFlightRef.current = true;
-    setLocalSubmitting(true);
+    setSubmittingAction(submitImmediately ? 'submit' : 'draft');
     try {
       await onSave(payload, submitImmediately);
       for (const pubId of pendingDeletePublicIdsRef.current) {
@@ -916,7 +922,7 @@ export default function ProductModal({
       setValidationError(err.message || 'Failed to save product');
     } finally {
       submitInFlightRef.current = false;
-      setLocalSubmitting(false);
+      setSubmittingAction(null);
     }
   };
 
@@ -982,7 +988,7 @@ export default function ProductModal({
               variant='ghost'
               subscriptionExempt
               onClick={handleExplicitCancel}
-              disabled={isSubmitting || isUploadingImage}
+              disabled={effectiveSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
             >
               Cancel
@@ -992,7 +998,7 @@ export default function ProductModal({
               variant='ghost'
               subscriptionExempt
               onClick={() => setActiveTab('details')}
-              disabled={isSubmitting || isUploadingImage}
+              disabled={effectiveSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
             >
               <ArrowLeft className='w-4 h-4 mr-1.5' /> Back to Details
@@ -1002,7 +1008,7 @@ export default function ProductModal({
               variant='ghost'
               subscriptionExempt
               onClick={() => setActiveTab('pricing')}
-              disabled={isSubmitting || isUploadingImage}
+              disabled={effectiveSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
             >
               <ArrowLeft className='w-4 h-4 mr-1.5' /> Back to Pricing
@@ -1012,7 +1018,7 @@ export default function ProductModal({
               variant='ghost'
               subscriptionExempt
               onClick={() => setActiveTab('attributes')}
-              disabled={isSubmitting || isUploadingImage}
+              disabled={effectiveSubmitting || isUploadingImage}
               className='w-full sm:w-auto'
             >
               <ArrowLeft className='w-4 h-4 mr-1.5' /> Back to Specs
@@ -1028,7 +1034,7 @@ export default function ProductModal({
                   subscriptionExempt
                   onClick={() => handleSubmit(false)}
                   disabled={effectiveSubmitting || isUploadingImage}
-                  isLoading={effectiveSubmitting}
+                  isLoading={isDraftSpinnerActive}
                   className='w-full sm:w-auto'
                 >
                   {isEditingLiveOrPending ? 'Save Changes' : 'Save as Draft'}
@@ -1078,7 +1084,7 @@ export default function ProductModal({
                 subscriptionExempt
                 onClick={() => handleSubmit(false)}
                 disabled={effectiveSubmitting || isUploadingImage}
-                isLoading={effectiveSubmitting}
+                isLoading={isDraftSpinnerActive}
                 className='w-full sm:w-auto'
               >
                 <Check className='w-4 h-4 mr-1.5' />
@@ -1093,7 +1099,7 @@ export default function ProductModal({
                   subscriptionExempt
                   onClick={() => handleSubmit(false)}
                   disabled={effectiveSubmitting || isUploadingImage}
-                  isLoading={effectiveSubmitting}
+                  isLoading={isDraftSpinnerActive}
                   className='w-full sm:w-auto'
                 >
                   Save as Draft
@@ -1103,7 +1109,7 @@ export default function ProductModal({
                   subscriptionExempt
                   onClick={() => handleSubmit(true)}
                   disabled={effectiveSubmitting || isUploadingImage}
-                  isLoading={effectiveSubmitting}
+                  isLoading={isSubmitSpinnerActive}
                   className='w-full sm:w-auto'
                 >
                   <Check className='w-4 h-4 mr-1.5' />

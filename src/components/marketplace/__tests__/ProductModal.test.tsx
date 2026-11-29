@@ -1272,9 +1272,15 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
     fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
 
     const draftBtn = screen.getByRole('button', { name: /Save as Draft/i });
+    const submitBtn = screen.getByRole('button', { name: /Submit for Review/i });
     fireEvent.click(draftBtn);
     fireEvent.click(draftBtn); // synchronous second click before promise settles
 
+    // Only Save as Draft shows spinner while Submit for Review stays disabled without spinning (BUG-13)
+    expect(draftBtn).toBeDisabled();
+    expect(submitBtn).toBeDisabled();
+    expect(draftBtn.querySelector('.animate-spin')).not.toBeNull();
+    expect(submitBtn.querySelector('.animate-spin')).toBeNull();
     expect(onSave).toHaveBeenCalledTimes(1);
     resolveSave();
     await waitFor(() => {
