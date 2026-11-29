@@ -21,7 +21,7 @@ import {
   Users,
   Package,
   LifeBuoy,
-ExternalLink,
+  ExternalLink,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
@@ -48,7 +48,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const subStatus = useSubscriptionStatus();
   const { blockIfNeeded } = useSubscriptionWriteGate();
   const planLimits = getPlanLimits(subStatus.tier);
-  const isBusinessOverLimit = planLimits.maxBusinesses !== -1 && businesses.length >= planLimits.maxBusinesses;
+  const isBusinessOverLimit =
+    planLimits.maxBusinesses !== -1 &&
+    businesses.length >= planLimits.maxBusinesses;
 
   const [showBizDropdown, setShowBizDropdown] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -56,9 +58,10 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   // An account is an owner account if:
   // 1. It owns at least one business (myRole === 'owner' or b.userId === user.id)
   // 2. OR user has no businesses yet and is not marked as non-owner (user.isOwnerAccount !== false)
-  const isOwnerAccount = businesses.length > 0
-    ? businesses.some((b) => b.myRole === 'owner' || b.userId === user?.id)
-    : user?.isOwnerAccount !== false;
+  const isOwnerAccount =
+    businesses.length > 0
+      ? businesses.some((b) => b.myRole === 'owner' || b.userId === user?.id)
+      : user?.isOwnerAccount !== false;
 
   const checkPermission = (perm?: PermissionKey): boolean => {
     if (!perm) return true;
@@ -67,15 +70,40 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
 
   const navSections: Array<{
     label: string;
-    items: Array<{ to: string; label: string; icon: any; permission?: PermissionKey }>;
+    items: Array<{
+      to: string;
+      label: string;
+      icon: any;
+      permission?: PermissionKey;
+    }>;
   }> = [
     {
       label: t('sections.operate'),
       items: [
-        { to: '/dashboard', label: t('Dashboard'), icon: LayoutDashboard, permission: 'dashboard.read' },
-        { to: '/sales', label: t('Sales'), icon: Receipt, permission: 'sales.read' },
-        { to: '/expenses', label: t('Expenses'), icon: Wallet, permission: 'expenses.read' },
-        { to: '/invoices', label: t('Invoices'), icon: FileText, permission: 'invoices.read' },
+        {
+          to: '/dashboard',
+          label: t('Dashboard'),
+          icon: LayoutDashboard,
+          permission: 'dashboard.read',
+        },
+        {
+          to: '/sales',
+          label: t('Sales'),
+          icon: Receipt,
+          permission: 'sales.read',
+        },
+        {
+          to: '/expenses',
+          label: t('Expenses'),
+          icon: Wallet,
+          permission: 'expenses.read',
+        },
+        {
+          to: '/invoices',
+          label: t('Invoices'),
+          icon: FileText,
+          permission: 'invoices.read',
+        },
         {
           to: '/debtors',
           label: t('Debtors', { defaultValue: 'Debtors' }),
@@ -90,16 +118,28 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         },
         {
           to: '/inventory',
-          label: t('Inventory & Marketplace', { defaultValue: 'Inventory & Marketplace' }),
+          label: t('Inventory & Marketplace', {
+            defaultValue: 'Inventory & Marketplace',
+          }),
           icon: Package,
         },
-        { to: '/ai', label: t('Ai Assistant'), icon: Bot, permission: 'ai.use' },
+        {
+          to: '/ai',
+          label: t('Ai Assistant'),
+          icon: Bot,
+          permission: 'ai.use',
+        },
       ],
     },
     {
       label: t('sections.money'),
       items: [
-        { to: '/tax', label: t('Tax Reports'), icon: Calculator, permission: 'tax.read' },
+        {
+          to: '/tax',
+          label: t('Tax Reports'),
+          icon: Calculator,
+          permission: 'tax.read',
+        },
         {
           to: '/transactions',
           label: t('Transaction History'),
@@ -112,7 +152,12 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           icon: Landmark,
           permission: 'wallet.read',
         },
-        { to: '/account', label: t('bank_account', { defaultValue: 'Banking & Wallet' }), icon: Landmark, permission: 'wallet.read' },
+        {
+          to: '/account',
+          label: t('bank_account', { defaultValue: 'Banking & Wallet' }),
+          icon: Landmark,
+          permission: 'wallet.read',
+        },
       ],
     },
     {
@@ -123,7 +168,11 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           label: t('subscription', { defaultValue: 'Subscription' }),
           icon: Crown,
         },
-        { to: '/disputes', label: t('Disputes', { defaultValue: 'Disputes' }), icon: LifeBuoy },
+        {
+          to: '/disputes',
+          label: t('Disputes', { defaultValue: 'Disputes' }),
+          icon: LifeBuoy,
+        },
         { to: '/settings', label: t('Settings'), icon: Settings }, // personal settings always visible
       ],
     },
@@ -182,11 +231,30 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   };
 
   const getRoleBadge = (role?: string) => {
-    if (!role || role === 'owner') return { label: 'Owner', class: 'bg-purple-50 text-purple-700 border-purple-200' };
-    if (role === 'manager') return { label: 'Manager', class: 'bg-blue-50 text-blue-700 border-blue-200' };
-    if (role === 'sales_staff') return { label: 'Sales Staff', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-    if (role === 'accountant') return { label: 'Accountant', class: 'bg-amber-50 text-amber-700 border-amber-200' };
-    return { label: 'Viewer', class: 'bg-gray-50 text-gray-700 border-gray-200' };
+    if (!role || role === 'owner')
+      return {
+        label: 'Owner',
+        class: 'bg-purple-50 text-purple-700 border-purple-200',
+      };
+    if (role === 'manager')
+      return {
+        label: 'Manager',
+        class: 'bg-blue-50 text-blue-700 border-blue-200',
+      };
+    if (role === 'sales_staff')
+      return {
+        label: 'Sales Staff',
+        class: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      };
+    if (role === 'accountant')
+      return {
+        label: 'Accountant',
+        class: 'bg-amber-50 text-amber-700 border-amber-200',
+      };
+    return {
+      label: 'Viewer',
+      class: 'bg-gray-50 text-gray-700 border-gray-200',
+    };
   };
 
   const sidebarContent = (
@@ -227,7 +295,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                   {activeBusiness.businessName}
                 </p>
                 <div className='flex items-center gap-1.5 mt-0.5'>
-                  <span className={`text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getRoleBadge(activeBusiness.myRole).class}`}>
+                  <span
+                    className={`text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getRoleBadge(activeBusiness.myRole).class}`}
+                  >
                     {getRoleBadge(activeBusiness.myRole).label}
                   </span>
                   <span className='text-[10px] text-gray-400'>
@@ -253,7 +323,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           </button>
         ) : (
           <div className='rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-[12px] text-gray-500 text-center font-medium'>
-            {t('business.no_business_assigned', { defaultValue: 'No business assigned' })}
+            {t('business.no_business_assigned', {
+              defaultValue: 'No business assigned',
+            })}
           </div>
         )}
 
@@ -297,7 +369,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                       )}
                     </div>
                     <span className='truncate'>{biz.businessName}</span>
-                    <span className={`text-[9px] font-semibold px-1.5 py-0.2 rounded border shrink-0 ${getRoleBadge(biz.myRole).class}`}>
+                    <span
+                      className={`text-[9px] font-semibold px-1.5 py-0.2 rounded border shrink-0 ${getRoleBadge(biz.myRole).class}`}
+                    >
                       {getRoleBadge(biz.myRole).label}
                     </span>
                   </div>
@@ -312,7 +386,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                   <button
                     onClick={() => {
                       if (isBusinessOverLimit) {
-                        toast.error(`At plan cap of ${planLimits.maxBusinesses} businesses — upgrade or remove a business.`);
+                        toast.error(
+                          `At plan cap of ${planLimits.maxBusinesses} businesses — upgrade or remove a business.`,
+                        );
                         return;
                       }
                       if (blockIfNeeded()) return;
@@ -320,7 +396,11 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                       setShowBizDropdown(false);
                     }}
                     disabled={isBusinessOverLimit}
-                    title={isBusinessOverLimit ? 'At plan cap — upgrade or remove a business' : undefined}
+                    title={
+                      isBusinessOverLimit
+                        ? 'At plan cap — upgrade or remove a business'
+                        : undefined
+                    }
                     className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-[13px] font-medium transition-colors ${
                       isBusinessOverLimit
                         ? 'text-gray-400 hover:bg-transparent cursor-not-allowed opacity-60'
@@ -328,7 +408,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                     }`}
                   >
                     <Plus className='h-3.5 w-3.5' />
-                    {t('actions.new_business', { defaultValue: 'New Business / Branch' })}
+                    {t('actions.new_business', {
+                      defaultValue: 'New Business / Branch',
+                    })}
                   </button>
                 </div>
               )}
@@ -344,7 +426,8 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         />
       )}
 
-      {(checkPermission('sales.create') || checkPermission('tax.calculate')) && (
+      {(checkPermission('sales.create') ||
+        checkPermission('tax.calculate')) && (
         <div className='px-4 mt-1 mb-3 space-y-1.5'>
           {checkPermission('sales.create') && (
             <NavLink
@@ -411,7 +494,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                           className={`h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110 ${isActive ? 'text-primary-600' : ''}`}
                           strokeWidth={isActive ? 2 : 1.8}
                         />
-                        <span className="truncate">{label}</span>
+                        <span className='truncate'>{label}</span>
                         {to === '/subscription' && (
                           <span
                             className={`ml-auto text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize shrink-0 ${
@@ -424,7 +507,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                                     : 'bg-emerald-100 text-emerald-700'
                             }`}
                           >
-                            {subStatus.tier === 'scale' ? 'Scale-Up' : subStatus.tier}
+                            {subStatus.tier === 'scale'
+                              ? 'Scale-Up'
+                              : subStatus.tier}
                           </span>
                         )}
                       </>
@@ -437,19 +522,18 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         ))}
       </nav>
 
-{/* External services link */}
-<div className='px-4 py-3 border-t border-gray-100'>
-<a
-href='https://externalwallx.vercel.app/'
-target='_blank'
-rel='noopener noreferrer'
-className='flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-gray-600 hover:bg-primary-50 hover:text-primary-700 transition-colors'
->
-<ExternalLink className='h-[18px] w-[18px]' />
-<span className='truncate'>WallX Services</span>
-</a>
-</div>
-
+      {/* External services link */}
+      <div className='px-4 py-3 border-t border-gray-100'>
+        <a
+          href='https://externalwallx.vercel.app/'
+          target='_blank'
+          rel='noopener noreferrer'
+          className='flex items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-gray-600 hover:bg-primary-50 hover:text-primary-700 transition-colors'
+        >
+          <ExternalLink className='h-[18px] w-[18px]' />
+          <span className='truncate'>WallX ApI's Doc</span>
+        </a>
+      </div>
     </>
   );
 
