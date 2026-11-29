@@ -418,16 +418,24 @@ export default function Inventory() {
                   </h3>
 
                   <p className="text-xs text-gray-500 line-clamp-2">
-                    {stripHtmlToText(product.description)}
+                    {stripHtmlToText(product.description) || (
+                      <span className="italic text-gray-400">No description added yet</span>
+                    )}
                   </p>
 
                   {/* Pricing and Stock */}
                   <div className="pt-1 flex items-baseline justify-between">
                     <div>
-                      <span className="text-lg font-bold text-gray-900">
-                        ₦{Number(product.price).toLocaleString()}
-                      </span>
-                      {product.compareAtPrice && (
+                      {Number(product.price) > 0 ? (
+                        <span className="text-lg font-bold text-gray-900">
+                          ₦{Number(product.price).toLocaleString()}
+                        </span>
+                      ) : (
+                        <span className="text-sm font-medium text-amber-600">
+                          Price not set
+                        </span>
+                      )}
+                      {product.compareAtPrice && Number(product.price) > 0 && (
                         <span className="text-xs text-gray-400 line-through ml-2">
                           ₦{Number(product.compareAtPrice).toLocaleString()}
                         </span>

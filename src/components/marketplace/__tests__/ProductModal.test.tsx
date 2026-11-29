@@ -1424,4 +1424,77 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
       expect(screen.getByText(/Network timeout on photo 2/i)).toBeInTheDocument();
     });
   });
+
+  it('allows saving a relaxed WIP draft directly from Steps 1-3 and hydrates unpriced drafts cleanly in Edit mode', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_wip_draft'
+      />,
+    );
+
+    await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+    fireEvent.change(
+      screen.getByPlaceholderText(/Handmade Leather Travel Bag/i),
+      { target: { value: 'WIP Audio Mixer' } },
+    );
+    fireEvent.change(screen.getByRole('combobox'), {
+      target: { value: 'electronics' },
+    });
+
+    // Save as Draft is directly reachable on Step 1 without description, price, or electronics Brand
+    fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'WIP Audio Mixer',
+          category: 'electronics',
+          price: 0,
+          isDraft: true,
+        }),
+        false,
+      );
+    });
+
+    // Hydrating that unpriced (price: 0) draft in Edit mode keeps Price blank rather than displaying "0"
+    rerender(
+      <ProductModal
+        isOpen
+        onClose={vi.fn()}
+        onSave={onSave}
+        businessId='biz_wip_draft'
+        product={{
+          id: 'prod_wip_1',
+          businessId: 'biz_wip_draft',
+          name: 'WIP Audio Mixer',
+          slug: 'wip-audio-mixer-1',
+          productType: 'physical',
+          category: 'electronics',
+          description: '<p>Compact 6-channel USB mixer ready for studio use.</p>',
+          price: 0,
+          compareAtPrice: null,
+          currency: 'NGN',
+          stockQuantity: 1,
+          trackInventory: true,
+          attributes: {},
+          images: [],
+          contactPhone: null,
+          contactWhatsapp: null,
+          purchaseUrl: null,
+          status: 'draft',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+    const priceInputs = screen.getAllByRole('spinbutton') as HTMLInputElement[];
+    expect(priceInputs[0].value).toBe('');
+    // Step 2 also shows Save as Draft button
+    expect(screen.getByRole('button', { name: /Save as Draft/i })).toBeInTheDocument();
+  });
 });

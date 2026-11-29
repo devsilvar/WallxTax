@@ -1644,6 +1644,7 @@ export interface CreateProductPayload {
   socialInstagram?: string | null;
   socialTiktok?: string | null;
   socialTwitter?: string | null;
+  isDraft?: boolean;
 }
 
 export type UpdateProductPayload = Partial<CreateProductPayload> & {

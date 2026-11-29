@@ -114,9 +114,12 @@ const MIN_PLAIN_DESCRIPTION_LENGTH = 10;
 const MAX_PLAIN_DESCRIPTION_LENGTH = 4000;
 const MAX_HTML_DESCRIPTION_LENGTH = 16000;
 
-function validateDescriptionField(rawHtml: string): string | null {
+function validateDescriptionField(
+  rawHtml: string,
+  allowEmptyOrShortDraft = false,
+): string | null {
   const plainDescLength = stripHtmlToText(rawHtml).length;
-  if (plainDescLength < MIN_PLAIN_DESCRIPTION_LENGTH) {
+  if (!allowEmptyOrShortDraft && plainDescLength < MIN_PLAIN_DESCRIPTION_LENGTH) {
     return `Product description must be at least ${MIN_PLAIN_DESCRIPTION_LENGTH} characters.`;
   }
   if (plainDescLength > MAX_PLAIN_DESCRIPTION_LENGTH) {
@@ -380,7 +383,7 @@ export default function ProductModal({
       setProductType(product.productType || 'physical');
       setCategory(resolvedCategory);
       setDescription(product.description || '');
-      setPrice(product.price ? String(product.price) : '');
+      setPrice(Number(product.price) > 0 ? String(product.price) : '');
       setCompareAtPrice(
         product.compareAtPrice ? String(product.compareAtPrice) : '',
       );
@@ -714,8 +717,16 @@ export default function ProductModal({
     setUploadError(null);
   };
 
-  const validatePricingFields = (): string | null => {
+  const validatePricingFields = (allowMissingPriceForDraft = false): string | null => {
     const pTrimmed = price.trim();
+    const cTrimmed = compareAtPrice.trim();
+    if (!pTrimmed && allowMissingPriceForDraft) {
+      if (cTrimmed !== '') {
+        return 'Please enter a selling price before setting an old price.';
+      }
+      return null;
+    }
+
     const numPrice = Number(pTrimmed);
     if (!pTrimmed || !Number.isFinite(numPrice) || numPrice <= 0) {
       return 'Please enter a valid price greater than 0.';
@@ -724,7 +735,6 @@ export default function ProductModal({
       return 'Price cannot exceed ₦1,000,000,000.';
     }
 
-    const cTrimmed = compareAtPrice.trim();
     if (cTrimmed !== '') {
       const numCompare = Number(cTrimmed);
       if (!Number.isFinite(numCompare) || numCompare <= 0) {
@@ -740,8 +750,11 @@ export default function ProductModal({
     return null;
   };
 
-  const validateStockQuantityField = (): string | null => {
+  const validateStockQuantityField = (allowBlankForDraft = false): string | null => {
     if (productType === 'physical' && trackInventory) {
+      if (allowBlankForDraft && stockQuantity.trim() === '') {
+        return null;
+      }
       if (!/^\d+$/.test(stockQuantity.trim())) {
         return 'Please provide a valid whole-number stock quantity (0 or greater).';
       }
@@ -801,36 +814,43 @@ export default function ProductModal({
     }
   };
 
+  const canSaveRelaxedDraft =
+    !isEditing || product?.status === 'draft' || product?.status === 'rejected';
+
   const validateAllForSubmission = (submitImmediately: boolean): boolean => {
     setValidationError(null);
+    const useDraftRelaxation = !submitImmediately && canSaveRelaxedDraft;
+
     if (!name.trim() || name.trim().length < 3) {
       setValidationError('Product name must be at least 3 characters.');
       setActiveTab('details');
       return false;
     }
-    const descError = validateDescriptionField(description);
+    const descError = validateDescriptionField(description, useDraftRelaxation);
     if (descError) {
       setValidationError(descError);
       setActiveTab('details');
       return false;
     }
-    const pricingError = validatePricingFields();
+    const pricingError = validatePricingFields(useDraftRelaxation);
     if (pricingError) {
       setValidationError(pricingError);
       setActiveTab('pricing');
       return false;
     }
-    const stockError = validateStockQuantityField();
+    const stockError = validateStockQuantityField(useDraftRelaxation);
     if (stockError) {
       setValidationError(stockError);
       setActiveTab('pricing');
       return false;
     }
-    const attrError = validateCategoryAttributes(category, attributes);
-    if (attrError) {
-      setValidationError(attrError);
-      setActiveTab('attributes');
-      return false;
+    if (!useDraftRelaxation) {
+      const attrError = validateCategoryAttributes(category, attributes);
+      if (attrError) {
+        setValidationError(attrError);
+        setActiveTab('attributes');
+        return false;
+      }
     }
     if (submitImmediately && images.length === 0) {
       setValidationError(
@@ -855,17 +875,18 @@ export default function ProductModal({
     if (submitInFlightRef.current || effectiveSubmitting) return;
     if (!validateAllForSubmission(submitImmediately)) return;
 
+    const useDraftRelaxation = !submitImmediately && canSaveRelaxedDraft;
     const payload: CreateProductPayload = {
       name: name.trim(),
       productType,
       category,
       description: description.trim(),
-      price: Number(price.trim()),
+      price: price.trim() ? Number(price.trim()) : 0,
       compareAtPrice: compareAtPrice.trim() ? Number(compareAtPrice.trim()) : null,
       currency: 'NGN',
       trackInventory: productType === 'physical' ? trackInventory : false,
       stockQuantity:
-        productType === 'physical' && trackInventory
+        productType === 'physical' && trackInventory && stockQuantity.trim() !== ''
           ? Number.parseInt(stockQuantity.trim(), 10)
           : null,
       attributes: Object.keys(attributes).length > 0 ? { ...attributes } : {},
@@ -874,6 +895,7 @@ export default function ProductModal({
       contactWhatsapp: contactWhatsapp.trim() || null,
       purchaseUrl: purchaseUrl.trim() || null,
       ...normalizeSocialLinksForPayload(socialLinks),
+      ...(useDraftRelaxation ? { isDraft: true } : {}),
     };
 
     submitInFlightRef.current = true;
@@ -961,46 +983,57 @@ export default function ProductModal({
           )}
 
           {/* Right Action Button(s) */}
-                <div className='flex items-center gap-2 w-full sm:w-auto'>
-                  {activeTab === 'details' && (
-                    <Button
-                      variant='primary'
-                      subscriptionExempt
-                      onClick={() => handleContinue('pricing')}
-                      disabled={effectiveSubmitting}
-                      className='w-full sm:w-auto'
-                    >
-                      Continue to Pricing <ArrowRight className='w-4 h-4 ml-1.5' />
-                    </Button>
-                  )}
+          <div className='flex items-center gap-2 w-full sm:w-auto'>
+            {canSaveRelaxedDraft && activeTab !== 'media' && (
+              <Button
+                variant='outline'
+                subscriptionExempt
+                onClick={() => handleSubmit(false)}
+                disabled={effectiveSubmitting || isUploadingImage}
+                isLoading={effectiveSubmitting}
+                className='w-full sm:w-auto'
+              >
+                Save as Draft
+              </Button>
+            )}
 
-                  {activeTab === 'pricing' && (
-                    <Button
-                      variant='primary'
-                      subscriptionExempt
-                      onClick={() => handleContinue('attributes')}
-                      disabled={effectiveSubmitting}
-                      className='w-full sm:w-auto'
-                    >
-                      Continue to Specifications{' '}
-                      <ArrowRight className='w-4 h-4 ml-1.5' />
-                    </Button>
-                  )}
+            {activeTab === 'details' && (
+              <Button
+                variant='primary'
+                subscriptionExempt
+                onClick={() => handleContinue('pricing')}
+                disabled={effectiveSubmitting}
+                className='w-full sm:w-auto'
+              >
+                Continue to Pricing <ArrowRight className='w-4 h-4 ml-1.5' />
+              </Button>
+            )}
 
-                  {activeTab === 'attributes' && (
-                    <Button
-                      variant='primary'
-                      subscriptionExempt
-                      onClick={() => handleContinue('media')}
-                      disabled={effectiveSubmitting}
-                      className='w-full sm:w-auto'
-                    >
-                      Continue to Media &amp; Contact{' '}
-                      <ArrowRight className='w-4 h-4 ml-1.5' />
-                    </Button>
-                  )}
+            {activeTab === 'pricing' && (
+              <Button
+                variant='primary'
+                subscriptionExempt
+                onClick={() => handleContinue('attributes')}
+                disabled={effectiveSubmitting}
+                className='w-full sm:w-auto'
+              >
+                Continue to Specifications <ArrowRight className='w-4 h-4 ml-1.5' />
+              </Button>
+            )}
 
-            {/* ONLY ON STEP 4: SUBMIT BUTTONS */}
+            {activeTab === 'attributes' && (
+              <Button
+                variant='primary'
+                subscriptionExempt
+                onClick={() => handleContinue('media')}
+                disabled={effectiveSubmitting}
+                className='w-full sm:w-auto'
+              >
+                Continue to Media &amp; Contact{' '}
+                <ArrowRight className='w-4 h-4 ml-1.5' />
+              </Button>
+            )}
+
             {activeTab === 'media' && (
               <>
                 <Button
