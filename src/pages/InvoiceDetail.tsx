@@ -36,23 +36,14 @@ import {
   invoicePaymentMethodLabel,
 } from '@/types/index.ts';
 import { getErrorMessage } from '@/lib/axios.ts';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { formatInvoiceMoney } from '@/lib/currency';
 
-function formatDate(d: string | null | undefined) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 function lineRangeLabel(start?: string | null, end?: string | null) {
-  if (start && end) return `${formatDate(start)} – ${formatDate(end)}`;
-  if (start) return `From ${formatDate(start)}`;
-  if (end) return `Until ${formatDate(end)}`;
+  if (start && end) return `${formatDate(start, '—')} – ${formatDate(end, '—')}`;
+  if (start) return `From ${formatDate(start, '—')}`;
+  if (end) return `Until ${formatDate(end, '—')}`;
   return null;
 }
 
@@ -558,15 +549,15 @@ const [recordOpen, setRecordOpen] = useState(false);
         }`}
       >
         {[
-          { label: 'Issued', value: formatDate(inv.issueDate) },
-          { label: 'Due', value: formatDate(inv.dueDate), tone: eff === 'overdue' ? 'text-rose-600' : undefined },
-          { label: 'Sent', value: inv.sentAt ? formatDate(inv.sentAt) : '—' },
+          { label: 'Issued', value: formatDate(inv.issueDate, '—') },
+          { label: 'Due', value: formatDate(inv.dueDate, '—'), tone: eff === 'overdue' ? 'text-rose-600' : undefined },
+          { label: 'Sent', value: inv.sentAt ? formatDate(inv.sentAt, '—') : '—' },
           {
             label: inv.status === 'paid' ? 'Paid' : 'Status',
             value:
               inv.status === 'paid'
                 ? inv.paidAt
-                  ? formatDate(inv.paidAt)
+                  ? formatDate(inv.paidAt, '—')
                   : '—'
                 : STATUS_LABEL[eff],
             tone: inv.status === 'paid' ? 'text-emerald-600' : undefined,
