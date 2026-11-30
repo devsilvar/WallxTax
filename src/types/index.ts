@@ -1292,6 +1292,7 @@ export interface PlatformFeeConfig {
   minWithdrawalAmount: number;
   autoSweepEnabled?: boolean;
   autoSweepThreshold?: number;
+  maxDailyPayout?: number;
   updatedAt?: string;
   updatedBy?: string | null;
 }
@@ -1395,17 +1396,6 @@ export interface RegulatoryMeta {
   governingLaw: string;
   custodyNotice: string;
   termsVersion: string;
-}
-
-export interface PlatformFeeConfig {
-  withdrawalFeePct: number;
-  withdrawalFeeCap: number;
-  minWithdrawalAmount: number;
-  autoSweepEnabled?: boolean;
-  autoSweepThreshold?: number;
-  maxDailyPayout?: number;
-  updatedAt?: string;
-  updatedBy?: string | null;
 }
 
 // ─── Customer Credits / Debtors ───────────────────────────

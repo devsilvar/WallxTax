@@ -7,7 +7,7 @@ import api from '@/lib/axios.ts';
 import type { CustomerCredit, SalesTransaction } from '@/types/index.ts';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/lib/axios.ts';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 interface LinkDvaCreditModalProps {
@@ -16,10 +16,6 @@ interface LinkDvaCreditModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-}
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export default function LinkDvaCreditModal({

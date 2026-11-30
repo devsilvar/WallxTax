@@ -28,40 +28,12 @@ import { useBusinessStore } from '@/stores/business.store.ts';
 import { useCustomerStore } from '@/stores/customer.store.ts';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import { getErrorMessage } from '@/lib/axios.ts';
-import { maskPhoneSuffix, formatNaira } from '@/lib/format';
+import { maskPhoneSuffix, formatNaira, formatDate, formatDateTime } from '@/lib/format';
+import { getInitials } from '@/lib/initials';
 import { TopUpVoucherModal } from '@/components/customers/VoucherActionModals.tsx';
 import VoucherRequestsTab from '@/components/customers/VoucherRequestsTab.tsx';
 import type { Customer } from '@/types/index.ts';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function formatDateTime(d: string) {
-  return new Date(d).toLocaleString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function getInitials(name: string) {
-  return (
-    name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0].toUpperCase())
-      .join('') || 'CU'
-  );
-}
 
 export default function Customers() {
   useDisplayCurrency();
@@ -433,7 +405,7 @@ export default function Customers() {
                         <td className="px-4 py-3 whitespace-nowrap">
                           <div className="flex items-center gap-2.5">
                             <div className="w-7 h-7 rounded-full bg-primary-100 text-primary-700 flex items-center justify-center font-bold text-[11px] shrink-0">
-                              {getInitials(c.name)}
+                              {getInitials(c.name, 'CU')}
                             </div>
                             <div>
                               <div className="font-semibold text-gray-900">{c.name}</div>

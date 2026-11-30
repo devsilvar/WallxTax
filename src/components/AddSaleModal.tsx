@@ -16,7 +16,7 @@ import Input from '@/components/ui/Input.tsx';
 import { useDashboardEvents } from '@/stores/dashboard.store.ts';
 import { useCreditStore } from '@/stores/credit.store.ts';
 import { paymentTypeLabel } from '@/lib/paymentTypes.ts';
-import api from '@/lib/axios.ts';
+import api, { getErrorMessage } from '@/lib/axios.ts';
 import toast from 'react-hot-toast';
 import type { SalesTransaction, SaleLineItem, Customer, CustomerCredit, CreateCreditPayload, VoucherLedgerRequest } from '@/types/index.ts';
 import PhoneInput from '@/components/ui/PhoneInput.tsx';
@@ -62,14 +62,6 @@ type AddSaleModalProps = {
    *  outcome lets the parent decide page-reset (create) vs stay-on-page (edit). */
   onSaved: (outcome: 'created' | 'updated') => void;
 };
-
-/** Extracts the API error message without `any` (rules.txt). */
-function getApiErrorMessage(err: unknown, fallback: string): string {
-  const apiErr = (
-    err as { response?: { data?: { error?: { message?: string } } } }
-  )?.response?.data?.error;
-  return apiErr?.message || fallback;
-}
 
 export default function AddSaleModal({
   isOpen,
@@ -355,7 +347,7 @@ export default function AddSaleModal({
         onSaved('created');
         onClose();
       } catch (err: unknown) {
-        toast.error(getApiErrorMessage(err, 'Failed to verify transfer'));
+        toast.error(getErrorMessage(err, 'Failed to verify transfer'));
       } finally {
         setSaving(false);
       }
@@ -432,7 +424,7 @@ export default function AddSaleModal({
         onSaved('created');
         onClose();
       } catch (err: unknown) {
-        toast.error(getApiErrorMessage(err, 'Failed to record credit sale'));
+        toast.error(getErrorMessage(err, 'Failed to record credit sale'));
       } finally {
         setSaving(false);
       }
@@ -561,7 +553,7 @@ export default function AddSaleModal({
       setSelectedCustomerId(null);
       onClose();
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, 'Failed'));
+      toast.error(getErrorMessage(err, 'Failed'));
     } finally {
       setSaving(false);
     }

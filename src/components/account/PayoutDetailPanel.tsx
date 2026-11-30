@@ -18,25 +18,13 @@ import {
 import toast from 'react-hot-toast';
 
 import type { PayoutItem } from './WithdrawalsTable';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDateTime } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 export interface PayoutDetailPanelProps {
   isOpen: boolean;
   onClose: () => void;
   payout: PayoutItem | null;
-}
-
-function formatDate(dateStr: string | undefined | null): string {
-  if (!dateStr) return '—';
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('en-NG', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 export const PayoutDetailPanel: React.FC<PayoutDetailPanelProps> = ({
@@ -85,7 +73,7 @@ export const PayoutDetailPanel: React.FC<PayoutDetailPanelProps> = ({
   };
 
   const handleShareSummary = async () => {
-    const text = `Withdrawal Details\nAmount: ${formatNaira(payout.amount)}\nDestination: ${payout.destinationBankName} (${payout.destinationAccountNum})\nReference: ${payout.transferReference}\nStatus: ${payout.status.toUpperCase()}\nDate: ${formatDate(payout.initiatedAt)}`;
+    const text = `Withdrawal Details\nAmount: ${formatNaira(payout.amount)}\nDestination: ${payout.destinationBankName} (${payout.destinationAccountNum})\nReference: ${payout.transferReference}\nStatus: ${payout.status.toUpperCase()}\nDate: ${formatDateTime(payout.initiatedAt, '—')}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'Withdrawal Receipt', text });
@@ -163,7 +151,7 @@ export const PayoutDetailPanel: React.FC<PayoutDetailPanelProps> = ({
             </div>
 
             <p className="text-[11px] text-gray-500 mt-2">
-              Initiated on {formatDate(payout.initiatedAt)}
+              Initiated on {formatDateTime(payout.initiatedAt, '—')}
             </p>
           </div>
 
@@ -279,13 +267,13 @@ export const PayoutDetailPanel: React.FC<PayoutDetailPanelProps> = ({
 
             <div className="flex items-center justify-between pt-1 border-t border-gray-100">
               <span className="text-gray-500">Initiated At:</span>
-              <span className="text-gray-800">{formatDate(payout.initiatedAt)}</span>
+              <span className="text-gray-800">{formatDateTime(payout.initiatedAt, '—')}</span>
             </div>
 
             {payout.completedAt && (
               <div className="flex items-center justify-between pt-1 border-t border-gray-100">
                 <span className="text-gray-500">Completed At:</span>
-                <span className="text-gray-800 font-medium">{formatDate(payout.completedAt)}</span>
+                <span className="text-gray-800 font-medium">{formatDateTime(payout.completedAt, '—')}</span>
               </div>
             )}
           </div>

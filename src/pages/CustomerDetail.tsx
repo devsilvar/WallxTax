@@ -50,42 +50,11 @@ import {
 } from '@/components/customers/VoucherActionModals.tsx';
 import { CrmDailyTotals } from '@/components/customers/CrmDailyTotals.tsx';
 import type { TimelineItem, UpdateCustomerPayload, SalesTransaction, Invoice, CustomerHistoryQuery } from '@/types/index.ts';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate, formatDateTime } from '@/lib/format';
+import { getInitials } from '@/lib/initials';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 /* ─── Helpers ──────────────────────────────────────────────── */
-
-function formatDate(d: string | null | undefined) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function formatDateTime(d: string | null | undefined) {
-  if (!d) return '—';
-  return new Date(d).toLocaleString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function getInitials(name?: string | null) {
-  if (!name) return 'CU';
-  return (
-    name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0].toUpperCase())
-      .join('') || 'CU'
-  );
-}
 
 const TIMELINE_KIND_META: Record<
   TimelineItem['kind'],
@@ -555,7 +524,7 @@ export default function CustomerDetail() {
             <div className="relative flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="flex items-start gap-4">
                 <div className="h-20 w-20 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white text-2xl font-bold shadow-xl flex-shrink-0">
-                  {getInitials(activeCustomer.name)}
+                  {getInitials(activeCustomer.name, 'CU')}
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2.5 flex-wrap">
@@ -578,13 +547,13 @@ export default function CustomerDetail() {
                   
                   <div className="flex items-center gap-3 flex-wrap">
                     <p className="text-xs text-primary-100">
-                      Member since {formatDate(activeCustomer.createdAt)}
+                      Member since {formatDate(activeCustomer.createdAt, '—')}
                     </p>
                     {activeKpis?.firstSeenAt && (
                       <>
                         <span className="text-primary-300">•</span>
                         <p className="text-xs text-primary-100">
-                          First purchase {formatDate(activeKpis.firstSeenAt)}
+                          First purchase {formatDate(activeKpis.firstSeenAt, '—')}
                         </p>
                       </>
                     )}
@@ -847,7 +816,7 @@ export default function CustomerDetail() {
               <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Last Order</span>
             </div>
             <p className="text-sm font-bold text-gray-900 tracking-tight mb-1 truncate">
-              {activeKpis?.lastPurchaseAt ? formatDate(activeKpis.lastPurchaseAt) : 'Never'}
+              {activeKpis?.lastPurchaseAt ? formatDate(activeKpis.lastPurchaseAt, '—') : 'Never'}
             </p>
             <p className="text-[11px] text-gray-500 truncate">
               {activeKpis?.lastPurchaseAt ? 'Most recent' : 'No activity'}
@@ -936,7 +905,7 @@ export default function CustomerDetail() {
                           >
                             {meta.label}
                           </span>
-                          <span className="text-xs text-gray-400">• {formatDateTime(item.date)}</span>
+                          <span className="text-xs text-gray-400">• {formatDateTime(item.date, '—')}</span>
                         </div>
                         {item.subtitle && <p className="text-xs text-gray-500 truncate">{item.subtitle}</p>}
                         {item.refId && (
@@ -1028,7 +997,7 @@ export default function CustomerDetail() {
                     </p>
                     {s.referenceId && <p className="text-xs font-mono text-gray-400 truncate">{s.referenceId}</p>}
                   </div>
-                  <div className="col-span-3 text-xs text-gray-500">{formatDateTime(s.transactionDate)}</div>
+                  <div className="col-span-3 text-xs text-gray-500">{formatDateTime(s.transactionDate, '—')}</div>
                   <div className="col-span-2">
                     <span className="inline-block px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-700 capitalize">
                       {s.source.replace('_', ' ')}
@@ -1082,8 +1051,8 @@ export default function CustomerDetail() {
                     {inv.invoiceNumber}
                   </div>
                   <div className="col-span-3 text-xs text-gray-500 space-y-0.5">
-                    <p>Issued: {formatDate(inv.issueDate)}</p>
-                    <p>Due: {formatDate(inv.dueDate)}</p>
+                    <p>Issued: {formatDate(inv.issueDate, '—')}</p>
+                    <p>Due: {formatDate(inv.dueDate, '—')}</p>
                   </div>
                   <div className="col-span-2 text-right font-mono font-bold text-gray-900">
                     {formatNaira(inv.total)}
@@ -1261,7 +1230,7 @@ export default function CustomerDetail() {
                   </div>
                   <div className="flex justify-between py-1.5 border-b border-gray-100">
                     <span className="text-gray-500">Card Issued</span>
-                    <span className="font-mono text-xs text-gray-700">{formatDate(activeCard.createdAt)}</span>
+                    <span className="font-mono text-xs text-gray-700">{formatDate(activeCard.createdAt, '—')}</span>
                   </div>
                 </div>
                 <div className="pt-2">

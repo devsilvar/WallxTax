@@ -20,7 +20,7 @@ import Modal from '@/components/ui/Modal.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Input from '@/components/ui/Input.tsx';
 import { useDashboardEvents } from '@/stores/dashboard.store.ts';
-import api from '@/lib/axios.ts';
+import api, { getErrorMessage } from '@/lib/axios.ts';
 import toast from 'react-hot-toast';
 import type { Expense } from '@/types/index.ts';
 
@@ -80,14 +80,6 @@ type AddExpenseModalProps = {
    *  outcome lets the parent decide page-reset (create) vs stay-on-page (edit). */
   onSaved: (outcome: 'created' | 'updated') => void;
 };
-
-/** Extracts the API error message without `any` (rules.txt). */
-function getApiErrorMessage(err: unknown, fallback: string): string {
-  const apiErr = (
-    err as { response?: { data?: { error?: { message?: string } } } }
-  )?.response?.data?.error;
-  return apiErr?.message || fallback;
-}
 
 export default function AddExpenseModal({
   isOpen,
@@ -195,7 +187,7 @@ export default function AddExpenseModal({
       }
       onClose();
     } catch (err: unknown) {
-      toast.error(getApiErrorMessage(err, 'Failed'));
+      toast.error(getErrorMessage(err, 'Failed'));
     } finally {
       setSaving(false);
     }

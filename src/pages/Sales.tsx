@@ -40,7 +40,7 @@ import toast from 'react-hot-toast';
 import type { SalesTransaction, Pagination } from '@/types/index.ts';
 import { paymentTypeLabel } from '@/lib/paymentTypes.ts';
 import NoBusinessPrompt from '@/components/NoBusinessPrompt.tsx';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 // 'manual' is retired from the UI (migration 20260904120000_retire_manual_source
@@ -71,13 +71,6 @@ const DAILY_SOURCES = [
 ] as const;
 const STATUSES = ['confirmed', 'completed', 'pending', 'reversed', 'disputed'] as const;
 
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 function statusBadge(s: string) {
   const m: Record<string, string> = {
     confirmed: 'bg-green-100 text-green-700',

@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
 import { Skeleton } from '@/components/ui/Skeleton.tsx';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 export interface PayoutItem {
@@ -51,14 +51,6 @@ export interface WithdrawalsTableProps {
   statusFilter?: 'all' | 'completed' | 'pending' | 'failed' | 'advance';
   searchQuery?: string;
   className?: string;
-}
-
-function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 }
 
 export const WithdrawalsTable: React.FC<WithdrawalsTableProps> = ({

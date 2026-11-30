@@ -30,25 +30,11 @@ import CreateCreditModal from '@/components/debtors/CreateCreditModal.tsx';
 import RecordCreditPaymentModal from '@/components/debtors/RecordCreditPaymentModal.tsx';
 import LinkDvaCreditModal from '@/components/debtors/LinkDvaCreditModal.tsx';
 import WriteOffModal from '@/components/debtors/WriteOffModal.tsx';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
+import { getInitials } from '@/lib/initials';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 const PAGE_SIZE = 15;
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-function getInitials(name: string) {
-  return (
-    name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0].toUpperCase())
-      .join('') || 'C'
-  );
-}
 
 function daysUntil(dueDateStr: string) {
   const now = new Date();

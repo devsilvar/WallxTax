@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { formatDate, formatMonth } from '@/lib/format';
 import {
  formatMerchantId,
  maskBvn,
- formatDate,
- formatMonth,
  getCreditDueStatus,
  getTimeBucket,
  getGreetingLabel,

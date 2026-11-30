@@ -27,30 +27,11 @@ import RecordCreditPaymentModal from '@/components/debtors/RecordCreditPaymentMo
 import LinkDvaCreditModal from '@/components/debtors/LinkDvaCreditModal.tsx';
 import WriteOffModal from '@/components/debtors/WriteOffModal.tsx';
 import EditCreditModal from '@/components/debtors/EditCreditModal.tsx';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
+import { getInitials } from '@/lib/initials';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 /* ─── Helpers ──────────────────────────────────────────────── */
-
-function formatDate(d: string | null | undefined) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function getInitials(name: string) {
-  return (
-    name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0].toUpperCase())
-      .join('') || 'C'
-  );
-}
 
 function getDueBadge(dueDateStr: string, status: CreditStatus) {
   if (status === 'paid')
@@ -270,7 +251,7 @@ export default function DebtorDetail() {
                 </a>
               )}
               <span className='inline-flex items-center gap-1 text-gray-400'>
-                <Clock className='h-3 w-3' /> {formatDate(c.issueDate)}
+                <Clock className='h-3 w-3' /> {formatDate(c.issueDate, '—')}
               </span>
             </div>
           </div>
@@ -383,7 +364,7 @@ export default function DebtorDetail() {
             {formatNaira(c.totalAmount)}
           </p>
           <p className='text-[10px] text-gray-400 mt-1'>
-            {formatDate(c.issueDate)}
+            {formatDate(c.issueDate, '—')}
           </p>
         </div>
         {/* Recovered */}
@@ -410,7 +391,7 @@ export default function DebtorDetail() {
             Due Date
           </p>
           <p className='text-sm font-bold text-gray-900 mt-1'>
-            {formatDate(c.dueDate)}
+            {formatDate(c.dueDate, '—')}
           </p>
           <span
             className={`inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded mt-1.5 ${dueBadge.cls}`}
@@ -494,7 +475,7 @@ export default function DebtorDetail() {
                     </div>
                     <div className='text-right shrink-0'>
                       <p className='text-xs font-medium text-gray-700'>
-                        {formatDate(p.paymentDate)}
+                        {formatDate(p.paymentDate, '—')}
                       </p>
                       {p.linkedSaleId && (
                         <p
@@ -600,7 +581,7 @@ export default function DebtorDetail() {
                   Issued
                 </span>
                 <p className='text-xs font-semibold text-gray-800 mt-0.5'>
-                  {formatDate(c.issueDate)}
+                  {formatDate(c.issueDate, '—')}
                 </p>
               </div>
               <div>
@@ -608,7 +589,7 @@ export default function DebtorDetail() {
                   Due
                 </span>
                 <p className='text-xs font-semibold text-gray-800 mt-0.5'>
-                  {formatDate(c.dueDate)}
+                  {formatDate(c.dueDate, '—')}
                 </p>
               </div>
               {c.reminderDate && (
@@ -617,7 +598,7 @@ export default function DebtorDetail() {
                     Reminder
                   </span>
                   <p className='text-xs font-semibold text-gray-800 mt-0.5'>
-                    {formatDate(c.reminderDate)}
+                    {formatDate(c.reminderDate, '—')}
                   </p>
                 </div>
               )}

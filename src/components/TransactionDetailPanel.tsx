@@ -76,7 +76,7 @@ interface TransactionDetailPanelProps {
   onVerifySuccess?: () => void;
 }
 
-function formatDate(dateStr: string | undefined | null): string {
+function formatDateTime(dateStr: string | undefined | null): string {
   if (!dateStr) return '—';
   const d = new Date(dateStr);
   return d.toLocaleDateString('en-NG', {
@@ -516,7 +516,7 @@ export default function TransactionDetailPanel({
             <div className='px-4 py-3 flex items-center justify-between'>
               <span className='text-gray-500'>Transaction Date & Time</span>
               <span className='text-gray-800 font-medium'>
-                {formatDate(transaction.date)}
+                {formatDateTime(transaction.date)}
               </span>
             </div>
 

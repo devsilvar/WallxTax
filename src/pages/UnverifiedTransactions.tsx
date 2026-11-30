@@ -12,7 +12,7 @@ import toast from 'react-hot-toast';
 import type { SalesTransaction, Pagination, Invoice, CustomerCredit } from '@/types';
 import NoBusinessPrompt from '@/components/NoBusinessPrompt';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 interface TransactionClassification {
@@ -26,14 +26,6 @@ interface TransactionClassification {
 
 type WizardStep = 'primary' | 'revenue' | 'non_revenue' | 'all' | 'match_invoice' | 'match_credit';
 type PrimaryChoice = 'business_sale' | 'not_sale' | 'not_sure' | 'invoice_payment' | 'credit_payment';
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 interface UnverifiedTransactionsProps {
   embedded?: boolean;
