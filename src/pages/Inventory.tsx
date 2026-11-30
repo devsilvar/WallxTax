@@ -105,6 +105,12 @@ export default function Inventory() {
         payload,
         editingProduct.version,
       );
+      // Refresh the snapshot the modal hydrates from. Without this,
+      // `editingProduct` still holds the pre-save object, so reopening
+      // the modal re-renders the old description until something else
+      // replaces the snapshot. Also picks up the bumped version, so a
+      // second save can't trip a 409 on a stale expectedVersion.
+      setEditingProduct(updated);
       if (updated.status === 'pending_approval') {
         setActionSuccess(`"${updated.name}" updated and sent back for review. You'll be notified once approved.`);
       } else if (submitImmediately) {
