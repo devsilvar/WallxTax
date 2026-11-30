@@ -50,19 +50,10 @@ import {
 } from '@/components/customers/VoucherActionModals.tsx';
 import { CrmDailyTotals } from '@/components/customers/CrmDailyTotals.tsx';
 import type { TimelineItem, UpdateCustomerPayload, SalesTransaction, Invoice, CustomerHistoryQuery } from '@/types/index.ts';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 /* ─── Helpers ──────────────────────────────────────────────── */
-
-function formatDate(d: string | null | undefined) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 function formatDateTime(d: string | null | undefined) {
   if (!d) return '—';
@@ -578,13 +569,13 @@ export default function CustomerDetail() {
                   
                   <div className="flex items-center gap-3 flex-wrap">
                     <p className="text-xs text-primary-100">
-                      Member since {formatDate(activeCustomer.createdAt)}
+                      Member since {formatDate(activeCustomer.createdAt, '—')}
                     </p>
                     {activeKpis?.firstSeenAt && (
                       <>
                         <span className="text-primary-300">•</span>
                         <p className="text-xs text-primary-100">
-                          First purchase {formatDate(activeKpis.firstSeenAt)}
+                          First purchase {formatDate(activeKpis.firstSeenAt, '—')}
                         </p>
                       </>
                     )}
@@ -847,7 +838,7 @@ export default function CustomerDetail() {
               <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Last Order</span>
             </div>
             <p className="text-sm font-bold text-gray-900 tracking-tight mb-1 truncate">
-              {activeKpis?.lastPurchaseAt ? formatDate(activeKpis.lastPurchaseAt) : 'Never'}
+              {activeKpis?.lastPurchaseAt ? formatDate(activeKpis.lastPurchaseAt, '—') : 'Never'}
             </p>
             <p className="text-[11px] text-gray-500 truncate">
               {activeKpis?.lastPurchaseAt ? 'Most recent' : 'No activity'}
@@ -1082,8 +1073,8 @@ export default function CustomerDetail() {
                     {inv.invoiceNumber}
                   </div>
                   <div className="col-span-3 text-xs text-gray-500 space-y-0.5">
-                    <p>Issued: {formatDate(inv.issueDate)}</p>
-                    <p>Due: {formatDate(inv.dueDate)}</p>
+                    <p>Issued: {formatDate(inv.issueDate, '—')}</p>
+                    <p>Due: {formatDate(inv.dueDate, '—')}</p>
                   </div>
                   <div className="col-span-2 text-right font-mono font-bold text-gray-900">
                     {formatNaira(inv.total)}
@@ -1261,7 +1252,7 @@ export default function CustomerDetail() {
                   </div>
                   <div className="flex justify-between py-1.5 border-b border-gray-100">
                     <span className="text-gray-500">Card Issued</span>
-                    <span className="font-mono text-xs text-gray-700">{formatDate(activeCard.createdAt)}</span>
+                    <span className="font-mono text-xs text-gray-700">{formatDate(activeCard.createdAt, '—')}</span>
                   </div>
                 </div>
                 <div className="pt-2">
