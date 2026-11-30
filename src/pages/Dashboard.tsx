@@ -58,7 +58,6 @@ import type { DashboardData } from '@/pages/Dashboard.helpers.tsx';
 import {
  formatMerchantId,
  maskBvn,
- formatMonth,
  getCreditDueStatus,
  statusDot,
  getTimeBucket,
@@ -73,7 +72,7 @@ import {
  currentBundleSeq,
  fetchDashboardBundle,
 } from '@/lib/dashboardCache.ts';
-import { formatNaira, formatDate } from '@/lib/format';
+import { formatNaira, formatDate, formatMonth } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 // Recharts is ~100kB gzipped and this is the post-login landing page. Keeping

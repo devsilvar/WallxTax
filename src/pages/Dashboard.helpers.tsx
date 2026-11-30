@@ -80,13 +80,6 @@ export interface CachedBundle {
 
 // ─── Helpers ────────────────────────────────────────────────
 
-export function formatMonth(dateStr: string): string {
- return new Date(dateStr).toLocaleDateString('en-NG', {
- month: 'short',
- year: 'numeric',
- });
-}
-
 export function getCreditDueStatus(dueDateStr: string, status: string) {
  if (status === 'paid') {
  return {
