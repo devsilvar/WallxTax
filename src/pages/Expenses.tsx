@@ -26,7 +26,7 @@ import { useBusinessStore } from '@/stores/business.store.ts';
 import api, { getErrorMessage } from '@/lib/axios.ts';
 import type { Expense, Pagination } from '@/types/index.ts';
 import NoBusinessPrompt from '@/components/NoBusinessPrompt.tsx';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 // Core and system expense categories
@@ -71,10 +71,6 @@ function formatCategoryLabel(cat: string): string {
 // Fixed box order for the daily strip — every category always has a home,
 // even at ₦0 (dimmed), so the layout doesn't reshuffle through the day.
 const DAILY_CATEGORIES = CATEGORIES;
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
-}
 
 // ─── Types ──────────────────────────────────────────────────
 
