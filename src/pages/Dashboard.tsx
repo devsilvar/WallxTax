@@ -1011,9 +1011,6 @@ export default function Dashboard() {
 
   return (
     <div className='space-y-6 relative'>
-      {/* DVA Diagnostics Panel - Only in development mode */}
-      {/* {import.meta.env.DEV && <DVADiagnostics />} */}
-
       {/* Refreshing pill — shown while a background revalidation is in flight.
           Cached data is already on screen; this just hints at "we're checking
           for updates" so the user knows not to panic if a number ticks. */}
