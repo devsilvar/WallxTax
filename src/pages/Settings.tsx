@@ -5,15 +5,11 @@ import {
   Lock,
   Mail,
   Shield,
-  KeyRound,
   AlertCircle,
-  Check,
   Users,
 } from 'lucide-react';
 import { useSearchParams, Link } from 'react-router-dom';
 
-import Button from '@/components/ui/Button.tsx';
-import Input from '@/components/ui/Input.tsx';
 import PinModal from '@/components/PinModal.tsx';
 import UpdateBvnModal from '@/components/UpdateBvnModal.tsx';
 import TeamSettingsTab from '@/components/settings/TeamSettingsTab.tsx';
@@ -21,10 +17,10 @@ import ProfilePanel from '@/components/settings/ProfilePanel.tsx';
 import BusinessPanel from '@/components/settings/BusinessPanel.tsx';
 import TransactionPinCard from '@/components/settings/TransactionPinCard.tsx';
 import ActiveDeviceSessionsCard from '@/components/settings/ActiveDeviceSessionsCard.tsx';
+import ChangePasswordCard from '@/components/settings/ChangePasswordCard.tsx';
 import TaxProfileCard from '@/components/TaxProfileCard.tsx';
 import {
   Card,
-  PasswordField,
   DetailRow,
 } from '@/components/settings/SettingsWidgets.tsx';
 import { useAuthStore } from '@/stores/auth.store.ts';
@@ -625,96 +621,26 @@ function SecurityPanel({
   savingPw: boolean;
   onSubmit: (e: FormEvent) => void;
 }) {
-  const checks = [
-    { label: 'At least 8 characters', pass: newPassword.length >= 8 },
-    { label: 'One uppercase letter', pass: /[A-Z]/.test(newPassword) },
-    { label: 'One lowercase letter', pass: /[a-z]/.test(newPassword) },
-    { label: 'One number', pass: /\d/.test(newPassword) },
-    {
-      label: 'Passwords match',
-      pass: newPassword.length > 0 && newPassword === confirmPassword,
-    },
-  ];
-
-
   return (
     <div className='space-y-6'>
       <TransactionPinCard isOwner={isOwner} />
 
       <ActiveDeviceSessionsCard />
 
-      {/* ── Change Password Card ─────────────────────────────── */}
-      <Card
-        title='Change Password'
-        subtitle="Choose a strong password you don't use anywhere else."
-      >
-        <form
-          onSubmit={onSubmit}
-          className='grid gap-5 px-6 pb-6 lg:grid-cols-[1fr_280px]'
-        >
-          <div className='space-y-3.5'>
-            <PasswordField
-              label='Current password'
-              value={currentPassword}
-              onChange={setCurrentPassword}
-              show={showCurrent}
-              onToggle={() => setShowCurrent(!showCurrent)}
-              placeholder='Enter your current password'
-            />
-            <PasswordField
-              label='New password'
-              value={newPassword}
-              onChange={setNewPassword}
-              show={showNew}
-              onToggle={() => setShowNew(!showNew)}
-              placeholder='At least 8 characters'
-            />
-            <Input
-              label='Confirm new password'
-              type={showNew ? 'text' : 'password'}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              placeholder='Re-enter the new password'
-            />
-            <div className='pt-1'>
-              <Button type='submit' size='sm' isLoading={savingPw}>
-                <KeyRound className='h-3.5 w-3.5' /> Update password
-              </Button>
-            </div>
-          </div>
-
-          {/* Live requirements */}
-          <aside className='rounded-xl border border-gray-100 bg-gray-50/60 p-4'>
-            <p className='text-[11px] font-semibold uppercase tracking-wider text-gray-500'>
-              Password requirements
-            </p>
-            <ul className='mt-2.5 space-y-1.5'>
-              {checks.map((c) => (
-                <li
-                  key={c.label}
-                  className='flex items-center gap-2 text-[13px]'
-                >
-                  <span
-                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
-                      c.pass
-                        ? 'bg-emerald-100 text-emerald-600'
-                        : 'bg-gray-200 text-gray-400'
-                    }`}
-                  >
-                    {c.pass ? (
-                      <Check className='h-2.5 w-2.5' strokeWidth={3} />
-                    ) : null}
-                  </span>
-                  <span className={c.pass ? 'text-gray-700' : 'text-gray-500'}>
-                    {c.label}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        </form>
-      </Card>
+      <ChangePasswordCard
+        currentPassword={currentPassword}
+        setCurrentPassword={setCurrentPassword}
+        newPassword={newPassword}
+        setNewPassword={setNewPassword}
+        confirmPassword={confirmPassword}
+        setConfirmPassword={setConfirmPassword}
+        showCurrent={showCurrent}
+        setShowCurrent={setShowCurrent}
+        showNew={showNew}
+        setShowNew={setShowNew}
+        savingPw={savingPw}
+        onSubmit={onSubmit}
+      />
 
       <Card
         title='Account Overview'
