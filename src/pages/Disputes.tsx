@@ -10,6 +10,7 @@ import ErrorState from '@/components/ui/ErrorState.tsx';
 import { CardListSkeleton } from '@/components/ui/Skeleton.tsx';
 import api, { getErrorMessage } from '@/lib/axios.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
+import { formatDate } from '@/lib/format';
 
 type DisputeStatus = 'open' | 'in_review' | 'closed';
 type DisputeCategory =
@@ -64,14 +65,6 @@ const STATUS_META: Record<DisputeStatus, { label: string; className: string; hel
   in_review: { label: 'Attending to', className: 'bg-blue-100 text-blue-800', helper: 'Being reviewed by support' },
   closed: { label: 'Responded', className: 'bg-emerald-100 text-emerald-800', helper: 'Support has responded' },
 };
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 function formatDateTime(d: string) {
   return new Date(d).toLocaleString('en-NG', {
