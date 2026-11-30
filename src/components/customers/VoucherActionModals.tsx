@@ -6,7 +6,7 @@ import Button from '@/components/ui/Button.tsx';
 import { useCustomerStore } from '@/stores/customer.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { getErrorMessage } from '@/lib/axios.ts';
-import { maskPhoneSuffix, formatNaira } from '@/lib/format';
+import { maskPhoneSuffix, formatNaira, formatDateTime } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import type { Customer } from '@/types/index.ts';
 
@@ -23,16 +23,6 @@ export interface VoucherHistoryModalProps {
   businessId: string;
   customer: Customer | null;
   onClose: () => void;
-}
-
-function formatDateTime(d: string) {
-  return new Date(d).toLocaleString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 /**
