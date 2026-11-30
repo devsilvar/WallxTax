@@ -80,14 +80,6 @@ export interface CachedBundle {
 
 // ─── Helpers ────────────────────────────────────────────────
 
-export function formatDate(dateStr: string): string {
- return new Date(dateStr).toLocaleDateString('en-NG', {
- day: 'numeric',
- month: 'short',
- year: 'numeric',
- });
-}
-
 export function formatMonth(dateStr: string): string {
  return new Date(dateStr).toLocaleDateString('en-NG', {
  month: 'short',
