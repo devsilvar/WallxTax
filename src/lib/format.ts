@@ -43,13 +43,46 @@ export function formatNaira(
   return formatMoney(amount, getDisplayCurrency(), { compact });
 }
 
-export function formatDate(date: string | Date | undefined | null): string {
-  if (!date) return '';
+export function formatDate(
+  date: string | Date | undefined | null,
+  fallback = ''
+): string {
+  if (!date) return fallback;
   const d = typeof date === 'string' ? new Date(date) : date;
-  if (isNaN(d.getTime())) return '';
+  if (isNaN(d.getTime())) return fallback;
   return d.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
+    year: 'numeric',
+  });
+}
+
+export function formatDateTime(
+  date: string | Date | undefined | null,
+  fallback = ''
+): string {
+  if (!date) return fallback;
+  const d = typeof date === 'string' ? new Date(date) : date;
+  if (isNaN(d.getTime())) return fallback;
+  return d.toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function formatMonth(
+  date: string | Date | undefined | null,
+  month: 'short' | 'long' = 'short',
+  fallback = ''
+): string {
+  if (!date) return fallback;
+  const d = typeof date === 'string' ? new Date(date) : date;
+  if (isNaN(d.getTime())) return fallback;
+  return d.toLocaleDateString('en-GB', {
+    month,
     year: 'numeric',
   });
 }
