@@ -170,7 +170,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         },
         {
           to: '/disputes',
-          label: t('Disputes', { defaultValue: 'Disputes' }),
+          label: t('Log An Issue', { defaultValue: 'Disputes' }),
           icon: LifeBuoy,
         },
         { to: '/settings', label: t('Settings'), icon: Settings }, // personal settings always visible
