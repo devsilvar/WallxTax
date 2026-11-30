@@ -51,21 +51,10 @@ import {
 import { CrmDailyTotals } from '@/components/customers/CrmDailyTotals.tsx';
 import type { TimelineItem, UpdateCustomerPayload, SalesTransaction, Invoice, CustomerHistoryQuery } from '@/types/index.ts';
 import { formatNaira, formatDate, formatDateTime } from '@/lib/format';
+import { getInitials } from '@/lib/initials';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 /* ─── Helpers ──────────────────────────────────────────────── */
-
-function getInitials(name?: string | null) {
-  if (!name) return 'CU';
-  return (
-    name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0].toUpperCase())
-      .join('') || 'CU'
-  );
-}
 
 const TIMELINE_KIND_META: Record<
   TimelineItem['kind'],
@@ -535,7 +524,7 @@ export default function CustomerDetail() {
             <div className="relative flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="flex items-start gap-4">
                 <div className="h-20 w-20 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white text-2xl font-bold shadow-xl flex-shrink-0">
-                  {getInitials(activeCustomer.name)}
+                  {getInitials(activeCustomer.name, 'CU')}
                 </div>
                 <div className="space-y-2">
                   <div className="flex items-center gap-2.5 flex-wrap">
