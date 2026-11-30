@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveGreetingName } from '../Dashboard';
+import { resolveGreetingName } from '../Dashboard.helpers.tsx';
 import type { User, Business } from '@/types/index';
 
 describe('resolveGreetingName', () => {
