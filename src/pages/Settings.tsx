@@ -3,8 +3,6 @@ import {
   User,
   Building2,
   Lock,
-  Mail,
-  Shield,
   AlertCircle,
   Users,
 } from 'lucide-react';
@@ -15,14 +13,9 @@ import UpdateBvnModal from '@/components/UpdateBvnModal.tsx';
 import TeamSettingsTab from '@/components/settings/TeamSettingsTab.tsx';
 import ProfilePanel from '@/components/settings/ProfilePanel.tsx';
 import BusinessPanel from '@/components/settings/BusinessPanel.tsx';
-import TransactionPinCard from '@/components/settings/TransactionPinCard.tsx';
-import ActiveDeviceSessionsCard from '@/components/settings/ActiveDeviceSessionsCard.tsx';
-import ChangePasswordCard from '@/components/settings/ChangePasswordCard.tsx';
+import SecurityPanel from '@/components/settings/SecurityPanel.tsx';
 import TaxProfileCard from '@/components/TaxProfileCard.tsx';
-import {
-  Card,
-  DetailRow,
-} from '@/components/settings/SettingsWidgets.tsx';
+import { Card } from '@/components/settings/SettingsWidgets.tsx';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { usePinStore } from '@/stores/pin.store.ts';
@@ -584,81 +577,6 @@ export default function Settings() {
         stepUpToken={bvnStepUpToken}
         currentBvnLast4={user?.bvnLast4}
       />
-    </div>
-  );
-}
-
-// ─── Security panel ────────────────────────────────────────
-
-function SecurityPanel({
-  user,
-  isOwner,
-  currentPassword,
-  setCurrentPassword,
-  newPassword,
-  setNewPassword,
-  confirmPassword,
-  setConfirmPassword,
-  showCurrent,
-  setShowCurrent,
-  showNew,
-  setShowNew,
-  savingPw,
-  onSubmit,
-}: {
-  user: any;
-  isOwner: boolean;
-  currentPassword: string;
-  setCurrentPassword: (v: string) => void;
-  newPassword: string;
-  setNewPassword: (v: string) => void;
-  confirmPassword: string;
-  setConfirmPassword: (v: string) => void;
-  showCurrent: boolean;
-  setShowCurrent: (v: boolean) => void;
-  showNew: boolean;
-  setShowNew: (v: boolean) => void;
-  savingPw: boolean;
-  onSubmit: (e: FormEvent) => void;
-}) {
-  return (
-    <div className='space-y-6'>
-      <TransactionPinCard isOwner={isOwner} />
-
-      <ActiveDeviceSessionsCard />
-
-      <ChangePasswordCard
-        currentPassword={currentPassword}
-        setCurrentPassword={setCurrentPassword}
-        newPassword={newPassword}
-        setNewPassword={setNewPassword}
-        confirmPassword={confirmPassword}
-        setConfirmPassword={setConfirmPassword}
-        showCurrent={showCurrent}
-        setShowCurrent={setShowCurrent}
-        showNew={showNew}
-        setShowNew={setShowNew}
-        savingPw={savingPw}
-        onSubmit={onSubmit}
-      />
-
-      <Card
-        title='Account Overview'
-        subtitle='User registration & status metadata.'
-      >
-        <dl className='grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0'>
-          <DetailRow
-            icon={Mail}
-            label='Signed in as'
-            value={user?.email || '—'}
-          />
-          <DetailRow
-            icon={Shield}
-            label='Account status'
-            value={user?.isActive ? 'Active' : 'Inactive'}
-          />
-        </dl>
-      </Card>
     </div>
   );
 }
