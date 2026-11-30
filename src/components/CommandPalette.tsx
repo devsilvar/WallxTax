@@ -24,7 +24,7 @@ import api from '@/lib/axios.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 interface SearchResults {
@@ -69,13 +69,6 @@ interface Section {
   label: string;
   items: Item[];
 }
-
-const formatDate = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 
 const STATUS_TONE: Record<string, string> = {
   draft: 'bg-gray-100 text-gray-600',
