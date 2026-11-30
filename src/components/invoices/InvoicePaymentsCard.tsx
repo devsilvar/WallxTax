@@ -9,15 +9,7 @@ import { invoicePaymentMethodLabel } from '@/types/index.ts';
 import type { Invoice, InvoicePayment } from '@/types/index.ts';
 import { getErrorMessage } from '@/lib/axios.ts';
 import { formatInvoiceMoney } from '@/lib/currency';
-
-function formatDate(d: string | null | undefined) {
-  if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
+import { formatDate } from '@/lib/format';
 
 type Props = {
   businessId: string;
@@ -115,7 +107,7 @@ export default function InvoicePaymentsCard({ businessId, invoice, onChanged }: 
                   className={`border-b border-gray-50 last:border-0 ${voided ? 'opacity-60' : ''}`}
                 >
                   <td className='whitespace-nowrap px-4 py-2.5 text-gray-700 sm:px-5'>
-                    {formatDate(payment.paymentDate)}
+                    {formatDate(payment.paymentDate, '—')}
                   </td>
                   <td className='px-4 py-2.5 text-gray-700'>
                     {invoicePaymentMethodLabel(payment.method) ?? '—'}
@@ -162,7 +154,7 @@ export default function InvoicePaymentsCard({ businessId, invoice, onChanged }: 
         title='Void this payment'
         subtitle={
           target
-            ? `${formatInvoiceMoney(invoice, target.amount)} received ${formatDate(target.paymentDate)}`
+            ? `${formatInvoiceMoney(invoice, target.amount)} received ${formatDate(target.paymentDate, '—')}`
             : undefined
         }
         icon={<Ban className='h-4 w-4' />}
