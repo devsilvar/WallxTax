@@ -50,21 +50,10 @@ import {
 } from '@/components/customers/VoucherActionModals.tsx';
 import { CrmDailyTotals } from '@/components/customers/CrmDailyTotals.tsx';
 import type { TimelineItem, UpdateCustomerPayload, SalesTransaction, Invoice, CustomerHistoryQuery } from '@/types/index.ts';
-import { formatNaira, formatDate } from '@/lib/format';
+import { formatNaira, formatDate, formatDateTime } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 /* ─── Helpers ──────────────────────────────────────────────── */
-
-function formatDateTime(d: string | null | undefined) {
-  if (!d) return '—';
-  return new Date(d).toLocaleString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 function getInitials(name?: string | null) {
   if (!name) return 'CU';
@@ -927,7 +916,7 @@ export default function CustomerDetail() {
                           >
                             {meta.label}
                           </span>
-                          <span className="text-xs text-gray-400">• {formatDateTime(item.date)}</span>
+                          <span className="text-xs text-gray-400">• {formatDateTime(item.date, '—')}</span>
                         </div>
                         {item.subtitle && <p className="text-xs text-gray-500 truncate">{item.subtitle}</p>}
                         {item.refId && (
@@ -1019,7 +1008,7 @@ export default function CustomerDetail() {
                     </p>
                     {s.referenceId && <p className="text-xs font-mono text-gray-400 truncate">{s.referenceId}</p>}
                   </div>
-                  <div className="col-span-3 text-xs text-gray-500">{formatDateTime(s.transactionDate)}</div>
+                  <div className="col-span-3 text-xs text-gray-500">{formatDateTime(s.transactionDate, '—')}</div>
                   <div className="col-span-2">
                     <span className="inline-block px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-700 capitalize">
                       {s.source.replace('_', ' ')}
