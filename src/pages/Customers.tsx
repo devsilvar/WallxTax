@@ -28,19 +28,11 @@ import { useBusinessStore } from '@/stores/business.store.ts';
 import { useCustomerStore } from '@/stores/customer.store.ts';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import { getErrorMessage } from '@/lib/axios.ts';
-import { maskPhoneSuffix, formatNaira } from '@/lib/format';
+import { maskPhoneSuffix, formatNaira, formatDate } from '@/lib/format';
 import { TopUpVoucherModal } from '@/components/customers/VoucherActionModals.tsx';
 import VoucherRequestsTab from '@/components/customers/VoucherRequestsTab.tsx';
 import type { Customer } from '@/types/index.ts';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 function formatDateTime(d: string) {
   return new Date(d).toLocaleString('en-NG', {
