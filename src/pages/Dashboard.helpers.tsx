@@ -1,4 +1,10 @@
-import type { User, Business, TaxReport } from '@/types/index.ts';
+import type {
+ User,
+ Business,
+ TaxReport,
+ SalesTransaction,
+ Expense,
+} from '@/types/index.ts';
 
 // ─── Merchant ID display format ─────────────────────────────
 // Stored form (DB): `PMTW` + 7 digits, e.g. `PMTW0000001`.
@@ -52,6 +58,24 @@ export interface TrendItem {
  paymentStatus: string;
  isFinalized: boolean;
  isLocked: boolean;
+}
+
+export interface DashboardBundle {
+ dashboard: DashboardData | null;
+ recentSales: SalesTransaction[];
+ recentExpenses: Expense[];
+ recentReports: TaxReport[];
+ /**
+ * Labels for sections this user's role is allowed to read but whose request
+ * failed. A non-empty list means the numbers on screen are incomplete and
+ * must not be presented as a real balance.
+ */
+ failedSections: string[];
+}
+
+export interface CachedBundle {
+ data: DashboardBundle;
+ fetchedAt: number;
 }
 
 // ─── Helpers ────────────────────────────────────────────────
