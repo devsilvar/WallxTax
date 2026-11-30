@@ -44,19 +44,13 @@ import type {
   TaxCalculationResult,
   Pagination,
 } from '@/types/index.ts';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatMonth } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 // Lazy-load the Analytics tab so Recharts (~150kB gz) only ships when needed.
 const LazyTaxAnalytics = lazy(() => import('./TaxAnalytics.tsx'));
 const LazyPayments = lazy(() => import('./Payments.tsx'));
 
-function formatMonth(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', {
-    month: 'long',
-    year: 'numeric',
-  });
-}
 function getDueDate(taxMonthStr: string) {
   const d = new Date(taxMonthStr);
   const due = new Date(d.getFullYear(), d.getMonth() + 1, 21);
@@ -673,7 +667,7 @@ function TaxReportsList({
           <div className='flex items-start justify-between gap-4'>
             <div>
               <h3 className='text-sm font-semibold text-gray-900'>
-                {formatMonth(calcResult.taxMonth)} — statutory assessment
+                {formatMonth(calcResult.taxMonth, 'long')} — statutory assessment
               </h3>
               <p className='mt-1 text-xs leading-relaxed text-gray-600'>
                 {calcResult.advisory?.note ?? 'Calculation complete.'}
@@ -824,7 +818,7 @@ function TaxReportsList({
                     <div>
                       <div className='flex items-center gap-2 flex-wrap'>
                         <span className='font-bold text-gray-900 text-sm sm:text-base'>
-                          {formatMonth(r.taxMonth)}
+                          {formatMonth(r.taxMonth, 'long')}
                         </span>
                         {r.isNilReturn ? (
                           <span className='inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 border border-blue-200'>
