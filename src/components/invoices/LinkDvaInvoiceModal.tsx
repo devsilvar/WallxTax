@@ -6,7 +6,7 @@ import { useInvoiceStore } from '@/stores/invoice.store.ts';
 import api, { getErrorMessage } from '@/lib/axios.ts';
 import type { Invoice, SalesTransaction } from '@/types/index.ts';
 import toast from 'react-hot-toast';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { formatInvoiceMoney } from '@/lib/currency';
 
@@ -16,10 +16,6 @@ interface LinkDvaInvoiceModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-}
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export default function LinkDvaInvoiceModal({
