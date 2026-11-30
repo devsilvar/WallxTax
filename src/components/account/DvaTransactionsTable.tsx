@@ -7,7 +7,7 @@ import {
   Search,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/Skeleton.tsx';
-import { formatNaira } from '@/lib/format';
+import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 export interface DvaTransactionItem {
@@ -27,14 +27,6 @@ export interface DvaTransactionsTableProps {
   isLoading?: boolean;
   onSelectTransaction: (txn: DvaTransactionItem) => void;
   className?: string;
-}
-
-function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
 }
 
 export const DvaTransactionsTable: React.FC<DvaTransactionsTableProps> = ({
