@@ -21,6 +21,7 @@ import { getErrorMessage } from '@/lib/axios.ts';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { formatInvoiceMoney } from '@/lib/currency';
+import { formatDate } from '@/lib/format';
 
 const PAGE_SIZE = 15;
 
@@ -33,10 +34,6 @@ const STATUS_TABS: Array<{ key: InvoiceStatus | ''; label: string; dot?: string 
   { key: 'paid', label: 'Paid', dot: 'bg-emerald-500' },
   { key: 'cancelled', label: 'Cancelled', dot: 'bg-gray-400' },
 ];
-
-function formatDate(d: string) {
-  return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
-}
 
 function formatShortDate(d: string) {
   return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
