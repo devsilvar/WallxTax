@@ -22,6 +22,7 @@ import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { formatInvoiceMoney } from '@/lib/currency';
 import { formatDate } from '@/lib/format';
+import { getInitials } from '@/lib/initials';
 
 const PAGE_SIZE = 15;
 
@@ -37,17 +38,6 @@ const STATUS_TABS: Array<{ key: InvoiceStatus | ''; label: string; dot?: string 
 
 function formatShortDate(d: string) {
   return new Date(d).toLocaleDateString('en-NG', { day: 'numeric', month: 'short' });
-}
-
-function getInitials(name: string) {
-  return (
-    name
-      .split(' ')
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0].toUpperCase())
-      .join('') || 'C'
-  );
 }
 
 function daysUntil(dueDateStr: string) {
