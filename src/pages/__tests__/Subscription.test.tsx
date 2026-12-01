@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Subscription from '../Subscription';
 import { useAuthStore } from '@/stores/auth.store';
@@ -85,6 +85,16 @@ describe('Subscription Page Role Differentiation (SUB-10)', () => {
     // Verify owner elements
     expect(screen.getByText(/Subscription & Plans/i)).toBeInTheDocument();
     expect(screen.getByText(/1\. Plan/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\. Choose a Subscription Plan/i)).toBeInTheDocument();
     expect(screen.queryByText(/Team Member Access/i)).toBeNull();
+
+    // Advance to Step 2 payment proof screen and return cleanly
+    fireEvent.click(screen.getByRole('button', { name: /Pay ₦12,000 via Transfer/i }));
+    expect(screen.getByText('Zenith Bank Plc')).toBeInTheDocument();
+    expect(screen.getByText('1214382269')).toBeInTheDocument();
+    expect(screen.getByText('Upload Proof of Payment')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Change plan/i }));
+    expect(screen.getByText(/1\. Choose a Subscription Plan/i)).toBeInTheDocument();
   });
 });
