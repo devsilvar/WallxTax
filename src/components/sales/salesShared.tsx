@@ -77,6 +77,7 @@ export type DailySale = {
   transactionDate: string;
   referenceId: string | null;
   itemsCount?: number;
+  needsVerification?: boolean;
 };
 
 export type DailySalesSummary = {
