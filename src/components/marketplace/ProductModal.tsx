@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Modal from '@/components/ui/Modal.tsx';
-import Button from '@/components/ui/Button.tsx';
 import { useProductDraft } from '@/hooks/useProductDraft.ts';
 import {
   EMPTY_SOCIAL_LINKS,
@@ -14,9 +13,6 @@ import {
 import {
   Package,
   AlertCircle,
-  ArrowRight,
-  ArrowLeft,
-  Check,
   RotateCcw,
 } from 'lucide-react';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
@@ -24,6 +20,8 @@ import ProductDetailsTab from '@/components/marketplace/ProductDetailsTab.tsx';
 import ProductPricingTab from '@/components/marketplace/ProductPricingTab.tsx';
 import ProductAttributesTab from '@/components/marketplace/ProductAttributesTab.tsx';
 import ProductMediaTab from '@/components/marketplace/ProductMediaTab.tsx';
+import ProductModalFooter from '@/components/marketplace/ProductModalFooter.tsx';
+import ProductModalStepper from '@/components/marketplace/ProductModalStepper.tsx';
 import {
   DEFAULT_FASHION_ATTRIBUTES,
   TABS,
@@ -745,194 +743,29 @@ export default function ProductModal({
       icon={<Package className='w-5 h-5 text-purple-600' />}
       size='lg'
       footer={
-        <div className='flex flex-col sm:flex-row items-center justify-between w-full gap-3 pt-2'>
-          {/* Left Action Button */}
-          {activeTab === 'details' ? (
-            <Button
-              variant='ghost'
-              subscriptionExempt
-              onClick={handleExplicitCancel}
-              disabled={effectiveSubmitting || isUploadingImage}
-              className='w-full sm:w-auto'
-            >
-              Cancel
-            </Button>
-          ) : activeTab === 'pricing' ? (
-            <Button
-              variant='ghost'
-              subscriptionExempt
-              onClick={() => setActiveTab('details')}
-              disabled={effectiveSubmitting || isUploadingImage}
-              className='w-full sm:w-auto'
-            >
-              <ArrowLeft className='w-4 h-4 mr-1.5' /> Back to Details
-            </Button>
-          ) : activeTab === 'attributes' ? (
-            <Button
-              variant='ghost'
-              subscriptionExempt
-              onClick={() => setActiveTab('pricing')}
-              disabled={effectiveSubmitting || isUploadingImage}
-              className='w-full sm:w-auto'
-            >
-              <ArrowLeft className='w-4 h-4 mr-1.5' /> Back to Pricing
-            </Button>
-          ) : (
-            <Button
-              variant='ghost'
-              subscriptionExempt
-              onClick={() => setActiveTab('attributes')}
-              disabled={effectiveSubmitting || isUploadingImage}
-              className='w-full sm:w-auto'
-            >
-              <ArrowLeft className='w-4 h-4 mr-1.5' /> Back to Specs
-            </Button>
-          )}
-
-          {/* Right Action Button(s) */}
-          <div className='flex items-center gap-2 w-full sm:w-auto'>
-            {(canSaveRelaxedDraft || isEditingLiveOrPending) &&
-              activeTab !== 'media' && (
-                <Button
-                  variant='outline'
-                  subscriptionExempt
-                  onClick={() => handleSubmit(false)}
-                  disabled={effectiveSubmitting || isUploadingImage}
-                  isLoading={isDraftSpinnerActive}
-                  className='w-full sm:w-auto'
-                >
-                  {isEditingLiveOrPending ? 'Save Changes' : 'Save as Draft'}
-                </Button>
-              )}
-
-            {activeTab === 'details' && (
-              <Button
-                variant='primary'
-                subscriptionExempt
-                onClick={() => handleContinue('pricing')}
-                disabled={effectiveSubmitting}
-                className='w-full sm:w-auto'
-              >
-                Continue to Pricing <ArrowRight className='w-4 h-4 ml-1.5' />
-              </Button>
-            )}
-
-            {activeTab === 'pricing' && (
-              <Button
-                variant='primary'
-                subscriptionExempt
-                onClick={() => handleContinue('attributes')}
-                disabled={effectiveSubmitting}
-                className='w-full sm:w-auto'
-              >
-                Continue to Specifications <ArrowRight className='w-4 h-4 ml-1.5' />
-              </Button>
-            )}
-
-            {activeTab === 'attributes' && (
-              <Button
-                variant='primary'
-                subscriptionExempt
-                onClick={() => handleContinue('media')}
-                disabled={effectiveSubmitting}
-                className='w-full sm:w-auto'
-              >
-                Continue to Media &amp; Contact{' '}
-                <ArrowRight className='w-4 h-4 ml-1.5' />
-              </Button>
-            )}
-
-            {activeTab === 'media' && isEditingLiveOrPending && (
-              <Button
-                variant='primary'
-                subscriptionExempt
-                onClick={() => handleSubmit(false)}
-                disabled={effectiveSubmitting || isUploadingImage}
-                isLoading={isDraftSpinnerActive}
-                className='w-full sm:w-auto'
-              >
-                <Check className='w-4 h-4 mr-1.5' />
-                Save Changes
-              </Button>
-            )}
-
-            {activeTab === 'media' && !isEditingLiveOrPending && (
-              <>
-                <Button
-                  variant='outline'
-                  subscriptionExempt
-                  onClick={() => handleSubmit(false)}
-                  disabled={effectiveSubmitting || isUploadingImage}
-                  isLoading={isDraftSpinnerActive}
-                  className='w-full sm:w-auto'
-                >
-                  Save as Draft
-                </Button>
-                <Button
-                  variant='primary'
-                  subscriptionExempt
-                  onClick={() => handleSubmit(true)}
-                  disabled={effectiveSubmitting || isUploadingImage}
-                  isLoading={isSubmitSpinnerActive}
-                  className='w-full sm:w-auto'
-                >
-                  <Check className='w-4 h-4 mr-1.5' />
-                  {isEditing ? 'Save & Submit' : 'Submit for Review'}
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
+        <ProductModalFooter
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          onExplicitCancel={handleExplicitCancel}
+          onContinue={handleContinue}
+          onSubmit={handleSubmit}
+          effectiveSubmitting={effectiveSubmitting}
+          isUploadingImage={isUploadingImage}
+          isDraftSpinnerActive={isDraftSpinnerActive}
+          isSubmitSpinnerActive={isSubmitSpinnerActive}
+          canSaveRelaxedDraft={canSaveRelaxedDraft}
+          isEditingLiveOrPending={isEditingLiveOrPending}
+          isEditing={isEditing}
+        />
       }
     >
       <div className='space-y-6'>
-        {/* Step Progress & Tab Navigation */}
-        <div className='border-b border-gray-200 pb-3'>
-          <div className='flex items-center justify-between mb-2'>
-            <span className='text-xs font-semibold text-purple-700 uppercase tracking-wider'>
-              Step {currentStep} of 4:{' '}
-              {TABS.find((t) => t.key === activeTab)?.label}
-            </span>
-            <span className='text-xs text-gray-400'>
-              {currentStep === 4
-                ? 'Final Step — Ready for Submission'
-                : 'Complete details to proceed'}
-            </span>
-          </div>
-
-          <div className='flex gap-2'>
-            {TABS.map((tab) => {
-              const TabIcon = tab.icon;
-              const isActive = activeTab === tab.key;
-              const isPast = tab.step < currentStep;
-
-              return (
-                <button
-                  key={tab.key}
-                  type='button'
-                  onClick={() => {
-                    if (
-                      tab.step < currentStep ||
-                      validateCurrentStep(tab.key)
-                    ) {
-                      setActiveTab(tab.key);
-                    }
-                  }}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition-all ${
-                    isActive
-                      ? 'bg-purple-600 text-white shadow-sm'
-                      : isPast
-                        ? 'bg-purple-50 text-purple-700 hover:bg-purple-100'
-                        : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
-                  }`}
-                >
-                  <TabIcon className='w-3.5 h-3.5' />
-                  <span className='hidden sm:inline'>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <ProductModalStepper
+          activeTab={activeTab}
+          currentStep={currentStep}
+          onSelectTab={setActiveTab}
+          validateCurrentStep={validateCurrentStep}
+        />
 
         {/* Restored Create-Mode Draft Notice */}
         {!isEditing && hasDraft && (
