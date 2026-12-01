@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Modal from '@/components/ui/Modal.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Input from '@/components/ui/Input.tsx';
@@ -24,15 +24,13 @@ import {
   ArrowRight,
   ArrowLeft,
   Check,
-  Info,
   RotateCcw,
 } from 'lucide-react';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
+import ProductDetailsTab from '@/components/marketplace/ProductDetailsTab.tsx';
+import ProductPricingTab from '@/components/marketplace/ProductPricingTab.tsx';
 import {
-  CATEGORIES,
   DEFAULT_FASHION_ATTRIBUTES,
-  MAX_HTML_DESCRIPTION_LENGTH,
-  MAX_PLAIN_DESCRIPTION_LENGTH,
   TABS,
   extractCloudinaryPublicId,
   getDefaultAttributesForCategory,
@@ -49,12 +47,6 @@ import type {
   ProductType,
   CreateProductPayload,
 } from '@/types/index.ts';
-
-const LazyRichTextEditor = lazy(() =>
-  import('@/components/marketplace/RichTextEditor.tsx').then((mod) => ({
-    default: mod.RichTextEditor,
-  }))
-);
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -104,21 +96,6 @@ export default function ProductModal({
   const [trackInventory, setTrackInventory] = useState(true);
   const [stockQuantity, setStockQuantity] = useState<string>('1');
 
-  // Live discount preview derived from the two prices (same maths as the public site)
-  const priceTrimmed = price.trim();
-  const compareTrimmed = compareAtPrice.trim();
-  const priceNum = Number(priceTrimmed);
-  const compareNum = Number(compareTrimmed);
-  const hasValidPrice = priceTrimmed !== '' && Number.isFinite(priceNum) && priceNum > 0;
-  const hasOldPriceInput = compareTrimmed !== '';
-  const hasValidOldPrice = hasOldPriceInput && Number.isFinite(compareNum) && compareNum > 0;
-  const oldPriceInvalid = hasOldPriceInput && !hasValidOldPrice;
-  const discountPct =
-    hasValidOldPrice && hasValidPrice && compareNum > priceNum
-      ? Math.round(((compareNum - priceNum) / compareNum) * 100)
-      : null;
-  const savings = discountPct !== null ? compareNum - priceNum : null;
-  const oldPriceTooLow = hasValidOldPrice && hasValidPrice && compareNum <= priceNum;
   // Images state
   const [images, setImages] = useState<string[]>([]);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
@@ -1005,215 +982,38 @@ export default function ProductModal({
           </div>
         )}
 
-        {/* ── TAB 1: BASIC DETAILS ── */}
         {activeTab === 'details' && (
-          <div className='space-y-4'>
-            <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
-                Category <span className='text-red-500'>*</span>
-              </label>
-              <select
-                value={category}
-                onChange={(e) =>
-                  handleCategoryChange(e.target.value as MarketplaceCategory)
-                }
-                className='w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-500'
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
-                Product or Service Name <span className='text-red-500'>*</span>
-              </label>
-              <Input
-                placeholder='e.g. Handmade Leather Travel Bag'
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-              <p className='text-xs text-gray-400 mt-1'>
-                Must be at least 3 characters. A unique URL slug will be
-                automatically created.
-              </p>
-            </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
-                Description <span className='text-red-500'>*</span>
-              </label>
-              <Suspense
-                fallback={
-                  <div
-                    aria-label='Loading rich text editor'
-                    className='h-48 rounded-lg border border-gray-200 bg-gray-50 animate-pulse'
-                  />
-                }
-              >
-                <LazyRichTextEditor
-                  value={description}
-                  onChange={setDescription}
-                  placeholder='Describe your item, key highlights, materials, warranty, or delivery details...'
-                  minLength={120}
-                  maxPlainLength={MAX_PLAIN_DESCRIPTION_LENGTH}
-                  maxLength={MAX_HTML_DESCRIPTION_LENGTH}
-                  rows={6}
-                />
-              </Suspense>
-              <p className='text-xs text-purple-600 mt-1 flex items-center gap-1'>
-                <Info className='w-3 h-3' />
-                Minimum 10 readable characters required to save; 120+ earns full quality score.
-              </p>
-            </div>
-          </div>
+          <ProductDetailsTab
+            category={category}
+            onCategoryChange={handleCategoryChange}
+            name={name}
+            onNameChange={setName}
+            description={description}
+            onDescriptionChange={setDescription}
+          />
         )}
 
-        {/* ── TAB 2: PRICING & STOCK ── */}
         {activeTab === 'pricing' && (
-          <div className='space-y-4'>
- <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
- <div>
- <label className='block text-sm font-medium text-gray-700 mb-1'>
- Price (₦) <span className='text-red-500'>*</span>
- </label>
- <Input
- type='number'
- min='1'
- step='any'
- placeholder='e.g. 25000'
- value={price}
- onKeyDown={(e) => {
-   if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
- }}
- onChange={(e) => setPrice(e.target.value)}
- required
- />
- <p className='text-xs text-gray-400 mt-1'>
- What your buyer will pay.
- </p>
- </div>
-
- <div>
- <label className='block text-sm font-medium text-gray-700 mb-1'>
- Old Price (₦) <span className='text-gray-400 font-normal'>— optional</span>
- </label>
- <Input
- type='number'
- min='1'
- step='any'
- placeholder='e.g. 35000'
- value={compareAtPrice}
- onKeyDown={(e) => {
-   if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault();
- }}
- onChange={(e) => setCompareAtPrice(e.target.value)}
- />
- <p className='text-xs text-gray-400 mt-1'>
- What it used to cost. We'll cross it out so buyers see a discount.
- </p>
- {discountPct !== null && savings !== null && (
- <div className='mt-2 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800'>
- <span className='font-semibold'>Buyers will see: {discountPct}% OFF</span>
- <span className='text-emerald-700'>· They save ₦{savings.toLocaleString()}</span>
- <span className='ml-auto text-gray-400 line-through'>₦{compareNum.toLocaleString()}</span>
- </div>
- )}
- {oldPriceInvalid && (
- <p className='text-xs text-red-600 mt-1'>
- Old price must be a valid number greater than 0, or left blank.
- </p>
- )}
- {oldPriceTooLow && (
- <p className='text-xs text-amber-600 mt-1'>
- Old price must be higher than your price — otherwise no discount shows.
- </p>
- )}
- </div>
- </div>
-
-            <div>
-              <label className='block text-sm font-medium text-gray-700 mb-1'>
-                Product Offering Type
-              </label>
-              <div className='flex gap-4'>
-                <label className='flex items-center gap-2 text-sm text-gray-700 cursor-pointer'>
-                  <input
-                    type='radio'
-                    name='productType'
-                    value='physical'
-                    checked={productType === 'physical'}
-                    onChange={() => {
-                      setProductType('physical');
-                      setTrackInventory(true);
-                    }}
-                    className='text-purple-600 focus:ring-purple-500'
-                  />
-                  <span>Physical Good (Requires Stock)</span>
-                </label>
-                <label className='flex items-center gap-2 text-sm text-gray-700 cursor-pointer'>
-                  <input
-                    type='radio'
-                    name='productType'
-                    value='service'
-                    checked={productType === 'service'}
-                    onChange={() => {
-                      setProductType('service');
-                      setTrackInventory(false);
-                      setStockQuantity('');
-                    }}
-                    className='text-purple-600 focus:ring-purple-500'
-                  />
-                  <span>Service / Digital</span>
-                </label>
-              </div>
-            </div>
-
-            {productType === 'physical' && (
-              <div className='p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-3'>
-                <div className='flex items-center justify-between'>
-                  <div>
-                    <p className='text-sm font-medium text-gray-900'>
-                      Track Inventory Quantity
-                    </p>
-                    <p className='text-xs text-gray-500'>
-                      Prevent sales if stock runs out
-                    </p>
-                  </div>
-                  <input
-                    type='checkbox'
-                    checked={trackInventory}
-                    onChange={(e) => setTrackInventory(e.target.checked)}
-                    className='w-4 h-4 text-purple-600 rounded focus:ring-purple-500'
-                  />
-                </div>
-
-                {trackInventory && (
-                  <div>
-                    <label className='block text-xs font-medium text-gray-700 mb-1'>
-                      Available Stock Quantity{' '}
-                      <span className='text-red-500'>*</span>
-                    </label>
-                    <Input
-                      type='number'
-                      placeholder='e.g. 10'
-                      value={stockQuantity}
-                      onKeyDown={(e) => {
-                        if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault();
-                      }}
-                      onChange={(e) => setStockQuantity(e.target.value)}
-                      min='0'
-                      step='1'
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <ProductPricingTab
+            price={price}
+            onPriceChange={setPrice}
+            compareAtPrice={compareAtPrice}
+            onCompareAtPriceChange={setCompareAtPrice}
+            productType={productType}
+            onSelectPhysical={() => {
+              setProductType('physical');
+              setTrackInventory(true);
+            }}
+            onSelectService={() => {
+              setProductType('service');
+              setTrackInventory(false);
+              setStockQuantity('');
+            }}
+            trackInventory={trackInventory}
+            onTrackInventoryChange={setTrackInventory}
+            stockQuantity={stockQuantity}
+            onStockQuantityChange={setStockQuantity}
+          />
         )}
 
         {/* ── TAB 3: CATEGORY SPECS ── */}
