@@ -5,7 +5,6 @@ import {
   Pencil,
   Archive,
   ArchiveRestore,
-  CreditCard,
   AlertCircle,
   ChevronDown,
   Trash2,
@@ -15,7 +14,6 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-import Card from '@/components/ui/Card.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import Input from '@/components/ui/Input.tsx';
@@ -29,28 +27,24 @@ import { useCustomerStore } from '@/stores/customer.store.ts';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import { getErrorMessage } from '@/lib/axios.ts';
 import api from '@/lib/axios.ts';
-import CustomerBonusControl from '@/components/voucher/CustomerBonusControl.tsx';
 import {
   TopUpVoucherModal,
   AdjustBalanceModal,
   ChangePinModal,
   VoucherHistoryModal,
 } from '@/components/customers/VoucherActionModals.tsx';
-import { CrmDailyTotals } from '@/components/customers/CrmDailyTotals.tsx';
 import CustomerProfileHeaderCard from '@/components/customers/CustomerProfileHeaderCard.tsx';
 import CustomerKpiStrip from '@/components/customers/CustomerKpiStrip.tsx';
 import CustomerOverviewTab from '@/components/customers/CustomerOverviewTab.tsx';
 import CustomerSalesTab from '@/components/customers/CustomerSalesTab.tsx';
 import CustomerInvoicesTab from '@/components/customers/CustomerInvoicesTab.tsx';
 import CustomerCreditObligationsTab from '@/components/customers/CustomerCreditObligationsTab.tsx';
+import CustomerStoreCardTab from '@/components/customers/CustomerStoreCardTab.tsx';
 import type { UpdateCustomerPayload, SalesTransaction, Invoice, CustomerHistoryQuery } from '@/types/index.ts';
-import { formatNaira, formatDate } from '@/lib/format';
-import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 /* ─── Main Component ───────────────────────────────────────── */
 
 export default function CustomerDetail() {
-  useDisplayCurrency();
   const { customerId } = useParams<{ customerId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTab = searchParams.get('tab') || 'overview';
@@ -536,133 +530,30 @@ export default function CustomerDetail() {
         <CustomerCreditObligationsTab kpis={activeKpis} />
       )}
 
-      {/* ─── Tab Content: Store Card (Vouchers) ───────────────── */}
       {currentTab === 'vouchers' && (
-        <div className="space-y-6">
-          {(myRole === 'manager' || myRole === 'owner') && activeBusiness?.id ? (
-            <CrmDailyTotals businessId={activeBusiness.id} />
-          ) : null}
-
-          {activeCard && isManagerOrOwner && (
-            <div className="flex items-center justify-end gap-2 flex-wrap pb-2 border-b border-gray-100">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  if (blockIfNeeded()) return;
-                  setIsTopUpOpen(true);
-                }}
-                className="text-xs py-1.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200"
-              >
-                + Top Up Voucher
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  if (blockIfNeeded()) return;
-                  setIsAdjustOpen(true);
-                }}
-                className="text-xs py-1.5 px-3 text-purple-700 hover:text-purple-800 hover:bg-purple-50"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5 mr-1.5 text-purple-600" />
-                Adjust Balance
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                subscriptionExempt={true}
-                onClick={() => setIsHistoryOpen(true)}
-                className="text-xs py-1.5 px-3 text-gray-700 hover:text-gray-900"
-              >
-                <History className="h-3.5 w-3.5 mr-1.5 text-gray-500" />
-                View Full Voucher Statement
-              </Button>
-            </div>
-          )}
-
-          {activeCard ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Virtual Card Preview */}
-              <div className="rounded-2xl p-6 bg-gradient-to-tr from-gray-900 via-gray-800 to-primary-950 text-white shadow-xl relative overflow-hidden flex flex-col justify-between h-56">
-                <div className="absolute top-0 right-0 -mt-8 -mr-8 w-40 h-40 bg-primary-500/20 rounded-full blur-2xl" />
-                <div className="flex justify-between items-start z-10">
-                  <div>
-                    <p className="text-xs uppercase tracking-widest text-primary-300 font-semibold">Store Card</p>
-                    <p className="text-sm font-bold mt-1 text-gray-200">{activeBusiness.businessName}</p>
-                  </div>
-                  <CreditCard className="h-6 w-6 text-primary-400" />
-                </div>
-                <div className="z-10">
-                  <p className="text-xs text-gray-400 font-mono tracking-wider">Card Code</p>
-                  <p className="text-xl font-mono tracking-widest font-bold text-gray-100">{activeCard.cardCode}</p>
-                </div>
-                <div className="flex justify-between items-end z-10 pt-2 border-t border-white/10">
-                  <div>
-                    <p className="text-[10px] text-gray-400 uppercase tracking-wider">Customer</p>
-                    <p className="text-sm font-semibold">{activeCustomer.name}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-[10px] text-gray-400 uppercase tracking-wider">Balance</p>
-                    <p className="text-lg font-bold font-mono text-emerald-400">{formatNaira(activeCard.balance)}</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Card Details & Actions */}
-              <Card className="p-6 border border-gray-200/80 shadow-sm space-y-4">
-                <h3 className="text-base font-bold text-gray-900">Virtual Card Privileges</h3>
-                <div className="space-y-2 text-sm text-gray-600">
-                  <div className="flex justify-between py-1.5 border-b border-gray-100">
-                    <span className="text-gray-500">Status</span>
-                    <span className="font-semibold text-emerald-700">
-                      {activeCard.isActive ? 'Active' : 'Frozen'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                    <span className="text-gray-500">Personal Bonus Rate</span>
-                    {isManagerOrOwner ? (
-                      <CustomerBonusControl
-                        businessId={activeBusiness.id}
-                        customerId={activeCustomer.id}
-                        businessDefaultPct={activeBusiness.voucherBonusPct ?? 0}
-                        personalPct={activeCustomer.voucherBonusPct}
-                        onSaved={() => {
-                          if (activeBusiness?.id && activeCustomer?.id) {
-                            fetchCustomer(activeBusiness.id, activeCustomer.id);
-                          }
-                        }}
-                      />
-                    ) : (
-                      <span className="font-semibold text-gray-900">
-                        {activeCustomer.voucherBonusPct !== null && activeCustomer.voucherBonusPct !== undefined
-                          ? `${activeCustomer.voucherBonusPct}%`
-                          : `Default (${activeBusiness.voucherBonusPct ?? 0}%)`}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex justify-between py-1.5 border-b border-gray-100">
-                    <span className="text-gray-500">Card Issued</span>
-                    <span className="font-mono text-xs text-gray-700">{formatDate(activeCard.createdAt, '—')}</span>
-                  </div>
-                </div>
-                <div className="pt-2">
-                  <Link to="/customers" className="text-xs text-primary-600 hover:underline font-medium">
-                    Manage voucher top-ups on Customers directory →
-                  </Link>
-                </div>
-              </Card>
-            </div>
-          ) : (
-            <Card className="p-8 text-center border-dashed border-2 border-gray-200">
-              <CreditCard className="mx-auto h-10 w-10 text-gray-300" />
-              <h3 className="mt-3 text-base font-bold text-gray-900">No Virtual Store Card</h3>
-              <p className="mt-1 text-sm text-gray-500 max-w-sm mx-auto">
-                This client does not have a virtual store card assigned yet. Virtual cards allow cash-change crediting and loyalty top-ups.
-              </p>
-            </Card>
-          )}
-        </div>
+        <CustomerStoreCardTab
+          businessId={activeBusiness.id}
+          businessName={activeBusiness.businessName}
+          businessDefaultBonusPct={activeBusiness.voucherBonusPct}
+          myRole={myRole}
+          isManagerOrOwner={isManagerOrOwner}
+          customer={activeCustomer}
+          card={activeCard}
+          onTopUp={() => {
+            if (blockIfNeeded()) return;
+            setIsTopUpOpen(true);
+          }}
+          onAdjust={() => {
+            if (blockIfNeeded()) return;
+            setIsAdjustOpen(true);
+          }}
+          onHistory={() => setIsHistoryOpen(true)}
+          onBonusSaved={() => {
+            if (activeBusiness?.id && activeCustomer?.id) {
+              fetchCustomer(activeBusiness.id, activeCustomer.id);
+            }
+          }}
+        />
       )}
 
       {/* ─── Edit Customer Modal ──────────────────────────────── */}
