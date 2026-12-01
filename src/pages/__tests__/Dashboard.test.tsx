@@ -12,7 +12,28 @@ vi.mock('@/components/CreateBusinessModal.tsx', () => ({
   default: () => <div data-testid="create-business-modal" />,
 }));
 vi.mock('@/components/PinModal.tsx', () => ({
-  default: () => <div data-testid="pin-modal" />,
+  default: ({
+    isOpen,
+    onClose,
+    onSuccess,
+  }: {
+    isOpen: boolean;
+    onClose: () => void;
+    onSuccess: (token: string) => void;
+  }) =>
+    isOpen ? (
+      <div data-testid='pin-modal'>
+        <button
+          type='button'
+          onClick={() => {
+            onSuccess('stepup-token-1');
+            onClose();
+          }}
+        >
+          Confirm PIN Mock
+        </button>
+      </div>
+    ) : null,
 }));
 vi.mock('@/components/FreeWelcomeModal.tsx', () => ({
   default: () => <div data-testid="free-welcome-modal" />,
@@ -99,6 +120,7 @@ describe('Dashboard page characterization tests', () => {
         email: 'adebayo@wallx.test',
         isOwnerAccount: true,
         bvn: '12345678901',
+        bvnVerifiedAt: '2026-01-10T00:00:00Z',
       } as never,
       isAuthenticated: true,
     });
@@ -107,7 +129,7 @@ describe('Dashboard page characterization tests', () => {
         totalOutstanding: 50000,
         overdueAmount: 10000,
         activeDebtors: 2,
-        collectedThisMonth: 25000,
+        recoveredThisMonth: 25000,
       } as never,
       summaryError: null,
       credits: [],
@@ -231,5 +253,99 @@ describe('Dashboard page characterization tests', () => {
     await waitFor(() => {
       expect(screen.queryByText("Recent sales couldn't be loaded")).not.toBeInTheDocument();
     });
+  });
+
+  it('renders populated Receivables, Trends, Recent Debtors, Recent Reports, and toggles revealed BVN without re-prompting PIN', async () => {
+    useCreditStore.setState({
+      credits: [
+        {
+          id: 'cr-1',
+          customerName: 'Kano Traders',
+          customerPhone: '08031234567',
+          dueDate: '2026-12-20T00:00:00Z',
+          status: 'active',
+          balance: 120000,
+        },
+      ] as never,
+    });
+
+    vi.spyOn(api, 'get').mockImplementation((url: string) => {
+      if (url.includes('/tax/dashboard-bundle')) {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              dashboard: baseDashboardData,
+              recentSales: [],
+              recentExpenses: [],
+              recentReports: [
+                {
+                  id: 'rep-1',
+                  taxMonth: '2026-12',
+                  totalSales: 200000,
+                  totalExpenses: 50000,
+                  taxPayable: 15000,
+                  paymentStatus: 'unpaid',
+                  isFinalized: true,
+                },
+              ],
+              failedSections: [],
+            },
+          },
+        }) as never;
+      }
+      return Promise.resolve({ data: { success: true, data: null } }) as never;
+    });
+
+    const postSpy = vi.spyOn(api, 'post').mockResolvedValue({
+      data: { success: true, data: { bvn: '22233344455' } },
+    } as never);
+
+    render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Receivables & Debtors')).toBeInTheDocument();
+    expect(screen.getByText('2 active')).toBeInTheDocument();
+    expect(screen.getByText('Needs urgent collection')).toBeInTheDocument();
+    expect(screen.getByText('₦25,000.00')).toBeInTheDocument();
+
+    expect(screen.getByText('Monthly Trends')).toBeInTheDocument();
+    expect(screen.getByText('75.0%')).toBeInTheDocument();
+
+    expect(screen.getByText('Kano Traders')).toBeInTheDocument();
+    expect(screen.getByText('₦120,000.00')).toBeInTheDocument();
+
+    expect(screen.getByText('Recent Reports')).toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole('link', { name: /View/i })
+        .some((link) => link.getAttribute('href') === '/tax?highlight=rep-1'),
+    ).toBe(true);
+
+    const bvnButton = screen.getByTitle('Click to reveal BVN (PIN required)');
+    fireEvent.click(bvnButton);
+
+    const confirmPinBtn = await screen.findByRole('button', {
+      name: 'Confirm PIN Mock',
+    });
+    fireEvent.click(confirmPinBtn);
+
+    await waitFor(() => {
+      expect(postSpy).toHaveBeenCalledWith('/auth/reveal-bvn', {
+        stepUpToken: 'stepup-token-1',
+      });
+    });
+    expect(await screen.findByText('22233344455')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Click to hide BVN'));
+    expect(screen.queryByText('22233344455')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTitle('Click to reveal BVN (PIN required)'));
+    expect(screen.getByText('22233344455')).toBeInTheDocument();
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('pin-modal')).not.toBeInTheDocument();
   });
 });

@@ -8,49 +8,31 @@ import {
   Suspense,
 } from 'react';
 import { Link } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import CreateBusinessModal from '@/components/CreateBusinessModal.tsx';
-import PinModal from '@/components/PinModal.tsx';
 import FreeWelcomeModal from '@/components/FreeWelcomeModal.tsx';
 import PendingActivationModal from '@/components/PendingActivationModal.tsx';
 import DashboardSkeleton from '@/pages/Dashboard.skeleton.tsx';
 import {
   SalesExpenseChartSkeleton,
-  LoadFailureMini,
-  MetricRow,
-  EmptyMini,
 } from '@/components/dashboard/DashboardMinis.tsx';
+import { DashboardKpiCards } from '@/components/dashboard/DashboardKpiCards.tsx';
+import { DashboardReceivables } from '@/components/dashboard/DashboardReceivables.tsx';
+import { DashboardCurrentMonthCard } from '@/components/dashboard/DashboardCurrentMonthCard.tsx';
+import { DashboardTrendsTable } from '@/components/dashboard/DashboardTrendsTable.tsx';
+import { DashboardRecentLists } from '@/components/dashboard/DashboardRecentLists.tsx';
+import { DashboardRecentDebtors } from '@/components/dashboard/DashboardRecentDebtors.tsx';
+import { DashboardRecentReports } from '@/components/dashboard/DashboardRecentReports.tsx';
+import { DashboardWelcomeHeader } from '@/components/dashboard/DashboardWelcomeHeader.tsx';
 import { STALE, isFresh } from '@/lib/cache.ts';
 import { useDashboardEvents } from '@/stores/dashboard.store.ts';
 import {
-  TrendingUp,
   AlertCircle,
-  CheckCircle2,
-  CreditCard,
-  Receipt,
-  Heart,
-  BarChart3,
-  Activity,
-  Wallet,
   ArrowRight,
-  ArrowUpRight,
-  ArrowDownRight,
-  Clock,
-  CircleDollarSign,
   Plus,
-  FileText,
   Zap,
-  Copy,
-  BadgeCheck,
-  Eye,
-  EyeOff,
-  Shield,
-  BookOpen,
   Users,
   ChevronRight,
-  Crown,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import Button from '@/components/ui/Button.tsx';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
@@ -61,13 +43,7 @@ import api from '@/lib/axios.ts';
 import type { TaxReport, SalesTransaction, Expense, BusinessTaxPolicy } from '@/types/index.ts';
 import type { DashboardData } from '@/pages/Dashboard.helpers.tsx';
 import {
- formatMerchantId,
- maskBvn,
- getCreditDueStatus,
- statusDot,
  getTimeBucket,
- TimeOfDayIcon,
- getGreetingLabel,
  resolveGreetingName,
  getHealthScore,
 } from '@/pages/Dashboard.helpers.tsx';
@@ -77,7 +53,7 @@ import {
  currentBundleSeq,
  fetchDashboardBundle,
 } from '@/lib/dashboardCache.ts';
-import { formatNaira, formatDate, formatMonth } from '@/lib/format';
+import { formatNaira } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 // Recharts is ~100kB gzipped and this is the post-login landing page. Keeping
@@ -98,7 +74,6 @@ const TaxProfileMigrationBanner = lazy(
 
 export default function Dashboard() {
   useDisplayCurrency();
-  const { t } = useTranslation('dashboard');
   const activeBusiness = useBusinessStore((s) => s.activeBusiness);
   const businesses = useBusinessStore((s) => s.businesses);
   const businessStoreLoading = useBusinessStore((s) => s.isLoading);
@@ -206,43 +181,6 @@ export default function Dashboard() {
   const recentCredits = useCreditStore((s) => s.credits);
   const fetchCreditSummary = useCreditStore((s) => s.fetchSummary);
   const fetchCredits = useCreditStore((s) => s.fetchCredits);
-
-  // BVN reveal state (PIN-authenticated, in-memory session only)
-  const [showPinModal, setShowPinModal] = useState(false);
-  const [bvnRevealed, setBvnRevealed] = useState(false);
-  const [fullBvn, setFullBvn] = useState<string | null>(null);
-  const [revealingBvn, setRevealingBvn] = useState(false);
-
-  const handleRevealBvn = async (stepUpToken: string) => {
-    setRevealingBvn(true);
-    try {
-      const res = await api.post<{ success: boolean; data: { bvn: string } }>(
-        '/auth/reveal-bvn',
-        {
-          stepUpToken,
-        },
-      );
-      if (res.data.success && res.data.data?.bvn) {
-        setFullBvn(res.data.data.bvn);
-        setBvnRevealed(true);
-        toast.success('BVN revealed');
-      }
-    } catch (err: any) {
-      toast.error(err.response?.data?.error?.message || 'Failed to reveal BVN');
-    } finally {
-      setRevealingBvn(false);
-    }
-  };
-
-  const handleToggleBvn = () => {
-    if (bvnRevealed) {
-      setBvnRevealed(false);
-    } else if (fullBvn) {
-      setBvnRevealed(true);
-    } else {
-      setShowPinModal(true);
-    }
-  };
 
   // Subscribe to dashboard invalidation events
 
@@ -509,41 +447,10 @@ export default function Dashboard() {
 
   const lt = dashboard?.lifetime;
   const currentMonth = dashboard?.currentMonth;
-  const trends = dashboard?.trends || [];
   const health = getHealthScore(lt, dashboard?.unpaidCount ?? 0);
 
   const userName = resolveGreetingName(user, activeBusiness);
   const todBucket = getTimeBucket(new Date().getHours());
-
-  // Calculate max sales for trend bar visualization
-  const maxSales = Math.max(...trends.map((t) => Number(t.totalSales)), 1);
-
-  // Profit margin calculation for the current month visual
-  const currentSalesNum = Number(currentMonth?.totalSales ?? 0);
-  const currentProfitNum = Number(currentMonth?.grossProfit ?? 0);
-  const currentMargin =
-    currentSalesNum > 0 ? (currentProfitNum / currentSalesNum) * 100 : 0;
-  const isOperatingLoss = currentSalesNum > 0 && currentProfitNum < 0;
-  const clampedVisualMargin = Math.max(0, Math.min(100, currentMargin));
-
-  // Receivables figures. When the summary hasn't arrived — still in flight, or
-  // the request failed — every one of these reads "unknown" rather than zero.
-  // A genuine ₦0 outstanding is a real, reassuring fact; an unrendered one is
-  // a lie, and this is a screen people make tax decisions from.
-  const receivablesOutstanding = receivablesUnknown
-    ? '—'
-    : formatNaira(creditSummary?.totalOutstanding ?? 0);
-  const receivablesOverdue = receivablesUnknown
-    ? '—'
-    : formatNaira(creditSummary?.overdueAmount ?? 0);
-  const receivablesRecovered = receivablesUnknown
-    ? '—'
-    : formatNaira(creditSummary?.recoveredThisMonth ?? 0);
-  const receivablesDebtors = receivablesUnknown
-    ? '—'
-    : String(creditSummary?.activeDebtors ?? 0);
-  const hasOverdueReceivables =
-    !receivablesUnknown && (creditSummary?.overdueAmount ?? 0) > 0;
 
   // ─── Render ─────────────────────────────────────────────
 
@@ -630,178 +537,15 @@ export default function Dashboard() {
       </Suspense>
 
       {/* ── Welcome Header (Stunning Purple Gradient) ────── */}
-      <div className='animate-slide-up relative overflow-hidden rounded-2xl bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 p-5 sm:p-6 text-white shadow-xl shadow-purple-950/20 border border-purple-800/40'>
-        {/* Ambient background glow accents */}
-        <div className='absolute -right-10 -top-10 h-44 w-44 rounded-full bg-purple-500/20 blur-3xl pointer-events-none' />
-        <div className='absolute left-1/3 -bottom-10 h-36 w-36 rounded-full bg-indigo-500/15 blur-2xl pointer-events-none' />
-
-        <div className='relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
-          {/* Left: Identity & Info */}
-          <div className='flex items-center gap-4 min-w-0'>
-            {/* Business Logo or Time-of-day avatar */}
-            <div className='relative shrink-0'>
-              {activeBusiness.logoUrl ? (
-                <div className='h-14 w-14 sm:h-16 sm:w-16 rounded-full overflow-hidden border-2 border-white/25 ring-2 ring-white/10 shadow-lg bg-white/10 flex items-center justify-center backdrop-blur-sm'>
-                  <img
-                    src={activeBusiness.logoUrl}
-                    alt={`${activeBusiness.businessName} logo`}
-                    className='h-full w-full object-cover'
-                  />
-                </div>
-              ) : (
-                <div className='h-14 w-14 sm:h-16 sm:w-16 rounded-full border border-white/20 bg-white/10 flex items-center justify-center backdrop-blur-sm shadow-inner'>
-                  <TimeOfDayIcon
-                    bucket={todBucket}
-                    className='h-8 w-8 sm:h-9 sm:w-9 text-purple-200'
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className='min-w-0'>
-              <p className='text-xs font-medium text-purple-200/90 flex items-center gap-1.5'>
-                <span>
-                  {getGreetingLabel()}{userName ? `, ${userName}` : ''}
-                </span>
-              </p>
-              <h1 className='mt-0.5 text-xl sm:text-2xl font-bold text-white tracking-tight truncate'>
-                {activeBusiness.businessName}
-              </h1>
-
-              {/* Meta Chips Row: Merchant ID · BVN · Tax Health */}
-              <div className='mt-2.5 flex flex-wrap items-center gap-2'>
-                {/* Merchant ID chip */}
-                <button
-                  type='button'
-                  onClick={() => {
-                    navigator.clipboard.writeText(
-                      formatMerchantId(activeBusiness.merchantId),
-                    );
-                    toast.success('Merchant ID copied');
-                  }}
-                  title='Click to copy Merchant ID'
-                  className='group flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1 text-xs text-white hover:bg-white/20 transition-all'
-                >
-                  <BadgeCheck className='h-3.5 w-3.5 text-purple-200' />
-                  <span className='font-mono font-medium tabular-nums text-white'>
-                    {formatMerchantId(activeBusiness.merchantId)}
-                  </span>
-                  <Copy className='h-3 w-3 text-purple-200/70 opacity-60 group-hover:opacity-100 transition-opacity' />
-                </button>
-
-                {/* BVN display chip — owners only */}
-                {isOwnerAccount &&
-                  (user?.bvnVerifiedAt ? (
-                    <button
-                      type='button'
-                      onClick={handleToggleBvn}
-                      disabled={revealingBvn}
-                      title={
-                        bvnRevealed
-                          ? 'Click to hide BVN'
-                          : 'Click to reveal BVN (PIN required)'
-                      }
-                      className='group flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1 text-xs text-white hover:bg-white/20 transition-all cursor-pointer'
-                    >
-                      <Shield className='h-3.5 w-3.5 text-emerald-300' />
-                      <span className='text-purple-200 text-[11px] font-medium'>
-                        BVN:
-                      </span>
-                      <span className='font-mono font-medium tabular-nums text-white'>
-                        {maskBvn(fullBvn, bvnRevealed)}
-                      </span>
-                      {bvnRevealed ? (
-                        <EyeOff className='h-3 w-3 text-purple-200/70 group-hover:text-white transition-colors' />
-                      ) : (
-                        <Eye className='h-3 w-3 text-purple-200/70 group-hover:text-white transition-colors' />
-                      )}
-                    </button>
-                  ) : (
-                    <Link
-                      to='/account'
-                      className='flex items-center gap-1.5 rounded-full bg-amber-400/15 backdrop-blur-md border border-amber-300/30 px-3 py-1 text-xs text-amber-200 hover:bg-amber-400/25 transition-all'
-                      title='Verify your identity'
-                    >
-                      <Shield className='h-3.5 w-3.5 text-amber-300' />
-                      <span className='font-medium text-[11px]'>
-                        BVN Unverified
-                      </span>
-                    </Link>
-                  ))}
-
-                {/* Tax Health chip */}
-                <div className='flex items-center gap-2 rounded-full bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1 text-xs text-white'>
-                  <Heart className='h-3.5 w-3.5 text-pink-300' />
-                  <span className='text-[11px] text-purple-200 font-medium'>
-                    Tax Health:
-                  </span>
-                  <div className='w-14 h-1.5 rounded-full bg-white/20 overflow-hidden'>
-                    <div
-                      className={`h-full rounded-full ${health.bg} transition-all duration-1000`}
-                      style={{ width: `${health.score}%` }}
-                    />
-                  </div>
-                  <span className='font-bold text-white text-[11px] tabular-nums'>
-                    {health.score}%
-                  </span>
-                </div>
-
-                {/* Subscription Plan Badge */}
-                <Link
-                  to='/subscription'
-                  className='flex items-center gap-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 px-3 py-1 text-xs text-white hover:bg-white/20 transition-all hover:scale-[1.02]'
-                  title={`Current Plan: ${subStatus.planName} (${subStatus.formattedCountdown})`}
-                >
-                  <Crown className='h-3.5 w-3.5 text-amber-300' />
-                  <span className='text-[11px] text-purple-200 font-medium'>Plan:</span>
-                  <span className='font-bold text-white text-[11px]'>
-                    {subStatus.planName}
-                  </span>
-                  <span
-                    className={`rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${
-                      subStatus.isPaid
-                        ? 'bg-emerald-400/20 text-emerald-200 border border-emerald-400/30'
-                        : subStatus.isExpired
-                          ? 'bg-rose-500/20 text-rose-200 border border-rose-400/30'
-                          : 'bg-amber-400/20 text-amber-200 border border-amber-400/30'
-                    }`}
-                  >
-                    {subStatus.formattedCountdown}
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Actions */}
-          <div className='flex items-center gap-2 self-start sm:self-auto shrink-0'>
-            <Link to='/sales'>
-              <button
-                type='button'
-                className='flex items-center gap-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/20 transition-all hover:scale-[1.02] active:scale-[0.98]'
-              >
-                <Plus className='h-3.5 w-3.5' /> Add Sale
-              </button>
-            </Link>
-            <Link to='/debtors'>
-              <button
-                type='button'
-                className='flex items-center gap-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 px-3.5 py-2 text-xs font-medium text-white hover:bg-white/20 transition-all hover:scale-[1.02] active:scale-[0.98]'
-              >
-                <BookOpen className='h-3.5 w-3.5 text-purple-200' /> Debtors
-              </button>
-            </Link>
-            <Link to='/tax'>
-              <button
-                type='button'
-                className='flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-purple-950 hover:bg-purple-50 transition-all shadow-md hover:scale-[1.02] active:scale-[0.98]'
-              >
-                <FileText className='h-3.5 w-3.5 text-purple-700' /> Tax Reports
-              </button>
-            </Link>
-          </div>
-        </div>
-      </div>
+      <DashboardWelcomeHeader
+        business={activeBusiness}
+        user={user}
+        userName={userName}
+        health={health}
+        subStatus={subStatus}
+        isOwnerAccount={isOwnerAccount}
+        todBucket={todBucket}
+      />
 
       {/* ── Alert: Unpaid Reports (Compact) ───────── */}
       {(dashboard?.unpaidCount ?? 0) > 0 && (
@@ -846,214 +590,13 @@ export default function Dashboard() {
       )}
 
       {/* ── Tax & Compliance Metrics ──────────────────────── */}
-      <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 stagger-children'>
-        <div className='rounded-xl border border-gray-200/80 bg-white p-4 shadow-xs hover:border-gray-300 transition-all'>
-          <div className='flex items-center justify-between'>
-            <span className='text-xs font-medium text-gray-500'>
-              Total Tax Payable
-            </span>
-            <CircleDollarSign className='h-4 w-4 text-gray-400' />
-          </div>
-          <p className='mt-2 text-lg sm:text-xl font-bold text-gray-900 tabular-nums'>
-            {formatNaira(lt?.totalTaxPayable ?? 0)}
-          </p>
-          <p className='mt-1 text-[11px] text-gray-400 font-body'>
-            Across all filed periods
-          </p>
-        </div>
-
-        <div className='rounded-xl border border-gray-200/80 bg-white p-4 shadow-xs hover:border-gray-300 transition-all'>
-          <div className='flex items-center justify-between'>
-            <span className='text-xs font-medium text-gray-500'>
-              This Month's Tax
-            </span>
-            <Receipt className='h-4 w-4 text-gray-400' />
-          </div>
-          <p className='mt-2 text-lg sm:text-xl font-bold text-gray-900 tabular-nums'>
-            {formatNaira(currentMonth?.taxPayable ?? 0)}
-          </p>
-          <div className='mt-1 flex items-center justify-between text-[11px]'>
-            <span className='text-gray-400 font-body'>
-              {currentMonth ? 'Current calculation' : 'Not calculated'}
-            </span>
-            <Link
-              to='/tax'
-              className='text-primary-600 font-semibold hover:text-primary-700'
-            >
-              View &rarr;
-            </Link>
-          </div>
-        </div>
-
-        <div className='rounded-xl border border-gray-200/80 bg-white p-4 shadow-xs hover:border-gray-300 transition-all'>
-          <div className='flex items-center justify-between'>
-            <span className='text-xs font-medium text-gray-500'>
-              Reports Filed
-            </span>
-            <CheckCircle2 className='h-4 w-4 text-gray-400' />
-          </div>
-          <p className='mt-2 text-lg sm:text-xl font-bold text-gray-900 tabular-nums'>
-            {String(lt?.reportsCount ?? 0)}
-          </p>
-          <p className='mt-1 text-[11px] text-gray-400 font-body'>
-            NRS compliant reports
-          </p>
-        </div>
-
-        <div className='rounded-xl border border-gray-200/80 bg-white p-4 shadow-xs hover:border-gray-300 transition-all'>
-          <div className='flex items-center justify-between'>
-            <span className='text-xs font-medium text-gray-500'>
-              Tax Standard
-            </span>
-            <Shield className='h-4 w-4 text-gray-400' />
-          </div>
-          {taxPolicy && !taxPolicy.vat.chargeable ? (
-            <>
-              <p className='mt-2 text-base sm:text-lg font-bold text-emerald-700'>
-                VAT Exempt
-              </p>
-              <p className='mt-1 text-[11px] text-gray-400 font-body'>
-                VAT exempt — no monthly remittance
-              </p>
-            </>
-          ) : (
-            <>
-              <p className='mt-2 text-lg sm:text-xl font-bold text-gray-900'>
-                {dashboard?.taxConfig?.currentRate ?? (taxPolicy?.vat.rate ?? '')}%{' '}
-                <span className='text-xs font-normal text-gray-500'>
-                  Gross Profit
-                </span>
-              </p>
-              <p className='mt-1 text-[11px] text-gray-400 font-body'>
-                NRS VAT standard
-              </p>
-            </>
-          )}
-        </div>
-      </div>
+      <DashboardKpiCards dashboard={dashboard} taxPolicy={taxPolicy} />
 
       {/* ── Receivables Overview ────────────────────────────── */}
-      <div className='rounded-xl border border-gray-200/80 bg-white p-5 shadow-xs hover:border-gray-300 transition-all duration-200'>
-        <div className='flex items-center justify-between mb-4'>
-          <div className='flex items-center gap-3'>
-            <div className='flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200/60 shrink-0 shadow-xs'>
-              <Wallet className='h-4 w-4' />
-            </div>
-            <div>
-              <div className='flex items-center gap-2'>
-                <h3 className='text-[13px] font-bold text-gray-900'>
-                  Receivables & Debtors
-                </h3>
-                <span className='inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 border border-indigo-100/80'>
-                  {receivablesDebtors} active
-                </span>
-              </div>
-              <p className='text-[11px] text-gray-400 mt-0.5'>
-                Money owed to you by customers & credit accounts
-              </p>
-            </div>
-          </div>
-          <Link
-            to='/debtors'
-            className='group text-[11px] font-semibold text-primary-600 hover:text-primary-700 flex items-center gap-1 bg-primary-50/60 hover:bg-primary-50 px-2.5 py-1 rounded-lg border border-primary-200/40 transition-all'
-          >
-            Manage Book
-            <ArrowRight className='h-3 w-3 transition-transform group-hover:translate-x-0.5' />
-          </Link>
-        </div>
-
-        <div className='grid grid-cols-2 gap-3 sm:grid-cols-4'>
-          {/* Outstanding */}
-          <div className='rounded-xl bg-gray-50/70 p-3 border border-gray-100/80 hover:bg-gray-50 transition-colors'>
-            <div className='flex items-center justify-between'>
-              <span className='text-[10px] font-medium text-gray-500 uppercase tracking-wider'>
-                Outstanding
-              </span>
-              <CircleDollarSign className='h-3.5 w-3.5 text-amber-600' />
-            </div>
-            <p className='mt-1 text-base sm:text-lg font-bold text-gray-900 tabular-nums leading-none'>
-              {receivablesOutstanding}
-            </p>
-            <span className='text-[10px] text-gray-400 block mt-1'>
-              Unpaid balance
-            </span>
-          </div>
-
-          {/* Overdue */}
-          <div
-            className={`rounded-xl p-3 border transition-colors ${
-              hasOverdueReceivables
-                ? 'bg-rose-50/50 border-rose-200/70'
-                : 'bg-gray-50/70 border-gray-100/80'
-            }`}
-          >
-            <div className='flex items-center justify-between'>
-              <span
-                className={`text-[10px] font-medium uppercase tracking-wider ${
-                  hasOverdueReceivables ? 'text-rose-700' : 'text-gray-500'
-                }`}
-              >
-                Overdue
-              </span>
-              <Clock
-                className={`h-3.5 w-3.5 ${hasOverdueReceivables ? 'text-rose-600' : 'text-gray-400'}`}
-              />
-            </div>
-            <p
-              className={`mt-1 text-base sm:text-lg font-bold tabular-nums leading-none ${
-                hasOverdueReceivables ? 'text-rose-600' : 'text-gray-900'
-              }`}
-            >
-              {receivablesOverdue}
-            </p>
-            <span
-              className={`text-[10px] block mt-1 ${
-                hasOverdueReceivables
-                  ? 'text-rose-600 font-medium'
-                  : 'text-gray-400'
-              }`}
-            >
-              {receivablesUnknown
-                ? 'Could not load'
-                : hasOverdueReceivables
-                  ? 'Needs urgent collection'
-                  : 'None overdue'}
-            </span>
-          </div>
-
-          {/* Recovered This Month */}
-          <div className='rounded-xl bg-emerald-50/40 p-3 border border-emerald-100/70 hover:bg-emerald-50/60 transition-colors'>
-            <div className='flex items-center justify-between'>
-              <span className='text-[10px] font-medium text-emerald-800 uppercase tracking-wider'>
-                Recovered (Month)
-              </span>
-              <TrendingUp className='h-3.5 w-3.5 text-emerald-600' />
-            </div>
-            <p className='mt-1 text-base sm:text-lg font-bold text-emerald-600 tabular-nums leading-none'>
-              {receivablesRecovered}
-            </p>
-            <span className='text-[10px] text-emerald-700/80 block mt-1'>
-              Tax recognized
-            </span>
-          </div>
-
-          {/* Active Debtors */}
-          <div className='rounded-xl bg-indigo-50/40 p-3 border border-indigo-100/70 hover:bg-indigo-50/60 transition-colors'>
-            <div className='flex items-center justify-between'>
-              <span className='text-[10px] font-medium text-indigo-800 uppercase tracking-wider'>
-                Debtors
-              </span>
-              <Users className='h-3.5 w-3.5 text-indigo-600' />
-            </div>
-            <p className='mt-1 text-base sm:text-lg font-bold text-indigo-900 tabular-nums leading-none'>
-              {receivablesDebtors}
-            </p>
-            <span className='text-[10px] text-indigo-700/80 block mt-1'>
-              Total owing customers
-            </span>
-          </div>
-        </div>
-      </div>
+      <DashboardReceivables
+        summary={creditSummary}
+        unknown={receivablesUnknown}
+      />
 
       {/* ── Financial Overview & Cashflow Trends ─────── */}
       {/* Local Suspense on purpose: the boundary above this is App.tsx's,
@@ -1067,637 +610,30 @@ export default function Dashboard() {
       {/* ── Current Month + Trends ──────────────────── */}
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-5 stagger-children'>
         {/* Current Month */}
-        <div className='lg:col-span-2 rounded-t-none rounded-b-xl border border-gray-200/80 bg-white shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden'>
-          <div className='flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white border-b border-purple-800/40'>
-            <div className='flex items-center gap-2'>
-              <div className='h-2 w-2 rounded-full bg-emerald-400 animate-pulse-soft shadow-xs shadow-emerald-400/50' />
-              <h2 className='text-sm font-semibold text-white tracking-wide'>
-                {t('kpis.this_month')}
-              </h2>
-            </div>
-            {currentMonth && statusDot(currentMonth.paymentStatus, true)}
-          </div>
-          {currentMonth ? (
-            <div className='px-5 py-4 space-y-3'>
-              {/* Profit margin circular gauge */}
-              <div className='flex flex-col items-center justify-center pt-1 pb-1'>
-                <div className='relative h-24 w-24'>
-                  <svg className='h-24 w-24 -rotate-90' viewBox='0 0 96 96'>
-                    <defs>
-                      <linearGradient
-                        id='marginRingGrad'
-                        x1='0%'
-                        y1='0%'
-                        x2='100%'
-                        y2='100%'
-                      >
-                        <stop
-                          offset='0%'
-                          stopColor={
-                            isOperatingLoss
-                              ? '#f43f5e'
-                              : currentMargin >= 20
-                                ? '#10b981'
-                                : '#f59e0b'
-                          }
-                        />
-                        <stop
-                          offset='100%'
-                          stopColor={
-                            isOperatingLoss
-                              ? '#e11d48'
-                              : currentMargin >= 20
-                                ? '#059669'
-                                : '#d97706'
-                          }
-                        />
-                      </linearGradient>
-                    </defs>
-                    {/* Background Track */}
-                    <circle
-                      cx='48'
-                      cy='48'
-                      r='40'
-                      fill='none'
-                      stroke='#f1f5f9'
-                      strokeWidth='7'
-                    />
-                    {/* Active Progress Arc */}
-                    {clampedVisualMargin > 0 && (
-                      <circle
-                        cx='48'
-                        cy='48'
-                        r='40'
-                        fill='none'
-                        stroke='url(#marginRingGrad)'
-                        strokeWidth='7'
-                        strokeLinecap='round'
-                        strokeDasharray='251.33'
-                        strokeDashoffset={
-                          251.33 - (clampedVisualMargin / 100) * 251.33
-                        }
-                        className='transition-all duration-1000 ease-out'
-                      />
-                    )}
-                  </svg>
-                  {/* Perfectly centered text overlay */}
-                  <div className='absolute inset-0 flex flex-col items-center justify-center text-center select-none pointer-events-none'>
-                    <span
-                      className={`text-xl font-black tabular-nums leading-none tracking-tight ${
-                        isOperatingLoss ? 'text-rose-600' : 'text-gray-900'
-                      }`}
-                    >
-                      {currentSalesNum > 0
-                        ? `${currentMargin.toFixed(0)}%`
-                        : '0%'}
-                    </span>
-                    <span className='text-[10px] font-bold text-gray-400 uppercase tracking-wider mt-1.5 leading-none'>
-                      Margin
-                    </span>
-                  </div>
-                </div>
-
-                {/* Status benchmark pill */}
-                <div className='mt-2.5 flex items-center justify-center'>
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                      currentSalesNum === 0
-                        ? 'bg-gray-50 text-gray-500 border-gray-200'
-                        : isOperatingLoss
-                          ? 'bg-rose-50 text-rose-700 border-rose-200/80'
-                          : currentMargin >= 20
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                            : 'bg-amber-50 text-amber-700 border-amber-200/80'
-                    }`}
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        currentSalesNum === 0
-                          ? 'bg-gray-400'
-                          : isOperatingLoss
-                            ? 'bg-rose-500'
-                            : currentMargin >= 20
-                              ? 'bg-emerald-500'
-                              : 'bg-amber-500'
-                      }`}
-                    />
-                    {currentSalesNum === 0
-                      ? 'No sales recorded'
-                      : isOperatingLoss
-                        ? 'Operating Loss'
-                        : currentMargin >= 20
-                          ? 'Healthy Margin (≥20%)'
-                          : 'Below Target (<20%)'}
-                  </span>
-                </div>
-              </div>
-
-              <div className='space-y-2 border-t border-gray-100 pt-3'>
-                <MetricRow
-                  label='Sales'
-                  value={formatNaira(Number(currentMonth.totalSales))}
-                  icon={
-                    <ArrowUpRight className='h-3.5 w-3.5 text-emerald-500' />
-                  }
-                />
-                <MetricRow
-                  label='Expenses'
-                  value={formatNaira(Number(currentMonth.totalExpenses))}
-                  icon={
-                    <ArrowDownRight className='h-3.5 w-3.5 text-amber-500' />
-                  }
-                />
-                <MetricRow
-                  label={t('kpis.gross_profit')}
-                  value={formatNaira(Number(currentMonth.grossProfit))}
-                  icon={<TrendingUp className='h-3.5 w-3.5 text-indigo-500' />}
-                />
-              </div>
-
-              <div className='border-t border-gray-100 pt-3'>
-                <MetricRow
-                  label={
-                    (dashboard?.taxConfig?.vatChargeable ??
-                      (taxPolicy ? taxPolicy.vat.chargeable : undefined)) ===
-                    false
-                      ? 'Monthly remittance (VAT-exempt)'
-                      : `Net VAT @ ${Number(currentMonth.taxRate)}%`
-                  }
-                  value={formatNaira(Number(currentMonth.taxPayable))}
-                  icon={
-                    <CircleDollarSign className='h-3.5 w-3.5 text-rose-500' />
-                  }
-                  bold
-                />
-              </div>
-
-              <div className='flex flex-wrap items-center gap-2 pt-2'>
-                {currentMonth.isFinalized ? (
-                  <span className='inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 bg-emerald-50 rounded-full px-2.5 py-0.5 border border-emerald-100'>
-                    <CheckCircle2 className='h-3 w-3' /> Finalized
-                  </span>
-                ) : (
-                  <span className='inline-flex items-center gap-1.5 text-[11px] font-medium text-gray-500 bg-gray-50 rounded-full px-2.5 py-0.5 border border-gray-200'>
-                    <Clock className='h-3 w-3' /> Draft
-                  </span>
-                )}
-                {currentMonth.isLocked && (
-                  <span className='inline-flex items-center gap-1.5 text-[11px] font-medium text-blue-600 bg-blue-50 rounded-full px-2.5 py-0.5 border border-blue-100'>
-                    <CreditCard className='h-3 w-3' /> Paid
-                  </span>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div className='px-5 py-8 text-center'>
-              <FileText className='mx-auto h-6 w-6 text-gray-300' />
-              <p className='mt-2 text-sm font-medium text-gray-600'>
-                No report for this month yet
-              </p>
-              <p className='text-xs text-gray-400 mt-1 font-body'>
-                Calculate your tax to see live metrics here
-              </p>
-              <Link to='/tax' className='mt-4 inline-block'>
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  subscriptionExempt={true}
-                  className='text-xs rounded-lg'
-                >
-                  Calculate Tax
-                </Button>
-              </Link>
-            </div>
-          )}
-        </div>
+        <DashboardCurrentMonthCard
+          currentMonth={currentMonth}
+          taxPolicy={taxPolicy}
+          vatChargeableConfig={dashboard?.taxConfig?.vatChargeable}
+        />
 
         {/* Monthly Trends */}
-        <div className='lg:col-span-3 rounded-t-none rounded-b-xl border border-gray-200/80 bg-white shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden flex flex-col justify-start'>
-          <div className='flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white border-b border-purple-800/40'>
-            <div className='flex items-center gap-2'>
-              <BarChart3 className='h-4 w-4 text-purple-200 stroke-[2]' />
-              <h2 className='text-sm font-semibold text-white tracking-wide'>
-                Monthly Trends
-              </h2>
-            </div>
-            <span className='text-[11px] font-medium text-purple-200 bg-white/10 rounded-full px-2.5 py-0.5 border border-white/15 hidden sm:inline-flex backdrop-blur-xs'>
-              Last 6 months
-            </span>
-          </div>
-          {trends.length > 0 ? (
-            <div className='px-5 py-3.5 overflow-x-auto w-full'>
-              <div className='min-w-[500px]'>
-                <table className='w-full'>
-                  <thead>
-                    <tr className='text-[10px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 pb-2.5'>
-                      <th className='pb-2.5 text-left font-bold'>Month</th>
-                      <th
-                        className='pb-2.5 text-left pl-3 font-bold'
-                        style={{ width: '32%' }}
-                      >
-                        Sales Volume
-                      </th>
-                      <th className='pb-2.5 text-right font-bold'>
-                        Tax Payable
-                      </th>
-                      <th className='pb-2.5 text-right font-bold'>Margin</th>
-                      <th className='pb-2.5 text-right font-bold'>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className='text-xs divide-y divide-gray-50'>
-                    {trends
-                      .slice()
-                      .reverse()
-                      .map((t) => {
-                        const barWidth = Math.max(
-                          (Number(t.totalSales) / maxSales) * 100,
-                          4,
-                        );
-                        const marginNum = Number(t.profitMargin ?? 0);
-                        return (
-                          <tr
-                            key={t.taxMonth}
-                            className='group hover:bg-purple-50/25 transition-colors'
-                          >
-                            <td className='py-3 text-gray-900 font-semibold whitespace-nowrap'>
-                              {formatMonth(t.taxMonth)}
-                            </td>
-                            <td className='py-3 pl-3'>
-                              <div className='flex items-center gap-2.5'>
-                                <div className='flex-1 h-2 rounded-full bg-gray-100 overflow-hidden'>
-                                  <div
-                                    className='h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500 shadow-xs'
-                                    style={{ width: `${barWidth}%` }}
-                                  />
-                                </div>
-                                <span className='text-gray-700 font-medium tabular-nums text-[12px] shrink-0'>
-                                  {formatNaira(Number(t.totalSales))}
-                                </span>
-                              </div>
-                            </td>
-                            <td className='py-3 text-right text-gray-700 font-medium tabular-nums text-[12px]'>
-                              {formatNaira(Number(t.taxPayable))}
-                            </td>
-                            <td className='py-3 text-right'>
-                              <span
-                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold tabular-nums border ${
-                                  marginNum >= 20
-                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                                    : marginNum > 0
-                                      ? 'bg-amber-50 text-amber-700 border-amber-200/80'
-                                      : 'bg-rose-50 text-rose-700 border-rose-200/80'
-                                }`}
-                              >
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${
-                                    marginNum >= 20
-                                      ? 'bg-emerald-500'
-                                      : marginNum > 0
-                                        ? 'bg-amber-500'
-                                        : 'bg-rose-500'
-                                  }`}
-                                />
-                                {marginNum.toFixed(1)}%
-                              </span>
-                            </td>
-                            <td className='py-3 text-right whitespace-nowrap'>
-                              {statusDot(t.paymentStatus)}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : (
-            <div className='px-5 py-8 text-center'>
-              <Activity className='mx-auto h-6 w-6 text-gray-300' />
-              <p className='mt-2 text-sm font-medium text-gray-600'>
-                No trend data yet
-              </p>
-              <p className='text-xs text-gray-400 mt-1 font-body'>
-                Your monthly overview will appear here
-              </p>
-            </div>
-          )}
-        </div>
+        <DashboardTrendsTable trends={dashboard?.trends || []} />
       </div>
 
       {/* ── Recent Sales + Expenses ─────────────────── */}
-      <div className='grid grid-cols-1 gap-4 lg:grid-cols-2 stagger-children'>
-        {/* Recent Sales */}
-        <div className='rounded-t-none rounded-b-xl border border-gray-200/80 bg-white shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden flex flex-col justify-start'>
-          <div className='flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white border-b border-purple-800/40'>
-            <div className='flex items-center gap-2'>
-              <Receipt className='h-4 w-4 text-purple-200 stroke-[2]' />
-              <h2 className='text-sm font-semibold text-white tracking-wide'>
-                Recent Sales
-              </h2>
-            </div>
-            <Link
-              to='/sales'
-              className='group text-xs font-semibold text-purple-200 hover:text-white flex items-center gap-1.5 transition-colors'
-            >
-              View all{' '}
-              <ArrowRight className='h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1' />
-            </Link>
-          </div>
-          {recentSales.length > 0 ? (
-            <div className='px-5 py-3 space-y-1 divide-y divide-gray-50 w-full'>
-              {recentSales.map((sale) => (
-                <div
-                  key={sale.id}
-                  className='flex items-center justify-between py-2.5 hover:bg-emerald-50/30 -mx-2.5 px-2.5 rounded-xl transition-all duration-200 group'
-                >
-                  <div className='flex items-center gap-2.5 min-w-0'>
-                    <div className='flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 border border-emerald-100/80 text-emerald-600 shrink-0 shadow-xs group-hover:scale-105 group-hover:bg-emerald-100/70 transition-all duration-200'>
-                      <ArrowUpRight className='h-3.5 w-3.5' strokeWidth={2} />
-                    </div>
-                    <div className='min-w-0'>
-                      <p className='text-xs sm:text-[13px] font-semibold text-gray-900 truncate group-hover:text-emerald-700 transition-colors'>
-                        {sale.description || sale.source.replace(/_/g, ' ')}
-                      </p>
-                      <p className='text-[11px] text-gray-400 flex items-center gap-1.5 mt-0.5'>
-                        <span className='capitalize font-medium text-gray-600'>
-                          {sale.source.replace(/_/g, ' ')}
-                        </span>
-                        <span className='h-1 w-1 rounded-full bg-gray-300' />
-                        <span>{formatDate(sale.transactionDate)}</span>
-                      </p>
-                    </div>
-                  </div>
-                  <div className='text-right shrink-0 ml-3'>
-                    <p className='text-xs sm:text-sm font-bold text-emerald-600 tabular-nums'>
-                      +{formatNaira(Number(sale.amount))}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : salesFailed ? (
-            <div className='px-5 py-8'>
-              <LoadFailureMini label='Recent sales' onRetry={handleRetry} />
-            </div>
-          ) : (
-            <div className='px-5 py-8'>
-              <EmptyMini
-                icon={Receipt}
-                message='No sales recorded yet'
-                subMessage='Start tracking your income'
-                linkTo='/sales'
-                linkLabel='Add Sale'
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Recent Expenses */}
-        <div className='rounded-t-none rounded-b-xl border border-gray-200/80 bg-white shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden flex flex-col justify-start'>
-          <div className='flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white border-b border-purple-800/40'>
-            <div className='flex items-center gap-2'>
-              <Wallet className='h-4 w-4 text-purple-200 stroke-[2]' />
-              <h2 className='text-sm font-semibold text-white tracking-wide'>
-                Recent Expenses
-              </h2>
-            </div>
-            <Link
-              to='/expenses'
-              className='group text-xs font-semibold text-purple-200 hover:text-white flex items-center gap-1.5 transition-colors'
-            >
-              View all{' '}
-              <ArrowRight className='h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1' />
-            </Link>
-          </div>
-          {recentExpenses.length > 0 ? (
-            <div className='px-5 py-3 space-y-1 divide-y divide-gray-50 w-full'>
-              {recentExpenses.map((exp) => (
-                <div
-                  key={exp.id}
-                  className='flex items-center justify-between py-2.5 hover:bg-rose-50/30 -mx-2.5 px-2.5 rounded-xl transition-all duration-200 group'
-                >
-                  <div className='flex items-center gap-2.5 min-w-0'>
-                    <div className='flex h-7 w-7 items-center justify-center rounded-full bg-rose-50 border border-rose-100/80 text-rose-600 shrink-0 shadow-xs group-hover:scale-105 group-hover:bg-rose-100/70 transition-all duration-200'>
-                      <ArrowDownRight className='h-3.5 w-3.5' strokeWidth={2} />
-                    </div>
-                    <div className='min-w-0'>
-                      <p className='text-xs sm:text-[13px] font-semibold text-gray-900 truncate group-hover:text-rose-700 transition-colors'>
-                        {exp.description || exp.category.replace(/_/g, ' ')}
-                      </p>
-                      <p className='text-[11px] text-gray-400 flex items-center gap-1.5 mt-0.5'>
-                        <span className='capitalize font-medium text-gray-600'>
-                          {exp.category.replace(/_/g, ' ')}
-                        </span>
-                        <span className='h-1 w-1 rounded-full bg-gray-300' />
-                        <span>{formatDate(exp.expenseDate)}</span>
-                      </p>
-                    </div>
-                  </div>
-                  <div className='text-right shrink-0 ml-3'>
-                    <p className='text-xs sm:text-sm font-bold text-rose-600 tabular-nums'>
-                      -{formatNaira(Number(exp.amount))}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : expensesFailed ? (
-            <div className='px-5 py-8'>
-              <LoadFailureMini label='Recent expenses' onRetry={handleRetry} />
-            </div>
-          ) : (
-            <div className='px-5 py-8'>
-              <EmptyMini
-                icon={Wallet}
-                message='No expenses recorded yet'
-                subMessage='Track your business spending'
-                linkTo='/expenses'
-                linkLabel='Add Expense'
-              />
-            </div>
-          )}
-        </div>
-      </div>
+      <DashboardRecentLists
+        sales={recentSales}
+        expenses={recentExpenses}
+        salesFailed={salesFailed}
+        expensesFailed={expensesFailed}
+        onRetry={handleRetry}
+      />
 
       {/* ── Recent Debtors ─────────────────────────────────── */}
-      <div className='rounded-xl border border-gray-200/80 bg-white shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden'>
-        <div className='flex items-center justify-between px-5 py-3.5 border-b border-gray-100'>
-          <div className='flex items-center gap-2.5'>
-            <div className='flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100/80 shrink-0'>
-              <Users className='h-3.5 w-3.5' />
-            </div>
-            <div>
-              <h2 className='text-[13px] font-semibold text-gray-900'>
-                Recent Debtors
-              </h2>
-            </div>
-          </div>
-          <Link
-            to='/debtors'
-            className='group text-[11px] font-semibold text-primary-600 hover:text-primary-700 flex items-center gap-1 transition-colors'
-          >
-            View all debtors
-            <ArrowRight className='h-3 w-3 transition-transform group-hover:translate-x-0.5' />
-          </Link>
-        </div>
-        {recentCredits.length > 0 ? (
-          <div className='divide-y divide-gray-50'>
-            {recentCredits.slice(0, 5).map((credit) => {
-              const dueStatus = getCreditDueStatus(
-                credit.dueDate,
-                credit.status,
-              );
-              const initials =
-                credit.customerName
-                  .split(' ')
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((p) => p[0].toUpperCase())
-                  .join('') || 'C';
-
-              return (
-                <Link
-                  key={credit.id}
-                  to='/debtors'
-                  className='flex items-center justify-between px-5 py-3 hover:bg-gray-50/70 transition-colors group'
-                >
-                  <div className='flex items-center gap-3 min-w-0'>
-                    <div className='flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200/60 shrink-0 group-hover:border-indigo-200 group-hover:bg-indigo-50 group-hover:text-indigo-700 transition-colors'>
-                      {initials}
-                    </div>
-                    <div className='min-w-0'>
-                      <p className='text-[13px] font-semibold text-gray-900 truncate group-hover:text-primary-700 transition-colors'>
-                        {credit.customerName}
-                      </p>
-                      <div className='flex items-center gap-1.5 mt-0.5'>
-                        {credit.customerPhone && (
-                          <span className='text-[11px] text-gray-400'>
-                            {credit.customerPhone}
-                          </span>
-                        )}
-                        {credit.customerPhone && (
-                          <span className='h-0.5 w-0.5 rounded-full bg-gray-300' />
-                        )}
-                        <span
-                          className={`inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.2 rounded border ${dueStatus.color}`}
-                        >
-                          <Clock className='h-2.5 w-2.5' />
-                          {dueStatus.label}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className='text-right shrink-0 ml-4'>
-                    <p
-                      className={`text-sm font-bold tabular-nums ${
-                        credit.status === 'paid'
-                          ? 'text-gray-400 line-through'
-                          : credit.status === 'overdue'
-                            ? 'text-rose-600'
-                            : 'text-gray-900'
-                      }`}
-                    >
-                      {formatNaira(Number(credit.balance))}
-                    </p>
-                    <span className='text-[10px] text-gray-400'>
-                      {credit.status === 'paid' ? 'Settled' : 'Balance'}
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        ) : (
-          <div className='px-5 py-8'>
-            <EmptyMini
-              icon={BookOpen}
-              message='No debtors yet'
-              subMessage='Customer credit and outstanding balances appear here'
-              linkTo='/debtors'
-              linkLabel='Go to Debtors'
-            />
-          </div>
-        )}
-      </div>
+      <DashboardRecentDebtors credits={recentCredits} />
 
       {/* ── Recent Tax Reports ──────────────────────── */}
-      {recentReports.length > 0 && (
-        <div className='rounded-t-none rounded-b-xl border border-gray-200/80 bg-white shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden'>
-          <div className='flex items-center justify-between px-5 py-3.5 bg-gradient-to-r from-purple-900 via-indigo-900 to-purple-950 text-white border-b border-purple-800/40'>
-            <div className='flex items-center gap-2'>
-              <FileText className='h-4 w-4 text-purple-200 stroke-[2]' />
-              <h2 className='text-sm font-semibold text-white tracking-wide'>
-                Recent Reports
-              </h2>
-            </div>
-            <Link
-              to='/tax'
-              className='group text-xs font-semibold text-purple-200 hover:text-white flex items-center gap-1.5 transition-colors'
-            >
-              View all{' '}
-              <ArrowRight className='h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1' />
-            </Link>
-          </div>
-          <div className='px-5 py-4 overflow-x-auto'>
-            <div className='min-w-[520px]'>
-              <table className='w-full'>
-                <thead>
-                  <tr className='text-[10px] font-bold text-gray-400 uppercase tracking-wider border-b border-gray-100 pb-2.5'>
-                    <th className='pb-2.5 text-left font-bold'>Period</th>
-                    <th className='pb-2.5 text-right font-bold'>Sales</th>
-                    <th className='pb-2.5 text-right font-bold'>Expenses</th>
-                    <th className='pb-2.5 text-right font-bold'>Tax Payable</th>
-                    <th className='pb-2.5 text-right font-bold'>Status</th>
-                    <th className='pb-2.5 text-right font-bold'>Action</th>
-                  </tr>
-                </thead>
-                <tbody className='text-xs divide-y divide-gray-50'>
-                  {recentReports.map((report) => (
-                    <tr
-                      key={report.id}
-                      className='group hover:bg-purple-50/25 transition-colors'
-                    >
-                      <td className='py-3 text-gray-900 font-semibold'>
-                        <div className='flex items-center gap-2'>
-                          <span>{formatMonth(report.taxMonth)}</span>
-                          {report.isFinalized && (
-                            <span
-                              title='Finalized report'
-                              className='inline-flex'
-                            >
-                              <CheckCircle2 className='h-3.5 w-3.5 text-emerald-500' />
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className='py-3 text-right text-gray-700 font-medium tabular-nums text-[12px]'>
-                        {formatNaira(Number(report.totalSales))}
-                      </td>
-                      <td className='py-3 text-right text-gray-500 tabular-nums text-[12px]'>
-                        {formatNaira(Number(report.totalExpenses))}
-                      </td>
-                      <td className='py-3 text-right font-bold text-gray-900 tabular-nums text-[12px]'>
-                        {formatNaira(Number(report.taxPayable))}
-                      </td>
-                      <td className='py-3 text-right whitespace-nowrap'>
-                        {statusDot(report.paymentStatus)}
-                      </td>
-                      <td className='py-3 text-right whitespace-nowrap'>
-                        <Link
-                          to={`/tax?highlight=${report.id}`}
-                          className='inline-flex items-center gap-1 text-[11px] font-semibold text-primary-600 hover:text-primary-700 hover:underline px-2 py-0.5 rounded-md hover:bg-primary-50 transition-colors'
-                        >
-                          View &rarr;
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
+      <DashboardRecentReports reports={recentReports} />
 
       {/* ── Footer ──────────────────────────────────── */}
       {dashboard?.taxConfig && (
@@ -1717,15 +653,6 @@ export default function Dashboard() {
           <div className='h-px flex-1 bg-gray-100' />
         </div>
       )}
-
-      {/* ── BVN Reveal PIN Modal ───────────────────────── */}
-      <PinModal
-        isOpen={showPinModal}
-        onClose={() => setShowPinModal(false)}
-        onSuccess={handleRevealBvn}
-        title='Reveal BVN'
-        subtitle='Enter your 4-digit transaction PIN to view your full BVN.'
-      />
 
       {showPaywall ? (
         <PendingActivationModal isOpen requestedPlan={paywallPendingPlan!} />
