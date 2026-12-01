@@ -61,10 +61,10 @@ describe('TaxReports drawer and form characterization', () => {
         currency: 'NGN',
         myRole: 'owner',
         userId: 'user-1',
-      } as any,
+      } as never,
     });
     useAuthStore.setState({
-      user: { id: 'user-1', email: 'owner@test.com', isOwnerAccount: true } as any,
+      user: { id: 'user-1', email: 'owner@test.com', isOwnerAccount: true } as never,
       isAuthenticated: true,
     });
 
@@ -76,9 +76,9 @@ describe('TaxReports drawer and form characterization', () => {
             data: [samplePaidReport],
             pagination: { page: 1, limit: 12, total: 1, totalPages: 1, hasPrev: false, hasNext: false },
           },
-        }) as any;
+        }) as never;
       }
-      return Promise.resolve({ data: { success: true, data: null } }) as any;
+      return Promise.resolve({ data: { success: true, data: null } }) as never;
     });
   });
 

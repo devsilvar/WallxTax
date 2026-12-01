@@ -82,10 +82,10 @@ describe('CustomerDetail page characterization tests', () => {
         myRole: 'owner',
         userId: 'user-1',
         voucherBonusPct: 2,
-      } as any,
+      } as never,
     });
     useAuthStore.setState({
-      user: { id: 'user-1', email: 'owner@test.com', isOwnerAccount: true } as any,
+      user: { id: 'user-1', email: 'owner@test.com', isOwnerAccount: true } as never,
       isAuthenticated: true,
     });
   });
@@ -98,7 +98,7 @@ describe('CustomerDetail page characterization tests', () => {
             success: true,
             data: { customer: baseCustomer, card: baseCard, kpis: kpisOverride },
           },
-        }) as any;
+        }) as never;
       }
       if (url === '/businesses/biz-1/customers/cust-1/history') {
         return Promise.resolve({
@@ -107,7 +107,7 @@ describe('CustomerDetail page characterization tests', () => {
             data: baseHistory,
             pagination: { page: 1, limit: 20, total: 1, totalPages: 1, hasPrev: false, hasNext: false },
           },
-        }) as any;
+        }) as never;
       }
       if (url === '/businesses/biz-1/sales') {
         return Promise.resolve({
@@ -125,7 +125,7 @@ describe('CustomerDetail page characterization tests', () => {
               },
             ],
           },
-        }) as any;
+        }) as never;
       }
       if (url === '/businesses/biz-1/invoices') {
         return Promise.resolve({
@@ -144,9 +144,9 @@ describe('CustomerDetail page characterization tests', () => {
               },
             ],
           },
-        }) as any;
+        }) as never;
       }
-      return Promise.resolve({ data: { success: true, data: null } }) as any;
+      return Promise.resolve({ data: { success: true, data: null } }) as never;
     });
     return { getSpy };
   }
@@ -209,7 +209,7 @@ describe('CustomerDetail page characterization tests', () => {
     setupDefaultApi();
     const patchSpy = vi.spyOn(api, 'patch').mockResolvedValue({
       data: { success: true, data: { ...baseCustomer, name: 'Adebayo Updated' } },
-    } as any);
+    } as never);
 
     renderCustomerPage();
 
@@ -244,7 +244,7 @@ describe('CustomerDetail page characterization tests', () => {
       totalInvoices: 0,
       totalCredits: 0,
     });
-    const deleteSpy = vi.spyOn(api, 'delete').mockResolvedValue({ data: { success: true } } as any);
+    const deleteSpy = vi.spyOn(api, 'delete').mockResolvedValue({ data: { success: true } } as never);
 
     renderCustomerPage();
 

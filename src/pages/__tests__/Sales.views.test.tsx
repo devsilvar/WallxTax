@@ -79,24 +79,24 @@ describe('Sales page view & breakdown characterization tests', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     useBusinessStore.setState({
-      activeBusiness: mockBiz as any,
-      businesses: [mockBiz as any],
+      activeBusiness: mockBiz as never,
+      businesses: [mockBiz as never],
     });
     useCreditStore.setState({
       summary: {
         totalOutstanding: 45000,
         overdueAmount: 17500,
         activeDebtors: 2,
-      } as any,
-      fetchSummary: vi.fn().mockResolvedValue(undefined) as any,
+      } as never,
+      fetchSummary: vi.fn().mockResolvedValue(undefined) as never,
     });
 
     vi.spyOn(api, 'get').mockImplementation((url: string) => {
       if (url.includes('/summary')) {
-        return Promise.resolve({ data: { success: true, data: mockMonthlySummary } }) as any;
+        return Promise.resolve({ data: { success: true, data: mockMonthlySummary } }) as never;
       }
       if (url.includes('/daily')) {
-        return Promise.resolve({ data: { success: true, data: mockDailyData } }) as any;
+        return Promise.resolve({ data: { success: true, data: mockDailyData } }) as never;
       }
       return Promise.resolve({
         data: {
@@ -104,7 +104,7 @@ describe('Sales page view & breakdown characterization tests', () => {
           data: mockSalesRows,
           pagination: { page: 1, limit: 15, total: 1, totalPages: 1, hasPrev: false, hasNext: false },
         },
-      }) as any;
+      }) as never;
     });
   });
 
