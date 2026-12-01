@@ -1,0 +1,229 @@
+import {
+  DollarSign,
+  Image as ImageIcon,
+  Layers,
+  Tag,
+  type LucideIcon,
+} from 'lucide-react';
+import { stripHtmlToText } from '@/lib/description.ts';
+import type { MarketplaceCategory, ProductType } from '@/types/index.ts';
+
+export const DEFAULT_FASHION_ATTRIBUTES: Record<string, string> = {
+  size: 'M',
+  color: 'Black',
+  gender: 'unisex',
+};
+
+export function getDefaultAttributesForCategory(
+  cat: MarketplaceCategory,
+): Record<string, any> {
+  switch (cat) {
+    case 'fashion':
+      return { ...DEFAULT_FASHION_ATTRIBUTES };
+    case 'bags':
+      return { bagType: 'backpack', material: 'Leather' };
+    case 'electronics':
+      return { brand: '', model: '', warrantyMonths: 12 };
+    case 'books':
+      return { author: '', binding: 'paperback' };
+    case 'food':
+      return { perishable: false };
+    case 'furniture':
+      return { material: 'Wood', assemblyRequired: false };
+    case 'services':
+      return {
+        serviceType: '',
+        deliveryFormat: 'remote',
+        estimatedDuration: '60 mins',
+      };
+    default:
+      return {};
+  }
+}
+
+export function hydrateAttributesWithDefaults(
+  cat: MarketplaceCategory,
+  existing?: Record<string, any> | null,
+): Record<string, any> {
+  const merged = getDefaultAttributesForCategory(cat);
+  if (existing && typeof existing === 'object') {
+    for (const [key, val] of Object.entries(existing)) {
+      if (val !== undefined && val !== null) {
+        if (cat === 'books' && key === 'format') {
+          if (existing.binding === undefined) {
+            merged.binding = val;
+          }
+          continue;
+        }
+        if (cat === 'services' && key === 'deliveryMethod') {
+          if (existing.deliveryFormat === undefined) {
+            merged.deliveryFormat = val === 'on_site' ? 'in_person' : val;
+          }
+          continue;
+        }
+        if (cat === 'services' && key === 'serviceDurationMinutes') {
+          if (existing.estimatedDuration === undefined) {
+            merged.estimatedDuration = `${val} mins`;
+          }
+          continue;
+        }
+        merged[key] = val;
+      }
+    }
+  }
+  return merged;
+}
+
+export const MIN_PLAIN_DESCRIPTION_LENGTH = 10;
+export const MAX_PLAIN_DESCRIPTION_LENGTH = 4000;
+export const MAX_HTML_DESCRIPTION_LENGTH = 16000;
+
+export function validateDescriptionField(
+  rawHtml: string,
+  allowEmptyOrShortDraft = false,
+): string | null {
+  const plainDescLength = stripHtmlToText(rawHtml).length;
+  if (!allowEmptyOrShortDraft && plainDescLength < MIN_PLAIN_DESCRIPTION_LENGTH) {
+    return `Product description must be at least ${MIN_PLAIN_DESCRIPTION_LENGTH} characters.`;
+  }
+  if (plainDescLength > MAX_PLAIN_DESCRIPTION_LENGTH) {
+    return `Product description cannot exceed ${MAX_PLAIN_DESCRIPTION_LENGTH.toLocaleString()} readable characters.`;
+  }
+  if (rawHtml.trim().length > MAX_HTML_DESCRIPTION_LENGTH) {
+    return `Formatted description exceeds the ${MAX_HTML_DESCRIPTION_LENGTH.toLocaleString()}-character HTML storage limit.`;
+  }
+  return null;
+}
+
+export function validateCategoryAttributes(
+  cat: MarketplaceCategory,
+  attrs: Record<string, any>,
+): string | null {
+  const str = (key: string) => String(attrs?.[key] ?? '').trim();
+  switch (cat) {
+    case 'fashion':
+      if (!str('size') || !str('color')) {
+        return 'Clothing/shoe size and color are required for fashion listings.';
+      }
+      return null;
+    case 'bags':
+      if (!str('material')) {
+        return 'Bag material is required (e.g. Leather, Canvas).';
+      }
+      return null;
+    case 'electronics':
+      if (!str('brand')) {
+        return 'Brand name is required for electronics listings.';
+      }
+      return null;
+    case 'books':
+      if (!str('author')) {
+        return 'Author name is required for books & stationery listings.';
+      }
+      return null;
+    case 'furniture':
+      if (!str('material')) {
+        return 'Primary material is required for furniture listings.';
+      }
+      return null;
+    case 'services':
+      if (!str('serviceType')) {
+        return 'Service type is required for service listings.';
+      }
+      return null;
+    default:
+      return null;
+  }
+}
+
+export type ProductDraftSnapshot = {
+  name: string;
+  productType: ProductType;
+  category: MarketplaceCategory;
+  description: string;
+  price: string;
+  compareAtPrice: string;
+  trackInventory: boolean;
+  stockQuantity: string;
+  images: string[];
+  contactPhone: string;
+  contactWhatsapp: string;
+  purchaseUrl: string;
+  socialFacebook: string;
+  socialInstagram: string;
+  socialTiktok: string;
+  socialTwitter: string;
+  attributes: Record<string, unknown>;
+};
+
+export function isDraftSnapshotEmpty(draft: ProductDraftSnapshot): boolean {
+  const attrs = draft.attributes ?? {};
+  const matchesDefaultAttrs =
+    Object.keys(attrs).length === 3 &&
+    attrs.size === DEFAULT_FASHION_ATTRIBUTES.size &&
+    attrs.color === DEFAULT_FASHION_ATTRIBUTES.color &&
+    attrs.gender === DEFAULT_FASHION_ATTRIBUTES.gender;
+
+  return (
+    !draft.name.trim() &&
+    !draft.description.trim() &&
+    !draft.price.trim() &&
+    !draft.compareAtPrice.trim() &&
+    draft.images.length === 0 &&
+    !draft.contactPhone.trim() &&
+    !draft.contactWhatsapp.trim() &&
+    !draft.purchaseUrl.trim() &&
+    !draft.socialFacebook.trim() &&
+    !draft.socialInstagram.trim() &&
+    !draft.socialTiktok.trim() &&
+    !draft.socialTwitter.trim() &&
+    draft.category === 'fashion' &&
+    draft.productType === 'physical' &&
+    draft.trackInventory === true &&
+    draft.stockQuantity === '1' &&
+    matchesDefaultAttrs
+  );
+}
+
+export function extractCloudinaryPublicId(imageUrl: string): string | null {
+  if (!imageUrl || imageUrl.startsWith('data:')) return null;
+  try {
+    const parsed = new URL(imageUrl);
+    if (!parsed.hostname.endsWith('cloudinary.com')) return null;
+    const uploadMarker = '/image/upload/';
+    const idx = parsed.pathname.indexOf(uploadMarker);
+    if (idx === -1) return null;
+    let remainder = parsed.pathname.slice(idx + uploadMarker.length);
+    const versionMatch = remainder.match(/(?:^|.*?\/)v\d+\/(.+)$/);
+    if (versionMatch?.[1]) {
+      remainder = versionMatch[1];
+    } else {
+      remainder = remainder.replace(/^(?:[^/]*,[^/]*\/)+/, '');
+    }
+    const decoded = decodeURIComponent(remainder);
+    const withoutExt = decoded.replace(/\.[a-zA-Z0-9]+$/, '');
+    return withoutExt || null;
+  } catch {
+    return null;
+  }
+}
+
+export const CATEGORIES: Array<{ value: MarketplaceCategory; label: string }> = [
+  { value: 'fashion', label: 'Fashion & Apparel' },
+  { value: 'bags', label: 'Bags & Luggage' },
+  { value: 'electronics', label: 'Electronics & Gadgets' },
+  { value: 'furniture', label: 'Home & Furniture' },
+  { value: 'food', label: 'Food & Groceries' },
+  { value: 'books', label: 'Books & Stationery' },
+  { value: 'services', label: 'Professional Services' },
+  { value: 'other', label: 'Other Products' },
+];
+
+export type TabKey = 'details' | 'pricing' | 'attributes' | 'media';
+
+export const TABS: Array<{ key: TabKey; label: string; step: number; icon: LucideIcon }> = [
+  { key: 'details', label: 'Basic Details', step: 1, icon: Layers },
+  { key: 'pricing', label: 'Pricing & Stock', step: 2, icon: DollarSign },
+  { key: 'attributes', label: 'Category Specs', step: 3, icon: Tag },
+  { key: 'media', label: 'Media & Contact', step: 4, icon: ImageIcon },
+];
