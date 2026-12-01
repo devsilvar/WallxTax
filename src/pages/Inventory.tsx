@@ -1,32 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
-import { stripHtmlToText } from '@/lib/description.ts';
 import ProductModal from '@/components/marketplace/ProductModal.tsx';
 import PurchaseSlotModal from '@/components/marketplace/PurchaseSlotModal.tsx';
-import LockedSlotCard from '@/components/marketplace/LockedSlotCard.tsx';
 import ListingOptimizationPanel from '@/components/marketplace/ListingOptimizationPanel.tsx';
 import MarketplaceAnalyticsPanel from '@/components/marketplace/MarketplaceAnalyticsPanel.tsx';
+import InventoryActiveGrid from '@/components/marketplace/InventoryActiveGrid.tsx';
+import InventoryArchivedDrawer from '@/components/marketplace/InventoryArchivedDrawer.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import PageLoader from '@/components/ui/PageLoader.tsx';
 import {
   Package,
-  Plus,
-  ExternalLink,
-  Edit2,
-  Send,
-  Archive,
   AlertCircle,
   CheckCircle2,
-  Clock,
   Info,
-  ChevronDown,
-  ChevronUp,
-  RotateCcw,
-  Sparkles,
-  Eye,
-  MessageSquare,
 } from 'lucide-react';
 import type { MarketplaceProduct, CreateProductPayload } from '@/types/index.ts';
 
@@ -335,317 +323,20 @@ export default function Inventory() {
       />
 
       {/* Active Product Slots Grid */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900 flex items-center gap-2">
-            <span>Active Product Slots</span>
-            <span className="text-xs font-normal text-gray-500">
-              ({emptySlotsCount} slot{emptySlotsCount !== 1 ? 's' : ''} available)
-            </span>
-          </h2>
-
-          {/* Quick unlock button when capacity is reached and inquiries exist */}
-          {emptySlotsCount === 0 && totalContacts >= 1 && (
-            <button
-              type="button"
-              onClick={() => setIsPurchaseModalOpen(true)}
-              className="text-xs font-semibold text-purple-700 hover:text-purple-900 hover:underline flex items-center gap-1"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-              <span>Unlock Slot #{slotAllowance + 1}</span>
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Active Product Cards */}
-          {activeProducts.map((product) => (
-            <div
-              key={product.id}
-              className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
-            >
-              <div>
-                {/* Product Cover Thumbnail */}
-                <div className="relative aspect-video w-full bg-gray-100 overflow-hidden border-b border-gray-100">
-                  {product.images && product.images.length > 0 ? (
-                    <img
-                      src={product.images[0]}
-                      alt={product.name}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center text-gray-400">
-                      <Package className="w-10 h-10 mb-1" />
-                      <span className="text-xs">No image provided</span>
-                    </div>
-                  )}
-
-                  {/* Status Pill Badge */}
-                  <div className="absolute top-2.5 right-2.5">
-                    {product.status === 'approved' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-sm">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        Live on Marketplace
-                      </span>
-                    )}
-                    {product.status === 'pending_approval' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500 text-white shadow-sm">
-                        <Clock className="w-3.5 h-3.5" />
-                        Under Review
-                      </span>
-                    )}
-                    {product.status === 'draft' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-600 text-white shadow-sm">
-                        Draft
-                      </span>
-                    )}
-                    {product.status === 'rejected' && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-600 text-white shadow-sm">
-                        <AlertCircle className="w-3.5 h-3.5" />
-                        Action Needed
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Card Info */}
-                <div className="p-4 space-y-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded capitalize">
-                      {product.category}
-                    </span>
-                    <span className="text-[11px] text-gray-400 uppercase">
-                      {product.productType}
-                    </span>
-                  </div>
-
-                  <h3 className="font-semibold text-gray-900 text-base line-clamp-1">
-                    {product.name}
-                  </h3>
-
-                  <p className="text-xs text-gray-500 line-clamp-2">
-                    {stripHtmlToText(product.description) || (
-                      <span className="italic text-gray-400">No description added yet</span>
-                    )}
-                  </p>
-
-                  {/* Pricing and Stock */}
-                  <div className="pt-1 flex items-baseline justify-between">
-                    <div>
-                      {Number(product.price) > 0 ? (
-                        <span className="text-lg font-bold text-gray-900">
-                          ₦{Number(product.price).toLocaleString()}
-                        </span>
-                      ) : (
-                        <span className="text-sm font-medium text-amber-600">
-                          Price not set
-                        </span>
-                      )}
-                      {product.compareAtPrice && Number(product.price) > 0 && (
-                        <span className="text-xs text-gray-400 line-through ml-2">
-                          ₦{Number(product.compareAtPrice).toLocaleString()}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="text-xs text-right text-gray-500">
-                      {product.productType === 'physical' ? (
-                        product.trackInventory ? (
-                          <span
-                            className={
-                              (product.stockQuantity ?? 0) > 0
-                                ? 'text-emerald-700 font-medium'
-                                : 'text-red-600 font-medium'
-                            }
-                          >
-                            {product.stockQuantity ?? 0} in stock
-                          </span>
-                        ) : (
-                          'In stock'
-                        )
-                      ) : (
-                        'Service'
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Per-Listing Analytics: Views and Contacts (Renders "—" if not recorded, never "0" fallback) */}
-                  <div className="flex items-center gap-3 text-xs text-gray-500 bg-gray-50 rounded-lg px-2.5 py-1.5 border border-gray-100">
-                    <div className="flex items-center gap-1.5" title="Total public listing views">
-                      <Eye className="w-3.5 h-3.5 text-purple-600" />
-                      <span>
-                        <strong className="text-gray-900 font-semibold">
-                          {product.viewCount !== undefined && product.viewCount !== null
-                            ? product.viewCount.toLocaleString()
-                            : '—'}
-                        </strong>{' '}
-                        views
-                      </span>
-                    </div>
-                    <span className="text-gray-300">•</span>
-                    <div className="flex items-center gap-1.5" title="Buyer inquiries (WhatsApp and Phone contacts)">
-                      <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>
-                        <strong className="text-gray-900 font-semibold">
-                          {product.contactCount !== undefined && product.contactCount !== null
-                            ? product.contactCount.toLocaleString()
-                            : '—'}
-                        </strong>{' '}
-                        contacts
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Moderator Feedback if applicable */}
-                  {(product.status === 'rejected' || product.status === 'pending_approval') && product.rejectionReason && (
-                    <div
-                      className={`mt-2 p-2.5 rounded text-xs border ${
-                        product.status === 'rejected'
-                          ? 'bg-rose-50 border-rose-200 text-rose-800'
-                          : 'bg-amber-50 border-amber-200 text-amber-900'
-                      }`}
-                    >
-                      <p className="font-semibold mb-0.5">Moderator Feedback:</p>
-                      <p>{product.rejectionReason}</p>
-                    </div>
-                  )}
-
-                  {/* Listing Strength Meter */}
-                  {product.listingScore && (
-                    <div className="mt-2 pt-2 border-t border-gray-100">
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className="font-medium text-gray-600 flex items-center gap-1">
-                          <Sparkles className="w-3.5 h-3.5 text-purple-600" />
-                          Listing Strength:
-                          <span className="capitalize font-semibold text-gray-900">
-                            {product.listingScore.label}
-                          </span>
-                        </span>
-                        <span className="font-bold text-gray-900">
-                          {product.listingScore.score}/100
-                        </span>
-                      </div>
-                      <div className="w-full bg-gray-100 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full transition-all duration-300 ${
-                            product.listingScore.score >= 80
-                              ? 'bg-emerald-500'
-                              : product.listingScore.score >= 50
-                              ? 'bg-amber-500'
-                              : 'bg-rose-500'
-                          }`}
-                          style={{ width: `${Math.min(100, Math.max(0, product.listingScore.score))}%` }}
-                        />
-                      </div>
-                      {product.listingScore.tips &&
-                        product.listingScore.tips.length > 0 &&
-                        product.status !== 'approved' && (
-                          <div className="mt-2 text-[11px] bg-purple-50/60 p-2 rounded border border-purple-100 text-purple-900">
-                            <p className="font-medium mb-1">To boost visibility &amp; approval:</p>
-                            <ul className="list-disc pl-3.5 space-y-0.5 text-purple-800">
-                              {product.listingScore.tips.slice(0, 2).map((tip, idx) => (
-                                <li key={idx}>{tip}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Action Buttons Bar */}
-              <div className="p-3 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    subscriptionExempt
-                    onClick={() => handleOpenEdit(product)}
-                    className="text-xs text-gray-700"
-                  >
-                    <Edit2 className="w-3.5 h-3.5 mr-1" /> Edit
-                  </Button>
-
-                  {(product.status === 'draft' || product.status === 'rejected') && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      subscriptionExempt
-                      onClick={() => handleSubmitForReview(product)}
-                      disabled={submitting}
-                      className="text-xs border-purple-200 text-purple-700 hover:bg-purple-50"
-                    >
-                      <Send className="w-3.5 h-3.5 mr-1" /> Submit
-                    </Button>
-                  )}
-
-                  {product.status === 'approved' && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        subscriptionExempt
-                        onClick={() => handleMarkAsSold(product)}
-                        disabled={submitting}
-                        className="text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                        title="Mark this item as sold and free up a showcase slot"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Mark Sold
-                      </Button>
-                      <a
-                        href={`/marketplace/products/${product.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center text-xs text-purple-700 hover:underline px-2 py-1 font-medium"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5 mr-1" /> View Live
-                      </a>
-                    </>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleArchive(product)}
-                  className="p-1.5 text-gray-400 hover:text-red-600 rounded transition-colors"
-                  title="Archive Product"
-                >
-                  <Archive className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          ))}
-
-          {/* Empty Slot Placeholders */}
-          {Array.from({ length: emptySlotsCount }).map((_, index) => (
-            <button
-              key={`empty-${index}`}
-              type="button"
-              onClick={handleOpenCreate}
-              className="border-2 border-dashed border-gray-300 rounded-xl p-8 flex flex-col items-center justify-center text-center hover:border-purple-500 hover:bg-purple-50/30 transition-all min-h-[300px] group"
-            >
-              <div className="w-12 h-12 rounded-full bg-purple-100 text-purple-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                <Plus className="w-6 h-6" />
-              </div>
-              <h3 className="font-semibold text-gray-800 text-base">
-                + Add Product
-              </h3>
-              <p className="text-xs text-gray-400 mt-1 max-w-[200px]">
-                Slot {activeCount + index + 1} of {slotAllowance} available. Click to create a featured listing.
-              </p>
-            </button>
-          ))}
-
-          {/* Locked Slot Card (Upsell for slotAllowance + 1) */}
-          <LockedSlotCard
-            slotNumber={slotAllowance + 1}
-            totalContacts={totalContacts}
-            onUnlock={() => setIsPurchaseModalOpen(true)}
-          />
-        </div>
-      </div>
-
+      <InventoryActiveGrid
+        activeProducts={activeProducts}
+        activeCount={activeCount}
+        emptySlotsCount={emptySlotsCount}
+        slotAllowance={slotAllowance}
+        totalContacts={totalContacts}
+        submitting={submitting}
+        onUnlockSlot={() => setIsPurchaseModalOpen(true)}
+        onOpenCreate={handleOpenCreate}
+        onOpenEdit={handleOpenEdit}
+        onSubmitForReview={handleSubmitForReview}
+        onMarkAsSold={handleMarkAsSold}
+        onArchive={handleArchive}
+      />
       {/* Explainer / Onboarding Section */}
       <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-100 rounded-xl p-6">
         <h3 className="text-base font-bold text-gray-900 flex items-center gap-2 mb-2">
@@ -690,112 +381,15 @@ export default function Inventory() {
       </div>
 
       {/* Archived Products Drawer */}
-      {archivedProducts.length > 0 && (
-        <div className="border border-gray-200 rounded-xl overflow-hidden bg-white">
-          <button
-            type="button"
-            onClick={() => setShowArchived(!showArchived)}
-            className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-gray-50 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <Archive className="w-4 h-4 text-gray-400" />
-              <span className="text-sm font-semibold text-gray-800">
-                Archived Products ({archivedProducts.length})
-              </span>
-              <span className="text-xs text-gray-400">
-                - Inactive items previously removed from active slots
-              </span>
-            </div>
-            {showArchived ? (
-              <ChevronUp className="w-4 h-4 text-gray-400" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-gray-400" />
-            )}
-          </button>
-
-          {showArchived && (
-            <div className="border-t border-gray-100 divide-y divide-gray-100">
-              {archivedProducts.map((archived) => {
-                const isSold = Boolean(archived.soldAt);
-                const isExpired =
-                  archived.expiresAt &&
-                  new Date(archived.expiresAt) <= new Date() &&
-                  !isSold;
-                const canRenew = isExpired && emptySlotsCount > 0;
-
-                return (
-                  <div
-                    key={archived.id}
-                    className="px-5 py-3 flex items-center justify-between text-sm hover:bg-gray-50"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded bg-gray-100 flex items-center justify-center overflow-hidden flex-shrink-0">
-                        {archived.images && archived.images[0] ? (
-                          <img
-                            src={archived.images[0]}
-                            alt={archived.name}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <Package className="w-5 h-5 text-gray-400" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="font-medium text-gray-900">{archived.name}</p>
-                        <div className="flex items-center gap-2 text-xs text-gray-400">
-                          <span className="capitalize">{archived.category}</span>
-                          <span>•</span>
-                          <span>₦{Number(archived.price).toLocaleString()}</span>
-                          {archived.soldAt && (
-                            <>
-                              <span>•</span>
-                              <span>Sold on {new Date(archived.soldAt).toLocaleDateString()}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      {isSold ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">
-                          <CheckCircle2 className="w-3 h-3" /> Sold
-                        </span>
-                      ) : isExpired ? (
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
-                            <Clock className="w-3 h-3" /> Expired
-                          </span>
-                          <Button
-                            subscriptionExempt
-                            size="sm"
-                            variant="outline"
-                            disabled={!canRenew || submitting}
-                            onClick={() => handleRenew(archived)}
-                            className="text-xs border-purple-200 text-purple-700 hover:bg-purple-50 disabled:opacity-50"
-                            title={
-                              emptySlotsCount === 0
-                                ? `All ${slotAllowance} active slots are in use. Free up a slot or unlock capacity to renew.`
-                                : 'Renew this listing for 90 days'
-                            }
-                          >
-                            <RotateCcw className="w-3.5 h-3.5 mr-1" /> Renew (90d)
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="inline-block px-2 py-0.5 text-[10px] font-medium rounded bg-gray-100 text-gray-600">
-                          Archived
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
+      <InventoryArchivedDrawer
+        archivedProducts={archivedProducts}
+        showArchived={showArchived}
+        onToggleArchived={() => setShowArchived(!showArchived)}
+        emptySlotsCount={emptySlotsCount}
+        slotAllowance={slotAllowance}
+        submitting={submitting}
+        onRenew={handleRenew}
+      />
       {/* Product Create / Edit Modal */}
       <ProductModal
         isOpen={isModalOpen}
