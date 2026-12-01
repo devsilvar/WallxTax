@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Receipt,
@@ -16,13 +16,13 @@ import {
   CalendarDays,
   FileText,
   Download,
-  Wallet,
-  AlertTriangle,
 } from 'lucide-react';
 import SalesImportModal from '@/pages/SalesImportModal.tsx';
 import AddSaleModal from '@/components/AddSaleModal.tsx';
 import ReportExportModal from '@/components/ReportExportModal.tsx';
 import Card from '@/components/ui/Card.tsx';
+import SalesReceivablesBanner from '@/components/sales/SalesReceivablesBanner.tsx';
+import SalesTabs from '@/components/sales/SalesTabs.tsx';
 import TransactionDetailPanel, { type TransactionDetailData } from '@/components/TransactionDetailPanel.tsx';
 
 const LazyUnverified = lazy(() => import('./UnverifiedTransactions.tsx'));
@@ -500,97 +500,15 @@ export default function Sales() {
         </div>
       </div>
 
-      {/* ── Receivables & Debtors Alert Banner ─────────────── */}
       {creditSummary && creditSummary.totalOutstanding > 0 && (
-        <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-          <div className='flex items-center justify-between rounded-xl border border-amber-200/90 bg-amber-50/70 p-4'>
-            <div className='flex items-center gap-3'>
-              <div className='h-10 w-10 rounded-lg bg-amber-100 flex items-center justify-center text-amber-700 shrink-0'>
-                <Wallet className='h-5 w-5' />
-              </div>
-              <div>
-                <p className='text-xs font-semibold uppercase tracking-wider text-amber-800'>
-                  Outstanding Debt (Receivables)
-                </p>
-                <p className='text-lg sm:text-xl font-bold text-amber-900 tabular-nums'>
-                  {formatNaira(creditSummary.totalOutstanding)}
-                </p>
-                <p className='text-xs text-amber-700/80'>
-                  {creditSummary.activeDebtors} active debtor account{creditSummary.activeDebtors !== 1 ? 's' : ''}
-                </p>
-              </div>
-            </div>
-            <Link
-              to="/debtors"
-              className='text-xs font-semibold text-amber-800 hover:text-amber-900 underline whitespace-nowrap'
-            >
-              View Debtors &rarr;
-            </Link>
-          </div>
-
-          {creditSummary.overdueAmount > 0 && (
-            <div className='flex items-center justify-between rounded-xl border border-rose-200/90 bg-rose-50/70 p-4'>
-              <div className='flex items-center gap-3'>
-                <div className='h-10 w-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-700 shrink-0'>
-                  <AlertTriangle className='h-5 w-5' />
-                </div>
-                <div>
-                  <p className='text-xs font-semibold uppercase tracking-wider text-rose-800'>
-                    Past Due / Overdue Debt
-                  </p>
-                  <p className='text-lg sm:text-xl font-bold text-rose-900 tabular-nums'>
-                    {formatNaira(creditSummary.overdueAmount)}
-                  </p>
-                  <p className='text-xs text-rose-700/80'>
-                    Requires immediate collection / reminder
-                  </p>
-                </div>
-              </div>
-              <Link
-                to="/debtors?status=overdue"
-                className='text-xs font-semibold text-rose-800 hover:text-rose-900 underline whitespace-nowrap'
-              >
-                Send Reminders &rarr;
-              </Link>
-            </div>
-          )}
-        </div>
+        <SalesReceivablesBanner
+          totalOutstanding={creditSummary.totalOutstanding}
+          overdueAmount={creditSummary.overdueAmount}
+          activeDebtors={creditSummary.activeDebtors}
+        />
       )}
 
-      {/* Daily / Monthly / Unverified tabs — default is Daily (no URL param) */}
-      <div className='flex w-fit gap-1 rounded-lg bg-gray-100 p-1'>
-        <button
-          onClick={() => setTab('daily')}
-          className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-            tab === 'daily'
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Daily
-        </button>
-        <button
-          onClick={() => setTab('monthly')}
-          className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-            tab === 'monthly'
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          Monthly
-        </button>
-        <button
-          onClick={() => setTab('unverified')}
-          className={`inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
-            tab === 'unverified'
-              ? 'bg-white text-gray-900 shadow-sm'
-              : 'text-gray-500 hover:text-gray-700'
-          }`}
-        >
-          <AlertCircle className='h-4 w-4 text-amber-500' />
-          Unverified Inflows
-        </button>
-      </div>
+      <SalesTabs tab={tab} onSelectTab={setTab} />
 
       {tab === 'unverified' ? (
         <Suspense
