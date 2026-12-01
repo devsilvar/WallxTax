@@ -5,8 +5,6 @@ import {
   Pencil,
   Archive,
   ArchiveRestore,
-  AlertCircle,
-  ChevronDown,
   Trash2,
   Lock,
   SlidersHorizontal,
@@ -15,9 +13,7 @@ import {
 import toast from 'react-hot-toast';
 
 import Button from '@/components/ui/Button.tsx';
-import Modal from '@/components/ui/Modal.tsx';
-import Input from '@/components/ui/Input.tsx';
-import PhoneInput, { extractLocalNigerianDigits } from '@/components/ui/PhoneInput.tsx';
+import { extractLocalNigerianDigits } from '@/components/ui/PhoneInput.tsx';
 import ErrorState from '@/components/ui/ErrorState.tsx';
 import { TableSkeleton } from '@/components/ui/Skeleton.tsx';
 import NoBusinessPrompt from '@/components/NoBusinessPrompt.tsx';
@@ -40,6 +36,8 @@ import CustomerSalesTab from '@/components/customers/CustomerSalesTab.tsx';
 import CustomerInvoicesTab from '@/components/customers/CustomerInvoicesTab.tsx';
 import CustomerCreditObligationsTab from '@/components/customers/CustomerCreditObligationsTab.tsx';
 import CustomerStoreCardTab from '@/components/customers/CustomerStoreCardTab.tsx';
+import EditCustomerModal from '@/components/customers/EditCustomerModal.tsx';
+import DeleteCustomerModal from '@/components/customers/DeleteCustomerModal.tsx';
 import type { UpdateCustomerPayload, SalesTransaction, Invoice, CustomerHistoryQuery } from '@/types/index.ts';
 
 /* ─── Main Component ───────────────────────────────────────── */
@@ -93,10 +91,6 @@ export default function CustomerDetail() {
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isTopUpOpen, setIsTopUpOpen] = useState(false);
-
-  // Edit form collapsed sections state (default closed)
-  const [showLocationSection, setShowLocationSection] = useState(false);
-  const [showAdvancedSection, setShowAdvancedSection] = useState(false);
 
   // Copy state
   const [copiedField, setCopiedField] = useState<string | null>(null);
@@ -556,194 +550,24 @@ export default function CustomerDetail() {
         />
       )}
 
-      {/* ─── Edit Customer Modal ──────────────────────────────── */}
-      {/* ─── Edit Customer Modal (3 Progressive Disclosure Sections) ─── */}
-      <Modal
+      {/* ─── Edit & Delete Customer Modals ────────────────────── */}
+      <EditCustomerModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        title="Edit Customer Profile"
-        subtitle="Name, phone and email are enough. Add address, TIN or a personal bonus only if you need them."
-        icon={<Pencil className="h-5 w-5 text-primary-600" />}
-        size="md"
-        footer={
-          <div className="flex items-center justify-end space-x-3 w-full">
-            <Button variant="secondary" onClick={() => setIsEditModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button form="edit-customer-form" type="submit" isLoading={isSaving}>
-              Save Changes
-            </Button>
-          </div>
-        }
-      >
-        <form id="edit-customer-form" onSubmit={handleSaveEdit} className="space-y-4">
-          {/* Section 1: Identity (Always Visible) */}
-          <div className="space-y-3.5">
-            <Input
-              label="Full Name *"
-              value={editForm.name || ''}
-              onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
-              required
-              autoFocus
-              placeholder="e.g. Adebayo Ogunlesi"
-            />
+        editForm={editForm}
+        setEditForm={setEditForm}
+        isSaving={isSaving}
+        onSubmit={handleSaveEdit}
+        storeVoucherBonusPct={activeBusiness?.voucherBonusPct}
+      />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <PhoneInput
-                  label="Phone Number"
-                  value={editForm.phone || ''}
-                  onChange={(val) => setEditForm((prev) => ({ ...prev, phone: val }))}
-                  placeholder="0803 123 4567"
-                  helperText="Needed for voucher PIN / last-4. Saved as +234…"
-                />
-              </div>
-              <div>
-                <Input
-                  label="Email Address"
-                  type="email"
-                  value={editForm.email || ''}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, email: e.target.value }))}
-                  placeholder="client@example.com"
-                />
-                <p className="text-[11px] text-gray-500 mt-1">For PIN and receipts. Optional but recommended.</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Section 2: Location (Collapsed Disclosure, Default Closed) */}
-          <div className="border border-gray-200 rounded-lg overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowLocationSection((prev) => !prev)}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 bg-gray-50 hover:bg-gray-100/80 text-left transition-colors text-xs font-semibold text-gray-700"
-            >
-              <span>Location & Address (Optional)</span>
-              <ChevronDown
-                className={`w-4 h-4 text-gray-500 transition-transform ${showLocationSection ? 'rotate-180' : ''}`}
-              />
-            </button>
-            {showLocationSection && (
-              <div className="p-3.5 space-y-3 bg-white border-t border-gray-100">
-                <Input
-                  label="Street Address"
-                  value={editForm.address || ''}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, address: e.target.value }))}
-                  placeholder="12 Commercial Avenue"
-                />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Input
-                    label="City"
-                    value={editForm.city || ''}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, city: e.target.value }))}
-                    placeholder="Ikeja"
-                  />
-                  <Input
-                    label="State"
-                    value={editForm.state || ''}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, state: e.target.value }))}
-                    placeholder="Lagos"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Section 3: Advanced (Collapsed Disclosure, Default Closed) */}
-          <div className="border border-gray-200 rounded-lg overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedSection((prev) => !prev)}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 bg-gray-50 hover:bg-gray-100/80 text-left transition-colors text-xs font-semibold text-gray-700"
-            >
-              <span>Advanced Settings — TIN & Personal Bonus (Optional)</span>
-              <ChevronDown
-                className={`w-4 h-4 text-gray-500 transition-transform ${showAdvancedSection ? 'rotate-180' : ''}`}
-              />
-            </button>
-            {showAdvancedSection && (
-              <div className="p-3.5 space-y-3.5 bg-white border-t border-gray-100">
-                <div>
-                  <Input
-                    label="Tax Identification Number — TIN (optional, B2B only)"
-                    value={editForm.taxId || ''}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, taxId: e.target.value }))}
-                    placeholder="Leave blank"
-                  />
-                  <p className="text-[11px] text-gray-500 mt-1">
-                    Only needed when this customer requires a TIN on invoices for VAT reclaim. Leave blank for walk-in / retail customers.
-                  </p>
-                </div>
-
-                <div>
-                  <Input
-                    label="Voucher Bonus % (Optional)"
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="0.5"
-                    value={
-                      editForm.voucherBonusPct !== null && editForm.voucherBonusPct !== undefined
-                        ? editForm.voucherBonusPct
-                        : ''
-                    }
-                    onChange={(e) =>
-                      setEditForm((prev) => ({
-                        ...prev,
-                        voucherBonusPct: e.target.value === '' ? null : Number(e.target.value),
-                      }))
-                    }
-                    placeholder={
-                      activeBusiness?.voucherBonusPct ? `Store ${activeBusiness.voucherBonusPct}% (leave blank)` : 'e.g. 5'
-                    }
-                  />
-                  <p className="text-[11px] text-gray-500 mt-1">
-                    Leave blank to use store default ({activeBusiness?.voucherBonusPct ?? 0}%). Maximum 10%.
-                  </p>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Internal Notes</label>
-                  <textarea
-                    rows={2}
-                    className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 focus:bg-white transition-all"
-                    value={editForm.notes || ''}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, notes: e.target.value }))}
-                    placeholder="Special customer preferences, delivery notes, etc."
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-        </form>
-      </Modal>
-
-      {/* ─── Delete Confirmation Modal ───────────────────────── */}
-      <Modal
+      <DeleteCustomerModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        title="Delete Customer Profile"
-        icon={<AlertCircle className="h-5 w-5 text-rose-600" />}
-        size="sm"
-        footer={
-          <div className="flex items-center justify-end space-x-3 w-full">
-            <Button variant="secondary" onClick={() => setIsDeleteModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="danger" onClick={handleDelete} isLoading={isDeleting}>
-              Confirm Delete
-            </Button>
-          </div>
-        }
-      >
-        <p className="text-sm text-gray-600">
-          Are you sure you want to permanently delete{' '}
-          <strong className="text-gray-900">{activeCustomer.name}</strong>?
-        </p>
-        <p className="text-xs text-gray-400 mt-2">
-          This operation is only allowed for customers with zero sales, invoice, or credit history.
-        </p>
-      </Modal>
+        customerName={activeCustomer.name}
+        isDeleting={isDeleting}
+        onConfirm={handleDelete}
+      />
 
       {/* ─── Voucher Action Modals ────────────────────────────── */}
       <TopUpVoucherModal
