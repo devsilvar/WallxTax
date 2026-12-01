@@ -9,7 +9,7 @@
  * <form> element) and targets the form via `form="add-sale-form"`.
  */
 import { useEffect, useState, useCallback, type FormEvent } from 'react';
-import { TrendingUp, Package, Banknote, HandCoins, CreditCard, ShieldCheck, AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
+import { TrendingUp, Package, Banknote } from 'lucide-react';
 import Modal from '@/components/ui/Modal.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Input from '@/components/ui/Input.tsx';
@@ -19,13 +19,13 @@ import { paymentTypeLabel } from '@/lib/paymentTypes.ts';
 import api, { getErrorMessage } from '@/lib/axios.ts';
 import toast from 'react-hot-toast';
 import type { SalesTransaction, SaleLineItem, Customer, CustomerCredit, CreateCreditPayload, VoucherLedgerRequest } from '@/types/index.ts';
-import PhoneInput from '@/components/ui/PhoneInput.tsx';
-import { useCustomerStore } from '@/stores/customer.store.ts';
-import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate.ts';
 import SaleItemsEditor from './SaleItemsEditor.tsx';
-import CustomerAutocomplete from '@/components/customers/CustomerAutocomplete.tsx';
 import VoucherAuthModal from '@/components/customers/VoucherAuthModal.tsx';
 import CustomerVoucherCreateModal from '@/components/customers/CustomerVoucherCreateModal.tsx';
+import { SaleDvaPendingPicker } from '@/components/sales/SaleDvaPendingPicker.tsx';
+import { SaleVoucherSection } from '@/components/sales/SaleVoucherSection.tsx';
+import { SaleCashChangeSection, SaleCreditFieldsSection } from '@/components/sales/SalePaymentExtras.tsx';
+import { SaleCustomerCrmPicker, SaleCustomerContactCapture } from '@/components/sales/SaleCustomerFields.tsx';
 import { useSSE } from '@/hooks/useSSE';
 import { formatMoney } from '@/lib/currency';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
@@ -80,7 +80,6 @@ export default function AddSaleModal({
   ]);
 
   // Form state (moved from Sales.tsx)
-  const customers = useCustomerStore((s) => s.customers);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const [source, setSource] = useState<string>('cash');
@@ -109,9 +108,6 @@ export default function AddSaleModal({
   const [amountReceived, setAmountReceived] = useState('');
   const [creditChangeToVoucher, setCreditChangeToVoucher] = useState(false);
   const [changeCustomer, setChangeCustomer] = useState<Customer | null>(null);
-
-  // Subscription write guard
-  const { writesBlocked, blockIfNeeded } = useSubscriptionWriteGate();
 
   // Sales-inline Customer & Voucher creation modal state
   const [showVoucherCreate, setShowVoucherCreate] = useState(false);
@@ -695,376 +691,101 @@ export default function AddSaleModal({
 
         {/* DVA Pending Transfer Picker - only for new bank_transfer sales */}
         {source === 'bank_transfer' && !editSale && (
-          <div className='sm:col-span-2'>
-            <div className='space-y-2'>
-              <div className='flex items-center gap-2'>
-                <label className='block text-xs font-semibold text-gray-700'>
-                  🔗 Link to pending bank transfer
-                </label>
-                {loadingDva && (
-                  <span className='text-[10px] text-gray-500'>Loading...</span>
-                )}
-              </div>
-              {dvaPending.length === 0 && !loadingDva ? (
-                <div className='p-3 bg-gray-50 border border-gray-200 rounded-lg text-xs text-gray-600'>
-                  <p className='font-medium'>○ No pending transfer — sale will be recorded as manual</p>
-                  <p className='text-[11px] text-gray-500 mt-1'>
-                    Waiting for the bank alert? The pending transfer will appear here automatically when it arrives.
-                  </p>
-                </div>
-              ) : (
-                <div className='space-y-2 max-h-60 overflow-y-auto'>
-                  <label className='flex items-start gap-3 p-3 bg-gray-50 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors'>
-                    <input
-                      type='radio'
-                      name='dva-picker'
-                      checked={!linkedDvaSaleId}
-                      onChange={() => {
-                        setLinkedDvaSaleId(null);
-                        setCustomerName('');
-                        if (mode === 'single') setAmount('');
-                      }}
-                      className='mt-0.5'
-                    />
-                    <div className='flex-1'>
-                      <div className='text-xs font-medium text-gray-700'>
-                        No pending transfer — record as manual
-                      </div>
-                      <div className='text-[11px] text-gray-500 mt-0.5'>
-                        Enter amount and details manually
-                      </div>
-                    </div>
-                  </label>
-                  {dvaPending.map((sale) => {
-                    const isSelected = linkedDvaSaleId === sale.id;
-                    const hint = (sale.customerHint as string | undefined) || sale.customerName || 'Bank Transfer';
-                    const amt = Number(sale.amount);
-                    const time = new Date(sale.transactionDate).toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' });
-                    const ref = (sale.referenceId || '').slice(-6);
-                    return (
-                      <label
-                        key={sale.id}
-                        className={`flex items-start gap-3 p-3 border rounded-lg cursor-pointer transition-all ${
-                          isSelected
-                            ? 'bg-blue-50 border-blue-500'
-                            : 'bg-white border-gray-200 hover:border-gray-400'
-                        }`}
-                      >
-                        <input
-                          type='radio'
-                          name='dva-picker'
-                          checked={isSelected}
-                          onChange={() => {
-                            setLinkedDvaSaleId(sale.id);
-                            setCustomerName(hint);
-                            if (mode === 'single') {
-                              setAmount(String(amt));
-                            }
-                          }}
-                          className='mt-0.5'
-                        />
-                        <div className='flex-1 min-w-0'>
-                          <div className='text-sm font-bold text-gray-900'>
-                            ₦{amt.toLocaleString('en-NG', { minimumFractionDigits: 2 })}
-                          </div>
-                          <div className='text-xs text-gray-600 mt-1'>
-                            {hint} · {time} {ref && `· ref_${ref}`}
-                          </div>
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-              {linkedDvaSaleId && mode === 'single' && (
-                <div className='p-2 bg-blue-50 border border-blue-200 rounded text-[11px] text-blue-700'>
-                  Amount locked to bank transfer — this sale will record at the bank amount
-                </div>
-              )}
-              {linkedDvaSaleId && mode === 'items' && (
-                <div className='p-2 bg-blue-50 border border-blue-200 rounded text-[11px] text-blue-700'>
-                  Bank: ₦{dvaPending.find(s => s.id === linkedDvaSaleId) ? Number(dvaPending.find(s => s.id === linkedDvaSaleId)!.amount).toLocaleString('en-NG', { minimumFractionDigits: 2 }) : '0.00'}
-                  {' · '}
-                  Basket: ₦{currentTotal.toLocaleString('en-NG', { minimumFractionDigits: 2 })}
-                  {Math.abs(Number(dvaPending.find(s => s.id === linkedDvaSaleId)?.amount || 0) - currentTotal) > 0.01 && (
-                    <span className='ml-1 text-amber-700'>
-                      · Δ {(currentTotal - Number(dvaPending.find(s => s.id === linkedDvaSaleId)?.amount || 0)) > 0 ? '+' : ''}
-                      ₦{Math.abs(currentTotal - Number(dvaPending.find(s => s.id === linkedDvaSaleId)?.amount || 0)).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+          <SaleDvaPendingPicker
+            dvaPending={dvaPending}
+            loadingDva={loadingDva}
+            linkedDvaSaleId={linkedDvaSaleId}
+            mode={mode}
+            currentTotal={currentTotal}
+            onSelectNone={() => {
+              setLinkedDvaSaleId(null);
+              setCustomerName('');
+              if (mode === 'single') setAmount('');
+            }}
+            onSelectDvaSale={(sale) => {
+              const hint =
+                (sale.customerHint as string | undefined) ||
+                sale.customerName ||
+                'Bank Transfer';
+              const amt = Number(sale.amount);
+              setLinkedDvaSaleId(sale.id);
+              setCustomerName(hint);
+              if (mode === 'single') {
+                setAmount(String(amt));
+              }
+            }}
+          />
         )}
 
         {isVoucher && (
-          <div className='sm:col-span-2'>
-            {voucherCustomer ? (
-              <div className='p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-3'>
-                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Voucher verified — ready to redeem
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0">
-                    {voucherCustomer.name.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-emerald-900 truncate">{voucherCustomer.name}</div>
-                    <div className="text-xs text-emerald-700 flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 bg-white border border-emerald-200 px-2 py-0.5 rounded-full">
-                        <ShieldCheck className="w-3 h-3" />
-                        PIN + last 4 verified
-                      </span>
-                      {voucherLast4 && <span className="text-[11px]">• Last 4: ••••{voucherLast4}</span>}
-                    </div>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
-                      <div className="bg-white border border-emerald-200 rounded-lg px-2.5 py-2">
-                        <div className="text-[11px] text-gray-500 font-semibold uppercase tracking-wider">Sale total</div>
-                        <div className="text-sm font-extrabold text-gray-900 tabular-nums">₦{currentTotal.toLocaleString('en-NG', { minimumFractionDigits: 2 })}</div>
-                      </div>
-                      <div className={`border rounded-lg px-2.5 py-2 ${voucherBalance !== null && voucherBalance < currentTotal ? 'bg-red-50 border-red-200' : 'bg-white border-emerald-200'}`}>
-                        <div className="text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1">
-                          <CreditCard className="w-3 h-3" />
-                          Voucher balance
-                        </div>
-                        <div className={`text-sm font-extrabold tabular-nums ${voucherBalance !== null && voucherBalance < currentTotal ? 'text-red-700' : 'text-emerald-700'}`}>
-                          {voucherBalance !== null ? formatMoney(voucherBalance) : 'Verified on submit'}
-                        </div>
-                      </div>
-                    </div>
-                    {voucherBalance !== null && voucherBalance < currentTotal && (
-                      <div className="mt-2 flex items-start gap-1.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-2.5 py-2">
-                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                        <span>Balance is low for this sale. Top up or reduce items — server will verify on Create.</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    type='button'
-                    variant='secondary'
-                    size='sm'
-                    onClick={() => setIsVoucherModalOpen(true)}
-                    className='flex-1 rounded-full'
-                  >
-                    Change voucher
-                  </Button>
-                  <Button
-                    type='button'
-                    variant='ghost'
-                    size='sm'
-                    onClick={() => { setVoucherCustomer(null); setVoucherPin(null); setVoucherLast4(null); setVoucherBalance(null); }}
-                    className='rounded-full'
-                  >
-                    Remove
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <div className='p-4 bg-white border-2 border-dashed border-emerald-300 rounded-xl text-center space-y-3'>
-                <div className="mx-auto w-10 h-10 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                  <CreditCard className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className='text-sm font-bold text-gray-900'>No voucher verified yet</div>
-                  <div className='text-xs text-gray-600 mt-1 max-w-sm mx-auto leading-relaxed'>
-                    To pay with a store voucher, enter the customer's <strong>6-digit PIN</strong> + <strong>last 4 of phone</strong>. PIN + last 4 are verified securely.
-                  </div>
-                </div>
-                <div className="flex flex-col sm:flex-row gap-2 justify-center">
-                  <Button
-                    type='button'
-                    size='sm'
-                    onClick={() => setIsVoucherModalOpen(true)}
-                    className='bg-emerald-600 hover:bg-emerald-700 text-white rounded-full px-5'
-                  >
-                    <CreditCard className="w-4 h-4 mr-1.5" />
-                    Verify voucher
-                  </Button>
-                  <span className="text-[11px] text-gray-500 self-center">Takes ~10 seconds</span>
-                </div>
-              </div>
-            )}
-          </div>
+          <SaleVoucherSection
+            voucherCustomer={voucherCustomer}
+            voucherLast4={voucherLast4}
+            voucherBalance={voucherBalance}
+            currentTotal={currentTotal}
+            onOpenVoucherModal={() => setIsVoucherModalOpen(true)}
+            onClearVoucher={() => {
+              setVoucherCustomer(null);
+              setVoucherPin(null);
+              setVoucherLast4(null);
+              setVoucherBalance(null);
+            }}
+          />
         )}
 
         {source === 'cash' && !isEdit && (
-          <div className='sm:col-span-2 p-3 bg-gray-50 border border-gray-200 rounded space-y-2.5'>
-            <Input
-              label='Amount Received from Customer (₦)'
-              type='number'
-              inputMode='decimal'
-              placeholder='e.g. 5000'
-              value={amountReceived}
-              onChange={(e) => setAmountReceived(e.target.value)}
-              className='rounded-none border-gray-300 focus:border-gray-900 focus:ring-0 text-xs'
-            />
-            {Number(amountReceived) > currentTotal && (
-              <div className='p-2.5 bg-emerald-50 border border-emerald-200 rounded space-y-2'>
-                <div className='flex items-center justify-between'>
-                  <span className='text-xs font-bold text-emerald-900'>
-                    Change Due: ₦{(Number(amountReceived) - currentTotal).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
-                  </span>
-                  <label className='flex items-center gap-1.5 text-xs font-semibold text-emerald-800 cursor-pointer'>
-                    <input
-                      type='checkbox'
-                      checked={creditChangeToVoucher}
-                      onChange={(e) => setCreditChangeToVoucher(e.target.checked)}
-                      className='rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500'
-                    />
-                    <span>Credit change to store voucher</span>
-                  </label>
-                </div>
-                {creditChangeToVoucher && (
-                  <div className='pt-1'>
-                    <CustomerAutocomplete
-                      businessId={businessId}
-                      selectedCustomer={changeCustomer}
-                      onSelectCustomer={(c) => {
-                        setChangeCustomer(c);
-                        if (c && !customerName) setCustomerName(c.name);
-                      }}
-                      label='Customer to Receive Change'
-                      required
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <SaleCashChangeSection
+            businessId={businessId}
+            amountReceived={amountReceived}
+            currentTotal={currentTotal}
+            creditChangeToVoucher={creditChangeToVoucher}
+            changeCustomer={changeCustomer}
+            onAmountReceivedChange={setAmountReceived}
+            onToggleCreditChange={setCreditChangeToVoucher}
+            onSelectChangeCustomer={(c) => {
+              setChangeCustomer(c);
+              if (c && !customerName) setCustomerName(c.name);
+            }}
+          />
         )}
 
         {isCredit && (
-          <div className='sm:col-span-2 space-y-3 p-3.5 bg-emerald-50/70 border border-emerald-200'>
-            <div className='flex items-start gap-2.5'>
-              <HandCoins className='h-4 w-4 text-emerald-700 shrink-0 mt-0.5' />
-              <div>
-                <p className='text-xs font-bold text-emerald-900'>
-                  ✓ Revenue Counted at Point of Sale
-                </p>
-                <p className='text-[11px] text-emerald-800 leading-relaxed mt-0.5'>
-                  This credit sale will be recorded as revenue for the issue
-                  date's month and tracked in your Debtors Book. Repayments
-                  will only update the debt balance — no duplicate sales.
-                </p>
-              </div>
-            </div>
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1'>
-              <Input
-                label='Customer Email *'
-                type='email'
-                placeholder='customer@example.com'
-                value={customerEmail}
-                onChange={(e) => setCustomerEmail(e.target.value)}
-                className='rounded-none border-gray-300 focus:border-gray-900 focus:ring-0 text-xs'
-                required
-              />
-              <Input
-                label='Debtor Phone (for WhatsApp Reminders)'
-                placeholder='e.g. 08012345678'
-                value={customerPhone}
-                onChange={(e) => setCustomerPhone(e.target.value)}
-                className='rounded-none border-gray-300 focus:border-gray-900 focus:ring-0 text-xs'
-              />
-              <Input
-                label='Payment Due Date'
-                type='date'
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className='rounded-none border-gray-300 focus:border-gray-900 focus:ring-0 text-xs'
-                required
-              />
-              <Input
-                label='Guarantor / Surety Name (Optional)'
-                placeholder='e.g. Alhaji Ibrahim or Partner Name'
-                value={guarantorName}
-                onChange={(e) => setGuarantorName(e.target.value)}
-                className='rounded-none border-gray-300 focus:border-gray-900 focus:ring-0 text-xs'
-              />
-              <Input
-                label='Guarantor Phone (Optional)'
-                placeholder='e.g. 08098765432'
-                value={guarantorPhone}
-                onChange={(e) => setGuarantorPhone(e.target.value)}
-                className='rounded-none border-gray-300 focus:border-gray-900 focus:ring-0 text-xs'
-              />
-            </div>
-          </div>
+          <SaleCreditFieldsSection
+            customerEmail={customerEmail}
+            customerPhone={customerPhone}
+            dueDate={dueDate}
+            guarantorName={guarantorName}
+            guarantorPhone={guarantorPhone}
+            onCustomerEmailChange={setCustomerEmail}
+            onCustomerPhoneChange={setCustomerPhone}
+            onDueDateChange={setDueDate}
+            onGuarantorNameChange={setGuarantorName}
+            onGuarantorPhoneChange={setGuarantorPhone}
+          />
         )}
 
         {!isCredit && !isVoucher && (
-          <div className="sm:col-span-2">
-            <CustomerAutocomplete
-              businessId={businessId}
-              selectedCustomer={
-                selectedCustomerId
-                  ? (customers.find((c) => c.id === selectedCustomerId) ??
-                     (editSale?.customerId === selectedCustomerId && editSale.customerName
-                       ? ({
-                           id: selectedCustomerId,
-                           name: editSale.customerName,
-                           phone: customerPhone || null,
-                           email: customerEmail || null,
-                         } as Customer)
-                       : null))
-                  : null
+          <SaleCustomerCrmPicker
+            businessId={businessId}
+            selectedCustomerId={selectedCustomerId}
+            editSale={editSale}
+            customerPhone={customerPhone}
+            customerEmail={customerEmail}
+            pendingVoucherNotice={pendingVoucherNotice}
+            onSelectCustomer={(c) => {
+              setSelectedCustomerId(c?.id ?? null);
+              if (c) {
+                setCustomerName(c.name);
+                if (c.phone) setCustomerPhone(c.phone);
+                if (c.email) setCustomerEmail(c.email);
+              } else {
+                setCustomerName('');
+                setCustomerPhone('');
+                setCustomerEmail('');
               }
-              onSelectCustomer={(c) => {
-                setSelectedCustomerId(c?.id ?? null);
-                if (c) {
-                  setCustomerName(c.name);
-                  if (c.phone) setCustomerPhone(c.phone);
-                  if (c.email) setCustomerEmail(c.email);
-                } else {
-                  setCustomerName('');
-                  setCustomerPhone('');
-                  setCustomerEmail('');
-                }
-              }}
-              label="Customer (CRM & Virtual Card)"
-              placeholder="Search by customer name or phone… or tap to pick"
-            />
-            {!selectedCustomerId && (
-              <div className="mt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 bg-emerald-50/70 border border-emerald-200/90 rounded-md">
-                <div className="flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <div>
-                    <p className="text-xs font-semibold text-emerald-950">
-                      Need to register this customer or issue a voucher?
-                    </p>
-                    <p className="text-[11px] text-emerald-700">
-                      Works with any payment type — even Bank Transfer
-                    </p>
-                  </div>
-                </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={writesBlocked}
-                  onClick={() => {
-                    if (blockIfNeeded()) return;
-                    setShowVoucherCreate(true);
-                  }}
-                  className="text-xs bg-white text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 border-emerald-300 font-medium whitespace-nowrap"
-                >
-                  <UserPlus className="w-3.5 h-3.5 mr-1" />
-                  ＋ New Customer & Voucher
-                </Button>
-              </div>
-            )}
-            {selectedCustomerId && pendingVoucherNotice && (
-              <div className="mt-2 p-2.5 bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-md flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-                <span>
-                  <strong className="font-semibold">Funding pending:</strong> Awaiting manager authorization & customer verification. Your sale will record with this customer using your selected payment method.
-                </span>
-              </div>
-            )}
-          </div>
+            }}
+            onOpenVoucherCreate={() => setShowVoucherCreate(true)}
+          />
         )}
 
         <Input
@@ -1090,26 +811,12 @@ export default function AddSaleModal({
         />
 
         {!isCredit && !isVoucher && !selectedCustomerId && (
-          <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-gray-50 border border-gray-200">
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Customer Phone (Auto-Capture)
-              </label>
-              <PhoneInput
-                value={customerPhone}
-                onChange={(full) => setCustomerPhone(full)}
-                placeholder="0803 123 4567"
-              />
-            </div>
-            <Input
-              label="Customer Email (Optional)"
-              type="email"
-              placeholder="customer@example.com"
-              value={customerEmail}
-              onChange={(e) => setCustomerEmail(e.target.value)}
-              className="rounded-none border-gray-300 focus:border-gray-900 focus:ring-0 text-xs"
-            />
-          </div>
+          <SaleCustomerContactCapture
+            customerPhone={customerPhone}
+            customerEmail={customerEmail}
+            onCustomerPhoneChange={setCustomerPhone}
+            onCustomerEmailChange={setCustomerEmail}
+          />
         )}
         <Input
           label='Transaction Date'
