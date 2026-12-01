@@ -8,10 +8,6 @@ import {
   Pencil,
   ChevronLeft,
   ChevronRight,
-  BarChart3,
-  TrendingUp,
-  Filter,
-  XCircle,
   Upload,
   CalendarDays,
   FileText,
@@ -23,6 +19,15 @@ import ReportExportModal from '@/components/ReportExportModal.tsx';
 import Card from '@/components/ui/Card.tsx';
 import SalesReceivablesBanner from '@/components/sales/SalesReceivablesBanner.tsx';
 import SalesTabs from '@/components/sales/SalesTabs.tsx';
+import SalesMonthlySummaryCard from '@/components/sales/SalesMonthlySummaryCard.tsx';
+import SalesFiltersBar from '@/components/sales/SalesFiltersBar.tsx';
+import {
+  DAILY_SOURCES,
+  statusBadge,
+  sourceLabel,
+  type SalesSummary,
+  type DailySalesSummary,
+} from '@/components/sales/salesShared.tsx';
 import TransactionDetailPanel, { type TransactionDetailData } from '@/components/TransactionDetailPanel.tsx';
 
 const LazyUnverified = lazy(() => import('./UnverifiedTransactions.tsx'));
@@ -42,105 +47,6 @@ import { paymentTypeLabel } from '@/lib/paymentTypes.ts';
 import NoBusinessPrompt from '@/components/NoBusinessPrompt.tsx';
 import { formatNaira, formatDate } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
-
-// 'manual' is retired from the UI (migration 20260904120000_retire_manual_source
-// mapped legacy no-reference rows to 'cash'); rows that kept 'manual' still
-// render via paymentTypeLabel's 'Cash (legacy)' mapping.
-const SOURCES = [
-  'bank_transfer',
-  'paycode',
-  'pos',
-  'online_store',
-  'cash',
-  'invoice',
-  'credit',
-  'store_voucher',
-] as const;
-
-// Fixed box order for the daily strip — every payment type always has a home,
-// even at ₦0 (dimmed), so the layout doesn't reshuffle through the day.
-const DAILY_SOURCES = [
-  'cash',
-  'pos',
-  'bank_transfer',
-  'paycode',
-  'online_store',
-  'invoice',
-  'credit',
-  'store_voucher',
-] as const;
-const STATUSES = ['confirmed', 'completed', 'pending', 'reversed', 'disputed'] as const;
-
-function statusBadge(s: string) {
-  const m: Record<string, string> = {
-    confirmed: 'bg-green-100 text-green-700',
-    completed: 'bg-green-100 text-green-700',
-    pending: 'bg-yellow-100 text-yellow-700',
-    reversed: 'bg-red-100 text-red-700',
-    disputed: 'bg-orange-100 text-orange-700',
-  };
-  return (
-    <span
-      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${m[s] || 'bg-gray-100 text-gray-600'}`}
-    >
-      {s}
-    </span>
-  );
-}
-function sourceLabel(s: string) {
-  return paymentTypeLabel(s);
-}
-
-// ─── Types ──────────────────────────────────────────────────
-
-type SourceBreakdown = {
-  source: string;
-  total: number;
-  count: number;
-};
-
-type SalesSummary = {
-  month: number;
-  year: number;
-  totalSales: number;
-  transactionCount: number;
-  sourceBreakdown: SourceBreakdown[];
-};
-
-// Shape returned by GET /sales/daily (sales.service.getDailySummary)
-type DailySale = {
-  id: string;
-  amount: string;
-  source: string;
-  status: string;
-  description: string | null;
-  customerName: string | null;
-  transactionDate: string;
-  referenceId: string | null;
-  itemsCount?: number;
-};
-
-type DailySalesSummary = {
-  date: string;
-  totalSales: number;
-  transactionCount: number;
-  sourceBreakdown: SourceBreakdown[];
-  transactions: DailySale[];
-};
-
-// ─── Source color map for the breakdown bar ─────────────────
-
-const SOURCE_COLORS: Record<string, string> = {
-  bank_transfer: 'bg-blue-500',
-  paycode: 'bg-purple-500',
-  pos: 'bg-amber-500',
-  online_store: 'bg-emerald-500',
-  manual: 'bg-gray-400',
-  cash: 'bg-green-600',
-  invoice: 'bg-indigo-500',
-  credit: 'bg-amber-600',
-  store_voucher: 'bg-teal-500',
-};
 
 // ─── Component ──────────────────────────────────────────────
 
@@ -524,300 +430,56 @@ export default function Sales() {
         <>
           {tab === 'monthly' && (
         <>
-      {/* Monthly Summary */}
-      <Card>
+      <SalesMonthlySummaryCard
+        monthLabel={monthLabel}
+        summaryLoading={summaryLoading}
+        summary={summary}
+        onPrevMonth={prevMonth}
+        onNextMonth={nextMonth}
+      />
 
-        <div className='flex items-center justify-between mb-4'>
-          <h2 className='text-lg font-semibold text-gray-900 flex items-center gap-2'>
-            <BarChart3 className='h-5 w-5 text-primary-500' />
-            Monthly Summary
-          </h2>
-          <div className='flex items-center gap-2'>
-            <button
-              onClick={prevMonth}
-              className='rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600'
-            >
-              <ChevronLeft className='h-4 w-4' />
-            </button>
-            <span className='min-w-[140px] text-center text-sm font-medium text-gray-700'>
-              {monthLabel}
-            </span>
-            <button
-              onClick={nextMonth}
-              className='rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600'
-            >
-              <ChevronRight className='h-4 w-4' />
-            </button>
-          </div>
-        </div>
-
-        {summaryLoading ? (
-          <div className='py-6 text-center text-sm text-gray-400'>
-            Loading summary...
-          </div>
-        ) : !summary || summary.transactionCount === 0 ? (
-          <div className='py-6 text-center'>
-            <TrendingUp className='mx-auto h-8 w-8 text-gray-300' />
-            <p className='mt-2 font-body text-sm text-gray-400'>
-              No confirmed sales for {monthLabel}.
-            </p>
-          </div>
-        ) : (
-          <div className='space-y-4'>
-            {/* Totals row */}
-            <div className='grid grid-cols-2 gap-4 lg:grid-cols-4'>
-              <div className='rounded-lg bg-green-50 px-4 py-3'>
-                <p className='font-body text-xs text-green-600 uppercase tracking-wider'>
-                  Total Sales
-                </p>
-                <p className='mt-1 text-xl font-bold text-green-700'>
-                  {formatNaira(Number(summary.totalSales))}
-                </p>
-              </div>
-              <div className='rounded-lg bg-emerald-50 px-4 py-3'>
-                <p className='font-body text-xs text-emerald-600 uppercase tracking-wider'>
-                  Collected (Cash)
-                </p>
-                <p className='mt-1 text-xl font-bold text-emerald-700'>
-                  {formatNaira(
-                    Number(summary.totalSales) -
-                    Number(summary.sourceBreakdown.find((s) => s.source === 'credit')?.total ?? 0)
-                  )}
-                </p>
-              </div>
-              <div className='rounded-lg bg-amber-50 px-4 py-3'>
-                <p className='font-body text-xs text-amber-600 uppercase tracking-wider'>
-                  Credit / Debt Issued
-                </p>
-                <p className='mt-1 text-xl font-bold text-amber-700'>
-                  {formatNaira(
-                    Number(summary.sourceBreakdown.find((s) => s.source === 'credit')?.total ?? 0)
-                  )}
-                </p>
-              </div>
-              <div className='rounded-lg bg-gray-50 px-4 py-3'>
-                <p className='font-body text-xs text-gray-500 uppercase tracking-wider'>
-                  Transactions
-                </p>
-                <p className='mt-1 text-xl font-bold text-gray-700'>
-                  {summary.transactionCount}
-                </p>
-              </div>
-            </div>
-
-            {/* Source breakdown */}
-            {summary.sourceBreakdown.length > 0 && (
-              <div>
-                <p className='mb-2 text-xs font-medium text-gray-500 uppercase tracking-wider'>
-                  By Payment Type
-                </p>
-                {/* Stacked bar */}
-                <div className='flex h-3 overflow-hidden rounded-full bg-gray-100'>
-                  {summary.sourceBreakdown.map((sb) => {
-                    const pct =
-                      Number(summary.totalSales) > 0
-                        ? (Number(sb.total) / Number(summary.totalSales)) * 100
-                        : 0;
-                    return (
-                      <div
-                        key={sb.source}
-                        className={`${SOURCE_COLORS[sb.source] || 'bg-gray-400'} transition-all`}
-                        style={{ width: `${pct}%` }}
-                        title={`${sourceLabel(sb.source)}: ${formatNaira(Number(sb.total))} (${pct.toFixed(1)}%)`}
-                      />
-                    );
-                  })}
-                </div>
-                {/* Legend */}
-                <div className='mt-3 grid grid-cols-1 gap-y-2 sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3'>
-                  {summary.sourceBreakdown.map((sb) => (
-                    <div key={sb.source} className='flex items-center gap-2'>
-                      <span
-                        className={`h-2.5 w-2.5 rounded-full ${SOURCE_COLORS[sb.source] || 'bg-gray-400'}`}
-                      />
-                      <span className='font-body text-sm text-gray-600 capitalize'>
-                        {sourceLabel(sb.source)}
-                      </span>
-                      <span className='ml-auto font-body text-sm font-medium text-gray-700'>
-                        {formatNaira(Number(sb.total))}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
-
-      {/* Filters */}
-      <div className='space-y-3'>
-        <div className='flex items-center gap-3'>
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-              hasActiveFilters
-                ? 'border-primary-300 bg-primary-50 text-primary-700'
-                : 'border-gray-300 text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <Filter className='h-4 w-4' />
-            Filters
-            {hasActiveFilters && (
-              <span className='ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-600 text-xs text-white'>
-                {
-                  [
-                    filterSearch,
-                    filterMinAmount,
-                    filterMaxAmount,
-                    filterSource,
-                    filterStatus,
-                    filterStartDate,
-                    filterEndDate,
-                  ].filter(Boolean).length
-                }
-              </span>
-            )}
-          </button>
-          {hasActiveFilters && (
-            <button
-              onClick={clearFilters}
-              className='inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700'
-            >
-              <XCircle className='h-4 w-4' /> Clear all
-            </button>
-          )}
-          {pagination && (
-            <span className='ml-auto font-body text-xs text-gray-400'>
-              {pagination.total} total
-            </span>
-          )}
-        </div>
-
-        {showFilters && (
-          <Card className='py-4'>
-            <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4'>
-              <div className='space-y-1 sm:col-span-2 lg:col-span-2'>
-                <label className='block text-xs font-medium text-gray-500'>
-                  Search
-                </label>
-                <input
-                  type='text'
-                  placeholder='Search by customer, description, reference...'
-                  value={filterSearch}
-                  onChange={(e) => {
-                    setFilterSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  className='block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
-                />
-              </div>
-              <div className='space-y-1'>
-                <label className='block text-xs font-medium text-gray-500'>
-                  Payment Type
-                </label>
-                <select
-                  value={filterSource}
-                  onChange={(e) => {
-                    setFilterSource(e.target.value);
-                    setPage(1);
-                  }}
-                  className='block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
-                >
-                  <option value=''>All Payment Types</option>
-                  {SOURCES.map((s) => (
-                    <option key={s} value={s}>
-                      {sourceLabel(s)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className='space-y-1'>
-                <label className='block text-xs font-medium text-gray-500'>
-                  Status
-                </label>
-                <select
-                  value={filterStatus}
-                  onChange={(e) => {
-                    setFilterStatus(e.target.value);
-                    setPage(1);
-                  }}
-                  className='block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm capitalize focus:outline-none focus:ring-2 focus:ring-primary-500'
-                >
-                  <option value=''>All Statuses</option>
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className='space-y-1'>
-                <label className='block text-xs font-medium text-gray-500'>
-                  Min Amount (₦)
-                </label>
-                <input
-                  type='number'
-                  min='0'
-                  step='any'
-                  placeholder='0.00'
-                  value={filterMinAmount}
-                  onChange={(e) => {
-                    setFilterMinAmount(e.target.value);
-                    setPage(1);
-                  }}
-                  className='block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
-                />
-              </div>
-              <div className='space-y-1'>
-                <label className='block text-xs font-medium text-gray-500'>
-                  Max Amount (₦)
-                </label>
-                <input
-                  type='number'
-                  min='0'
-                  step='any'
-                  placeholder='0.00'
-                  value={filterMaxAmount}
-                  onChange={(e) => {
-                    setFilterMaxAmount(e.target.value);
-                    setPage(1);
-                  }}
-                  className='block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
-                />
-              </div>
-              <div className='space-y-1'>
-                <label className='block text-xs font-medium text-gray-500'>
-                  From
-                </label>
-                <input
-                  type='date'
-                  value={filterStartDate}
-                  onChange={(e) => {
-                    setFilterStartDate(e.target.value);
-                    setPage(1);
-                  }}
-                  className='block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
-                />
-              </div>
-              <div className='space-y-1'>
-                <label className='block text-xs font-medium text-gray-500'>
-                  To
-                </label>
-                <input
-                  type='date'
-                  value={filterEndDate}
-                  onChange={(e) => {
-                    setFilterEndDate(e.target.value);
-                    setPage(1);
-                  }}
-                  className='block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500'
-                />
-              </div>
-            </div>
-          </Card>
-        )}
-      </div>
+      <SalesFiltersBar
+        showFilters={showFilters}
+        onToggleFilters={() => setShowFilters(!showFilters)}
+        hasActiveFilters={hasActiveFilters}
+        onClearFilters={clearFilters}
+        pagination={pagination}
+        filterSearch={filterSearch}
+        onFilterSearchChange={(val) => {
+          setFilterSearch(val);
+          setPage(1);
+        }}
+        filterSource={filterSource}
+        onFilterSourceChange={(val) => {
+          setFilterSource(val);
+          setPage(1);
+        }}
+        filterStatus={filterStatus}
+        onFilterStatusChange={(val) => {
+          setFilterStatus(val);
+          setPage(1);
+        }}
+        filterMinAmount={filterMinAmount}
+        onFilterMinAmountChange={(val) => {
+          setFilterMinAmount(val);
+          setPage(1);
+        }}
+        filterMaxAmount={filterMaxAmount}
+        onFilterMaxAmountChange={(val) => {
+          setFilterMaxAmount(val);
+          setPage(1);
+        }}
+        filterStartDate={filterStartDate}
+        onFilterStartDateChange={(val) => {
+          setFilterStartDate(val);
+          setPage(1);
+        }}
+        filterEndDate={filterEndDate}
+        onFilterEndDateChange={(val) => {
+          setFilterEndDate(val);
+          setPage(1);
+        }}
+      />
 
       {/* Table */}
       {error && <ErrorState message={error} onRetry={fetchSales} />}
