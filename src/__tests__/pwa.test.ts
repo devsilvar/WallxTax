@@ -201,6 +201,12 @@ describe('Service Worker (public/sw.js)', () => {
       url: 'https://paymaytax-api-production.up.railway.app/api/v1/sales',
     });
     expect(crossOriginApi.responded).toBe(false);
+
+    const apiNavigation = await sw.dispatchFetch({
+      url: 'https://wallxerp.com/api/v1/auth/callback',
+      mode: 'navigate',
+    });
+    expect(apiNavigation.responded).toBe(false);
   });
 
   it('uses network-first for navigations and falls back to cached "/" on !res.ok or network error', async () => {
