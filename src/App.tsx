@@ -11,6 +11,7 @@ import PermissionGate from '@/components/auth/PermissionGate.tsx';
 import PageLoader from '@/components/ui/PageLoader.tsx';
 import ScrollToTop from '@/components/ScrollToTop.tsx';
 import MaintenanceScreen from '@/components/MaintenanceScreen.tsx';
+import InstallPwaBanner from '@/components/InstallPwaBanner.tsx';
 
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
@@ -45,6 +46,7 @@ const CustomerDetail = lazy(() => import('@/pages/CustomerDetail.tsx'));
 const Inventory = lazy(() => import('@/pages/Inventory.tsx'));
 const AIAssistant = lazy(() => import('@/pages/AIAssistant.tsx'));
 const isSimulatorEnabled = import.meta.env.VITE_ENABLE_TRANSFER_SIMULATOR === 'true';
+const isPwaEnabled = import.meta.env.VITE_ENABLE_PWA === 'true';
 const TestTransferSimulator = isSimulatorEnabled
   ? lazy(() => import('@/pages/TestTransferSimulator.tsx'))
   : () => null;
@@ -120,6 +122,7 @@ function AppRoutes() {
   return (
     <>
       <ScrollToTop />
+      {isPwaEnabled && <InstallPwaBanner />}
       <Toaster
         position="top-right"
         containerStyle={{ zIndex: 99999 }}
