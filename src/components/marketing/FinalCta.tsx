@@ -60,7 +60,7 @@ export default function FinalCta({
   return (
     <section
       ref={sectionRef}
-      className={`relative py-16 sm:py-20 lg:py-24 bg-gray-50 border-t border-gray-200/80 overflow-hidden ${className}`}
+      className={`relative py-12 sm:py-16 lg:py-24 bg-gray-50 border-t border-gray-200/80 overflow-hidden ${className}`}
     >
       <div className='mx-auto max-w-4xl px-4 sm:px-6 text-center'>
         <ScrollReveal>
@@ -71,7 +71,7 @@ export default function FinalCta({
             </span>
           </div>
 
-          <h2 className='text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight sm:leading-snug max-w-3xl mx-auto'>
+          <h2 className='text-balance text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight sm:leading-snug max-w-3xl mx-auto'>
             {renderTitle()}
           </h2>
 
@@ -79,14 +79,14 @@ export default function FinalCta({
             {subtitle}
           </p>
 
-          <div className='mt-8 sm:mt-9 flex flex-col sm:flex-row items-center justify-center gap-3'>
+          <div className='mt-7 sm:mt-9 flex flex-col sm:flex-row items-center justify-center gap-3'>
             <Link
               to={destination}
               onMouseEnter={() => prefetchRoute(destination)}
               onFocus={() => prefetchRoute(destination)}
               className='w-full sm:w-auto'
             >
-              <button className='w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-sm sm:text-base font-semibold shadow-sm hover:shadow transition-all duration-200 active:scale-[0.98]'>
+              <button className='w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white text-sm sm:text-base font-semibold shadow-sm hover:shadow transition-all duration-200 active:scale-[0.98]'>
                 <span>{label}</span>
                 <ArrowRight className='h-4.5 w-4.5' />
               </button>
@@ -98,7 +98,7 @@ export default function FinalCta({
                 onFocus={() => prefetchRoute('/pricing')}
                 className='w-full sm:w-auto'
               >
-                <button className='w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm sm:text-base font-semibold transition-all duration-200 active:scale-[0.98]'>
+                <button className='w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm sm:text-base font-semibold transition-all duration-200 active:scale-[0.98]'>
                   <span>Compare Plans</span>
                 </button>
               </Link>

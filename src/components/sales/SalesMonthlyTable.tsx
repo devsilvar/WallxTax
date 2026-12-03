@@ -154,7 +154,7 @@ export default function SalesMonthlyTable({
                 <button
                   onClick={() => onDownloadReceipt(s)}
                   disabled={downloadingReceiptId === s.id}
-                  className='rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 transition-colors'
+                  className='flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50 transition-colors'
                   title='Download Receipt (PDF)'
                 >
                   <FileText className='h-4 w-4' />
@@ -162,7 +162,7 @@ export default function SalesMonthlyTable({
                 <button
                   onClick={() => onEditSale(s)}
                   disabled={writesBlocked}
-                  className='rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed'
+                  className='flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed'
                   title={writesBlocked ? 'Upgrade your plan to enable this action' : 'Edit Sale'}
                 >
                   <Pencil className='h-4 w-4' />

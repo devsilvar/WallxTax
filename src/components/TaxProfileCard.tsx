@@ -111,33 +111,33 @@ export default function TaxProfileCard({ businessId, businessName }: TaxProfileC
   if (!profile || !profile.completedAt) {
     return (
       <>
-        <Card className="p-6 mb-6 border-2 border-primary-200 bg-gradient-to-r from-primary-50/60 via-white to-primary-50/30">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="p-3 bg-primary-100 text-primary-700 rounded-xl mt-0.5">
-                <Sparkles className="w-6 h-6" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-semibold text-gray-900">
+        <Card className="p-4 sm:p-6 mb-6 border-2 border-primary-200 bg-gradient-to-br sm:bg-gradient-to-r from-primary-50/70 via-white to-primary-50/30">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-start gap-3 sm:gap-4">
+                <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center bg-primary-100 text-primary-700 rounded-xl shrink-0">
+                  <Sparkles className="w-5 h-5 sm:w-6 sm:h-6" />
+                </div>
+                <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                  <h3 className="text-base sm:text-lg font-semibold text-gray-900 leading-snug">
                     Statutory Tax Assessment (NTA 2025)
                   </h3>
-                  <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800">
+                  <span className="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 shrink-0">
                     Action Recommended
                   </span>
                 </div>
-                <p className="text-sm text-gray-600 mt-1 max-w-2xl leading-relaxed">
-                  Under the Nigeria Tax Act (NTA) 2025, small companies with turnover under ₦100M enjoy{' '}
-                  <strong className="text-gray-900">0% CIT</strong> and businesses under ₦25M are{' '}
-                  <strong className="text-gray-900">100% exempt from VAT</strong>. Answer 10 quick questions to evaluate
-                  your statutory rates and download an official Obligation Report.
-                </p>
               </div>
+              <p className="text-xs sm:text-sm text-gray-600 mt-2.5 sm:mt-1 sm:pl-16 max-w-2xl leading-relaxed">
+                Under the Nigeria Tax Act (NTA) 2025, small companies with turnover under ₦100M enjoy{' '}
+                <strong className="text-gray-900">0% CIT</strong> and businesses under ₦25M are{' '}
+                <strong className="text-gray-900">100% exempt from VAT</strong>. Answer 10 quick questions to evaluate
+                your statutory rates and download an official Obligation Report.
+              </p>
             </div>
             <Button
               variant="primary"
               onClick={() => setIsModalOpen(true)}
-              className="whitespace-nowrap shadow-sm hover:shadow"
+              className="w-full md:w-auto min-h-[44px] sm:min-h-0 justify-center whitespace-nowrap shadow-sm hover:shadow"
             >
               Start 2-Min Assessment
             </Button>

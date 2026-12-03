@@ -218,7 +218,7 @@ export default function Invoices() {
       {/* ── Filters ──────────────────────────────────────────────── */}
       <div className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+          <div className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
             {STATUS_TABS.map((tab) => {
               const active = filterStatus === tab.key;
               return (
@@ -467,7 +467,7 @@ export default function Invoices() {
                             onClick={() => handleDownload(inv.id, inv.invoiceNumber)}
                             disabled={downloading}
                             aria-label={`Download invoice ${inv.invoiceNumber}`}
-                            className="relative z-20 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50"
+                            className="relative z-20 flex h-11 w-11 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50"
                           >
                             {downloading ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />

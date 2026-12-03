@@ -12,6 +12,7 @@ import {
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useLedgerStore } from '@/stores/ledger.store.ts';
 import Button from '@/components/ui/Button.tsx';
+import { MobileListRow } from '@/components/mobile/MobileListRow.tsx';
 import StatementExportModal from '@/components/StatementExportModal';
 import TransactionDetailPanel, {
   type TransactionDetailData,
@@ -310,9 +311,55 @@ export default function Transactions() {
         />
       </div>
 
-      {/* ── Table ──────────────────────────────────────────── */}
-      <div className='bg-white rounded-xl border border-gray-200/80 overflow-hidden'>
-        <div className='overflow-x-auto'>
+      {/* ── List / Table ─────────────────────────────────────────── */}
+      {/* Mobile card list */}
+      <div className='md:hidden space-y-2.5 mb-4'>
+        {loading ? (
+          <div className='bg-white rounded-xl border border-gray-200/80 py-12 text-center'>
+            <Loader2 className='h-5 w-5 animate-spin text-gray-300 mx-auto' />
+          </div>
+        ) : items.length === 0 ? (
+          <div className='bg-white rounded-xl border border-gray-200/80 py-12 text-center text-sm text-gray-400'>
+            {storeSearchQuery
+              ? 'No results'
+              : isWallet
+                ? 'No wallet transactions yet'
+                : 'No sales recorded yet'}
+          </div>
+        ) : (
+          items.map((item) => (
+            <MobileListRow
+              key={item.id}
+              onClick={() => handleTxnClick(item)}
+              title={item.description || 'Transaction'}
+              meta={`${formatDate(item.date)}${item.reference ? ` · Ref ${item.reference}` : ''}`}
+              badge={
+                item.needsVerification ? (
+                  <span className='inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300'>
+                    <AlertCircle className='h-3 w-3 text-amber-600' />
+                    Unverified Inflow
+                  </span>
+                ) : undefined
+              }
+              amount={
+                <span
+                  className={
+                    item.entryType === 'credit'
+                      ? 'text-emerald-600'
+                      : 'text-rose-600'
+                  }
+                >
+                  {item.entryType === 'credit' ? '+' : '-'}
+                  {formatNaira(item.amount)}
+                </span>
+              }
+            />
+          ))
+        )}
+      </div>
+
+      <div className='overflow-hidden md:rounded-xl md:border md:border-gray-200/80 md:bg-white'>
+        <div className='hidden md:block overflow-x-auto'>
           <table className='w-full'>
             <thead>
               <tr className='border-b border-gray-100'>
@@ -393,30 +440,34 @@ export default function Transactions() {
 
         {/* Pagination */}
         {pagination.totalPages > 1 && (
-          <div className='flex items-center justify-between px-5 py-3 border-t border-gray-100'>
+          <div className='flex items-center justify-between rounded-xl border border-gray-200/80 bg-white px-4 py-2.5 md:rounded-none md:border-0 md:border-t md:border-gray-100 md:px-5 md:py-3'>
             <p className='text-[11px] text-gray-400'>
               {(pagination.page - 1) * pagination.limit + 1}–
               {Math.min(pagination.page * pagination.limit, pagination.total)}{' '}
               of {pagination.total}
             </p>
-            <div className='flex gap-1'>
+            <div className='flex gap-1.5'>
               <button
+                type='button'
                 onClick={() =>
                   biz?.id &&
                   useLedgerStore.getState().setPage(biz.id, pagination.page - 1)
                 }
                 disabled={!pagination.hasPrev || loading}
-                className='p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-30 transition-colors'
+                aria-label='Previous page'
+                className='flex min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 items-center justify-center p-2 md:p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-30 transition-colors'
               >
                 <ChevronLeft className='h-4 w-4' />
               </button>
               <button
+                type='button'
                 onClick={() =>
                   biz?.id &&
                   useLedgerStore.getState().setPage(biz.id, pagination.page + 1)
                 }
                 disabled={!pagination.hasNext || loading}
-                className='p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-30 transition-colors'
+                aria-label='Next page'
+                className='flex min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 items-center justify-center p-2 md:p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-30 transition-colors'
               >
                 <ChevronRight className='h-4 w-4' />
               </button>

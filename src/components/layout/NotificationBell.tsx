@@ -240,7 +240,7 @@ export default function NotificationBell() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls="notification-panel"
-        className="relative flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 transition-all"
+        className="relative flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 transition-all"
       >
         <Bell className="h-4 w-4 text-gray-500" />
         {badge && (
@@ -258,7 +258,7 @@ export default function NotificationBell() {
           id="notification-panel"
           ref={panelRef}
           role="menu"
-          className="absolute right-0 mt-2 w-80 sm:w-96 rounded-none border border-gray-300 bg-white shadow-2xl z-40"
+          className="fixed inset-x-3 top-app-popover sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-96 rounded-none border border-gray-300 bg-white shadow-2xl z-50 sm:z-40"
         >
           <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3 bg-gray-50/50">
             <h3 className="text-sm font-semibold text-gray-900">Notifications</h3>
@@ -266,7 +266,7 @@ export default function NotificationBell() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Close notifications"
-              className="rounded-none border border-transparent p-1 text-gray-400 hover:border-gray-300 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+              className="flex items-center justify-center min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 rounded-none border border-transparent p-1 text-gray-400 hover:border-gray-300 hover:bg-gray-100 hover:text-gray-700 transition-colors"
             >
               <X className="h-4 w-4" />
             </button>

@@ -125,7 +125,7 @@ function AppRoutes() {
       {isPwaEnabled && <InstallPwaBanner />}
       <Toaster
         position="top-right"
-        containerStyle={{ zIndex: 99999 }}
+        containerStyle={{ zIndex: 99999, top: 'max(0.75rem, env(safe-area-inset-top))' }}
         toastOptions={{ duration: 3000, style: { zIndex: 99999 } }}
       />
       <ErrorBoundary>

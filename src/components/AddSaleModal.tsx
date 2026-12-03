@@ -561,6 +561,7 @@ export default function AddSaleModal({
       isOpen={isOpen}
       onClose={onClose}
       dismissible={!saving}
+      mobileSheet={true}
       title={isEdit ? 'Edit Sale' : 'New Sale'}
       subtitle={
         isCredit

@@ -41,12 +41,12 @@ const SOCIAL_LINKS = [
 ];
 
 const LINK_STYLE =
-  'text-sm text-gray-400 hover:text-white transition-colors duration-200 block py-1';
+  'text-sm text-gray-400 hover:text-white transition-colors duration-200 flex w-full min-h-[44px] items-center sm:min-h-0 sm:block sm:py-1';
 
 export default function Footer() {
   return (
     <footer className='bg-gray-950 text-gray-400 border-t border-gray-900'>
-      <div className='mx-auto max-w-7xl px-4 sm:px-6 pt-14 sm:pt-16 lg:pt-20 pb-8 sm:pb-10 lg:pb-12'>
+      <div className='mx-auto max-w-7xl px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20 pb-[max(2rem,env(safe-area-inset-bottom))] sm:pb-10 lg:pb-12'>
         <div className='grid grid-cols-1 gap-8 sm:gap-10 md:grid-cols-2 lg:grid-cols-5'>
           {/* Brand block */}
           <div className='lg:col-span-2'>
@@ -135,8 +135,8 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className='mt-12 sm:mt-16 pt-6 sm:pt-8 border-t border-gray-850 flex flex-col items-center gap-4 sm:flex-row sm:justify-between'>
-          <p className='text-xs sm:text-sm text-gray-500 text-center sm:text-left'>
+        <div className='mt-10 sm:mt-16 pt-6 sm:pt-8 border-t border-gray-800 flex flex-col items-center gap-3 sm:gap-4 sm:flex-row sm:justify-between'>
+          <p className='text-xs sm:text-sm text-gray-400 text-center sm:text-left'>
             © {new Date().getFullYear()} WallXERP by WallX. All rights reserved.
           </p>
           <p className='flex items-center gap-1.5 text-xs sm:text-sm text-gray-400'>

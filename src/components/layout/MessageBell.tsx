@@ -105,7 +105,7 @@ export default function MessageBell() {
         aria-haspopup='menu'
         aria-expanded={open}
         aria-controls='message-bell-panel'
-        className='relative flex h-9 w-9 items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 transition-all'
+        className='relative flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 items-center justify-center rounded-md border border-gray-200 bg-white hover:bg-gray-50 transition-all'
       >
         <Mail className='h-4 w-4 text-gray-500' />
         {badge && (
@@ -123,7 +123,7 @@ export default function MessageBell() {
           ref={panelRef}
           id='message-bell-panel'
           role='menu'
-          className='absolute right-0 mt-2 z-50 w-80 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100'
+          className='fixed inset-x-3 top-app-popover sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 z-50 sm:w-96 rounded-xl border border-gray-200 bg-white shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-100'
         >
           {/* Header */}
           <div className='flex items-center justify-between border-b border-gray-100 bg-gray-50/70 px-4 py-2.5'>

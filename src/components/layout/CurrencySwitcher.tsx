@@ -61,7 +61,7 @@ export default function CurrencySwitcher() {
         aria-label="Change display currency"
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-9 items-center gap-1 rounded-full border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-3 sm:text-sm"
+        className="flex min-h-[44px] sm:min-h-0 sm:h-9 items-center gap-1 rounded-full border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-3 sm:text-sm"
       >
         <span className="text-base leading-none">{active.symbol}</span>
         <span className="hidden sm:inline">{code}</span>
@@ -73,7 +73,7 @@ export default function CurrencySwitcher() {
           ref={panelRef}
           role="menu"
           aria-label="Display currency"
-          className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl shadow-gray-200/60"
+          className="fixed inset-x-3 top-app-popover sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 z-50 sm:mt-2 sm:w-72 overflow-hidden rounded-xl border border-gray-100 bg-white shadow-xl shadow-gray-200/60"
         >
           <div className="px-4 pb-2 pt-3">
             <p className="text-[11px] font-bold uppercase tracking-wide text-gray-400">

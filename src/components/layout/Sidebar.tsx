@@ -3,24 +3,11 @@ import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { prefetchRoute } from '@/lib/routeChunks.ts';
 import {
-  LayoutDashboard,
-  Receipt,
-  Wallet,
-  FileText,
-  Calculator,
-  Landmark,
-  Settings,
   ChevronDown,
   Plus,
   Check,
   X,
   Zap,
-  Bot,
-  BookOpen,
-  Crown,
-  Users,
-  Package,
-  LifeBuoy,
   ExternalLink,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store.ts';
@@ -33,6 +20,7 @@ import toast from 'react-hot-toast';
 import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import { getPlanLimits } from '@/config/subscription';
+import { buildNavSections, getRoleBadge } from './navConfig.ts';
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -68,115 +56,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     return hasPerm(perm, activeBusiness, user?.id);
   };
 
-  const navSections: Array<{
-    label: string;
-    items: Array<{
-      to: string;
-      label: string;
-      icon: any;
-      permission?: PermissionKey;
-    }>;
-  }> = [
-    {
-      label: t('sections.operate'),
-      items: [
-        {
-          to: '/dashboard',
-          label: t('Dashboard'),
-          icon: LayoutDashboard,
-          permission: 'dashboard.read',
-        },
-        {
-          to: '/sales',
-          label: t('Sales'),
-          icon: Receipt,
-          permission: 'sales.read',
-        },
-        {
-          to: '/expenses',
-          label: t('Expenses'),
-          icon: Wallet,
-          permission: 'expenses.read',
-        },
-        {
-          to: '/invoices',
-          label: t('Invoices'),
-          icon: FileText,
-          permission: 'invoices.read',
-        },
-        {
-          to: '/debtors',
-          label: t('Debtors', { defaultValue: 'Debtors' }),
-          icon: BookOpen,
-          permission: 'debtors.read',
-        },
-        {
-          to: '/customers',
-          label: t('customers', { defaultValue: 'Customer CRM' }),
-          icon: Users,
-          permission: 'customers.read',
-        },
-        {
-          to: '/inventory',
-          label: t('Inventory & Marketplace', {
-            defaultValue: 'Inventory & Marketplace',
-          }),
-          icon: Package,
-        },
-        {
-          to: '/ai',
-          label: t('Ai Assistant'),
-          icon: Bot,
-          permission: 'ai.use',
-        },
-      ],
-    },
-    {
-      label: t('sections.money'),
-      items: [
-        {
-          to: '/tax',
-          label: t('Tax Reports'),
-          icon: Calculator,
-          permission: 'tax.read',
-        },
-        {
-          to: '/transactions',
-          label: t('Transaction History'),
-          icon: FileText,
-          permission: 'wallet.read',
-        },
-        {
-          to: '/settlement',
-          label: t('settlement', { defaultValue: 'Settlement' }),
-          icon: Landmark,
-          permission: 'wallet.read',
-        },
-        {
-          to: '/account',
-          label: t('bank_account', { defaultValue: 'Banking & Wallet' }),
-          icon: Landmark,
-          permission: 'wallet.read',
-        },
-      ],
-    },
-    {
-      label: t('sections.account'),
-      items: [
-        {
-          to: '/subscription',
-          label: t('subscription', { defaultValue: 'Subscription' }),
-          icon: Crown,
-        },
-        {
-          to: '/disputes',
-          label: t('Log An Issue', { defaultValue: 'Disputes' }),
-          icon: LifeBuoy,
-        },
-        { to: '/settings', label: t('Settings'), icon: Settings }, // personal settings always visible
-      ],
-    },
-  ];
+  const navSections = buildNavSections(t);
 
   const filteredSections = navSections
     .map((section) => ({
@@ -230,33 +110,6 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     }
   };
 
-  const getRoleBadge = (role?: string) => {
-    if (!role || role === 'owner')
-      return {
-        label: 'Owner',
-        class: 'bg-purple-50 text-purple-700 border-purple-200',
-      };
-    if (role === 'manager')
-      return {
-        label: 'Manager',
-        class: 'bg-blue-50 text-blue-700 border-blue-200',
-      };
-    if (role === 'sales_staff')
-      return {
-        label: 'Sales Staff',
-        class: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      };
-    if (role === 'accountant')
-      return {
-        label: 'Accountant',
-        class: 'bg-amber-50 text-amber-700 border-amber-200',
-      };
-    return {
-      label: 'Viewer',
-      class: 'bg-gray-50 text-gray-700 border-gray-200',
-    };
-  };
-
   const sidebarContent = (
     <>
       {/* Logo */}
@@ -296,7 +149,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                 </p>
                 <div className='flex items-center gap-1.5 mt-0.5'>
                   <span
-                    className={`text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getRoleBadge(activeBusiness.myRole).class}`}
+                    className={`text-[10px] font-semibold px-1.5 py-0.2 rounded border ${getRoleBadge(activeBusiness.myRole).badgeClass}`}
                   >
                     {getRoleBadge(activeBusiness.myRole).label}
                   </span>
@@ -370,7 +223,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                     </div>
                     <span className='truncate'>{biz.businessName}</span>
                     <span
-                      className={`text-[9px] font-semibold px-1.5 py-0.2 rounded border shrink-0 ${getRoleBadge(biz.myRole).class}`}
+                      className={`text-[9px] font-semibold px-1.5 py-0.2 rounded border shrink-0 ${getRoleBadge(biz.myRole).badgeClass}`}
                     >
                       {getRoleBadge(biz.myRole).label}
                     </span>

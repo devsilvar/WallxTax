@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
@@ -17,6 +17,10 @@ const NAV_LINKS = [
 export default function Nav() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const location = useLocation();
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const wasOpenRef = useRef(false);
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const user = useAuthStore((s) => s.user);
@@ -37,12 +41,56 @@ export default function Nav() {
     setMobileNavOpen(false);
   }
 
+  useEffect(() => {
+    if (!mobileNavOpen) {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        menuBtnRef.current?.focus();
+      }
+      return;
+    }
+
+    wasOpenRef.current = true;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const raf = requestAnimationFrame(() => closeBtnRef.current?.focus());
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileNavOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && drawerRef.current) {
+        const focusables = drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileNavOpen]);
+
   return (
     <>
-      <header className='fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-200/60'>
-        <div className='mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-2.5 sm:py-3'>
+      <header className='fixed top-0 left-0 right-0 z-50 pt-safe bg-white/90 backdrop-blur-md border-b border-gray-200/60'>
+        <div className='mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 py-3'>
           {/* Logo */}
-          <Link to='/' className='flex items-center gap-2 sm:gap-3'>
+          <Link to='/' aria-label='WallXERP home' className='flex items-center gap-2 sm:gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'>
             <OptimizedLogo
               size='lg'
               className='h-10 sm:h-12 lg:h-14 w-auto'
@@ -79,7 +127,7 @@ export default function Nav() {
                 to='/dashboard'
                 onMouseEnter={() => prefetchRoute('/dashboard')}
                 onFocus={() => prefetchRoute('/dashboard')}
-                className='flex items-center gap-2 sm:gap-3 rounded-full border border-gray-200 bg-white hover:bg-gray-50 pl-1.5 pr-2 sm:pr-4 py-1.5 shadow-2xs hover:shadow-xs transition-all duration-200 group'
+                className='flex min-h-[44px] items-center gap-2 sm:gap-3 rounded-full border border-gray-200 bg-white hover:bg-gray-50 pl-1.5 pr-2 sm:pr-4 py-1.5 shadow-2xs hover:shadow-xs transition-all duration-200 group'
                 title='Go to Dashboard'
               >
                 <div className='flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-primary-600 text-white text-xs sm:text-sm font-bold shrink-0 overflow-hidden ring-2 ring-primary-100 shadow-2xs'>
@@ -139,8 +187,12 @@ export default function Nav() {
 
             {/* Mobile Hamburger Button */}
             <button
+              ref={menuBtnRef}
+              type='button'
               onClick={() => setMobileNavOpen(true)}
-              className='lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors'
+              aria-expanded={mobileNavOpen}
+              aria-controls='marketing-mobile-drawer'
+              className='lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
               aria-label='Open navigation menu'
             >
               <Menu className='h-5 w-5 text-gray-700' />
@@ -158,16 +210,26 @@ export default function Nav() {
         aria-hidden='true'
       />
       <div
+        ref={drawerRef}
+        id='marketing-mobile-drawer'
+        role='dialog'
+        aria-modal='true'
+        aria-label='Mobile navigation'
+        aria-hidden={!mobileNavOpen}
         className={`fixed inset-y-0 right-0 z-50 w-[300px] max-w-[85vw] bg-white shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
-          mobileNavOpen ? 'translate-x-0' : 'translate-x-full'
+          mobileNavOpen
+            ? 'translate-x-0 visible'
+            : 'translate-x-full invisible pointer-events-none'
         }`}
       >
         <div className='flex flex-col h-full overflow-y-auto overscroll-contain'>
-          <div className='flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0'>
+          <div className='flex items-center justify-between px-5 pt-[calc(1rem_+_env(safe-area-inset-top,0px))] pb-4 border-b border-gray-100 shrink-0'>
             <OptimizedLogo size='md' className='h-8 w-auto' />
             <button
+              ref={closeBtnRef}
+              type='button'
               onClick={() => setMobileNavOpen(false)}
-              className='min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 hover:bg-gray-100 rounded-full transition-colors'
+              className='min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 hover:bg-gray-100 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
               aria-label='Close menu'
             >
               <X className='h-5 w-5 text-gray-500' />
@@ -237,7 +299,7 @@ export default function Nav() {
                   onClick={() => setMobileNavOpen(false)}
                   className='block'
                 >
-                  <Button className='w-full justify-center rounded-full'>
+                  <Button className='w-full min-h-[44px] justify-center rounded-full'>
                     Open Dashboard <ArrowRight className='h-4 w-4' />
                   </Button>
                 </Link>
@@ -253,7 +315,7 @@ export default function Nav() {
                 >
                   <Button
                     variant='outline'
-                    className='w-full justify-center rounded-full'
+                    className='w-full min-h-[44px] justify-center rounded-full'
                   >
                     Sign in
                   </Button>
@@ -265,7 +327,7 @@ export default function Nav() {
                   onClick={() => setMobileNavOpen(false)}
                   className='block'
                 >
-                  <Button className='w-full justify-center rounded-full bg-primary-600 hover:bg-primary-700'>
+                  <Button className='w-full min-h-[44px] justify-center rounded-full bg-primary-600 hover:bg-primary-700'>
                     Get Started <ArrowRight className='h-4 w-4' />
                   </Button>
                 </Link>

@@ -20,9 +20,9 @@ export default function MarketingLayout({
   }, [pathname]);
 
   return (
-    <div className='min-h-screen bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-primary-100 selection:text-primary-900'>
+    <div className='min-h-screen min-h-dvh overflow-x-clip bg-white text-gray-900 flex flex-col font-sans antialiased selection:bg-primary-100 selection:text-primary-900'>
       <Nav />
-      <main className='flex-1 pt-14 sm:pt-16'>
+      <main className='flex-1 pt-marketing-safe'>
         {children || <Outlet />}
       </main>
       <Footer />

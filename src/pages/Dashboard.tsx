@@ -460,7 +460,7 @@ export default function Dashboard() {
           Cached data is already on screen; this just hints at "we're checking
           for updates" so the user knows not to panic if a number ticks. */}
       {isRefreshing && (
-        <div className='pointer-events-none fixed top-4 right-4 z-40 animate-fade-in'>
+        <div className='pointer-events-none fixed top-16 lg:top-4 right-4 z-40 animate-fade-in'>
           <div className='flex items-center gap-2 rounded-full border border-primary-200/70 bg-white/90 backdrop-blur-sm px-3 py-1.5 shadow-sm'>
             <div className='h-3 w-3 rounded-full border-2 border-primary-200 border-t-primary-500 animate-spin' />
             <span className='text-[11px] font-medium text-primary-600'>

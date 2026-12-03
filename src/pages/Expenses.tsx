@@ -19,7 +19,11 @@ import Button from '@/components/ui/Button.tsx';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import AddExpenseModal from '@/components/AddExpenseModal.tsx';
 import ReportExportModal from '@/components/ReportExportModal.tsx';
-import { TableSkeleton } from '@/components/ui/Skeleton.tsx';
+import { TableSkeleton, CardListSkeleton } from '@/components/ui/Skeleton.tsx';
+import { BottomSheet } from '@/components/mobile/BottomSheet.tsx';
+import { MobileFilterChips, type FilterChipItem } from '@/components/mobile/MobileFilterChips.tsx';
+import { MobileListRow } from '@/components/mobile/MobileListRow.tsx';
+import { useIsBelowMd } from '@/hooks/useIsMobile.ts';
 import ErrorState from '@/components/ui/ErrorState.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import { useBusinessStore } from '@/stores/business.store.ts';
@@ -244,10 +248,22 @@ export default function Expenses() {
 
   // ─── Daily tab (default) — URL-backed like TaxReports ?tab=analytics ──
   const [searchParams, setSearchParams] = useSearchParams();
+  const isBelowMd = useIsBelowMd();
   const tab: 'daily' | 'monthly' =
     searchParams.get('tab') === 'monthly' ? 'monthly' : 'daily';
   const setTab = (t: 'daily' | 'monthly') =>
     setSearchParams(t === 'monthly' ? { tab: 'monthly' } : {}, { replace: true });
+
+  const wantsNewExpense = searchParams.get('new') === 'true';
+  useEffect(() => {
+    if (!wantsNewExpense || !biz) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('new');
+    setSearchParams(next, { replace: true });
+    if (blockIfNeeded()) return;
+    setEditExpense(null);
+    setShowAddModal(true);
+  }, [wantsNewExpense, biz, searchParams, setSearchParams, blockIfNeeded]);
 
   const fetchDaily = () => {
     if (!biz) return;
@@ -454,52 +470,96 @@ export default function Expenses() {
 
       {/* Filters */}
       <div className="space-y-3">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-              hasActiveFilters
-                ? 'border-primary-300 bg-primary-50 text-primary-700'
-                : 'border-gray-300 text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            <Filter className="h-4 w-4" />
-            Filters
-            {hasActiveFilters && (
-              <span className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-600 text-xs text-white">
-                {[filterCat, filterStartDate, filterEndDate].filter(Boolean).length}
-              </span>
-            )}
-          </button>
-          {hasActiveFilters && (
-            <button onClick={clearFilters} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
-              <XCircle className="h-4 w-4" /> Clear all
+        {isBelowMd ? (
+          <MobileFilterChips
+            activeCount={[filterCat, filterStartDate, filterEndDate].filter(Boolean).length}
+            chips={[
+              ...(filterCat
+                ? [{ id: 'cat', label: formatCategoryLabel(filterCat), onRemove: () => { setFilterCat(''); setPage(1); } }]
+                : []),
+              ...((filterStartDate || filterEndDate)
+                ? [{ id: 'dates', label: `${filterStartDate || '…'} → ${filterEndDate || '…'}`, onRemove: () => { setFilterStartDate(''); setFilterEndDate(''); setPage(1); } }]
+                : []),
+            ] as FilterChipItem[]}
+            onOpenFilters={() => setShowFilters(!showFilters)}
+            onClearAll={clearFilters}
+            resultLabel={pagination ? `${pagination.total} total` : undefined}
+          />
+        ) : (
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                hasActiveFilters
+                  ? 'border-primary-300 bg-primary-50 text-primary-700'
+                  : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              <Filter className="h-4 w-4" />
+              Filters
+              {hasActiveFilters && (
+                <span className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-600 text-xs text-white">
+                  {[filterCat, filterStartDate, filterEndDate].filter(Boolean).length}
+                </span>
+              )}
             </button>
-          )}
-          {pagination && <span className="ml-auto font-body text-xs text-gray-400">{pagination.total} total</span>}
-        </div>
+            {hasActiveFilters && (
+              <button type="button" onClick={clearFilters} className="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700">
+                <XCircle className="h-4 w-4" /> Clear all
+              </button>
+            )}
+            {pagination && <span className="ml-auto font-body text-xs text-gray-400">{pagination.total} total</span>}
+          </div>
+        )}
 
-        {showFilters && (
-          <Card className="py-4">
+        {(() => {
+          const filterFields = (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-gray-500">Category</label>
-                <select value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setPage(1); }} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
+                <select value={filterCat} onChange={(e) => { setFilterCat(e.target.value); setPage(1); }} className="block min-h-[44px] md:min-h-0 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500">
                   <option value="">All Categories</option>
                   {CATEGORIES.map((c) => <option key={c} value={c}>{formatCategoryLabel(c)}</option>)}
                 </select>
               </div>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-gray-500">From</label>
-                <input type="date" value={filterStartDate} onChange={(e) => { setFilterStartDate(e.target.value); setPage(1); }} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                <input type="date" value={filterStartDate} onChange={(e) => { setFilterStartDate(e.target.value); setPage(1); }} className="block min-h-[44px] md:min-h-0 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
               </div>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-gray-500">To</label>
-                <input type="date" value={filterEndDate} onChange={(e) => { setFilterEndDate(e.target.value); setPage(1); }} className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
+                <input type="date" value={filterEndDate} onChange={(e) => { setFilterEndDate(e.target.value); setPage(1); }} className="block min-h-[44px] md:min-h-0 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500" />
               </div>
             </div>
-          </Card>
-        )}
+          );
+
+          if (isBelowMd) {
+            return (
+              <BottomSheet
+                isOpen={showFilters}
+                onClose={() => setShowFilters(false)}
+                title="Filter Expenses"
+                footer={
+                  <div className="flex items-center gap-2">
+                    {hasActiveFilters && (
+                      <Button variant="secondary" subscriptionExempt={true} onClick={clearFilters} className="min-h-[44px]">
+                        Reset
+                      </Button>
+                    )}
+                    <Button subscriptionExempt={true} onClick={() => setShowFilters(false)} className="min-h-[44px] flex-1">
+                      Show Results
+                    </Button>
+                  </div>
+                }
+              >
+                {filterFields}
+              </BottomSheet>
+            );
+          }
+
+          return showFilters ? <Card className="py-4">{filterFields}</Card> : null;
+        })()}
       </div>
 
       {/* Table */}
@@ -604,13 +664,15 @@ export default function Expenses() {
                     </span>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => {
                         if (blockIfNeeded()) return;
                         openEdit(exp);
                       }}
                       disabled={writesBlocked}
-                      className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
                       title={writesBlocked ? 'Upgrade your plan to enable this action' : 'Edit expense'}
+                      aria-label="Edit expense"
                     >
                       <Pencil className="h-4 w-4" />
                     </button>
@@ -647,8 +709,9 @@ export default function Expenses() {
             </h2>
             <div className="flex items-center gap-1">
               <button
+                type="button"
                 onClick={() => shiftDay(-1)}
-                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                 aria-label="Previous day"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -658,20 +721,22 @@ export default function Expenses() {
                 value={dailyDate}
                 max={todayStr}
                 onChange={(e) => setDailyDate(e.target.value)}
-                className="rounded-lg border border-gray-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="min-h-[40px] rounded-lg border border-gray-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
               <button
+                type="button"
                 onClick={() => shiftDay(1)}
                 disabled={dailyDate >= todayStr}
-                className="rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Next day"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
               {dailyDate !== todayStr && (
                 <button
+                  type="button"
                   onClick={() => setDailyDate(todayStr)}
-                  className="ml-1 rounded-lg px-2 py-1 text-xs font-medium text-primary-600 hover:bg-primary-50"
+                  className="ml-1 min-h-[40px] rounded-lg px-2.5 py-1 text-xs font-medium text-primary-600 hover:bg-primary-50"
                 >
                   Today
                 </button>
@@ -680,7 +745,7 @@ export default function Expenses() {
           </div>
 
           {dailyLoading && !daily ? (
-            <div className="py-6 text-center text-sm text-gray-400">Loading daily summary...</div>
+            <CardListSkeleton rows={3} />
           ) : !daily ? (
             <div className="py-6 text-center text-sm text-gray-400">Could not load daily summary.</div>
           ) : (
@@ -740,7 +805,45 @@ export default function Expenses() {
                   <p className="mt-2 font-body text-sm text-gray-400">No expenses recorded for this day.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto rounded-md border border-gray-200">
+                <>
+                <div className="md:hidden space-y-2.5">
+                  {daily.transactions.map((t) => (
+                    <MobileListRow
+                      key={t.id}
+                      title={formatCategoryLabel(t.category)}
+                      subtitle={t.description || '—'}
+                      meta={formatDate(t.expenseDate)}
+                      badge={
+                        t.isDeductible ? (
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                            Deductible
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">
+                            Exempt
+                          </span>
+                        )
+                      }
+                      amount={renderExpenseAmount(Number(t.amount), t.quantity, t.unitPrice)}
+                      actions={
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (blockIfNeeded()) return;
+                            openEdit(t as unknown as Expense);
+                          }}
+                          disabled={writesBlocked}
+                          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:opacity-50"
+                          aria-label="Edit Expense"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      }
+                    />
+                  ))}
+                </div>
+
+                <div className="hidden md:block overflow-x-auto rounded-md border border-gray-200">
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-gray-100 text-left text-xs font-medium uppercase tracking-wider text-gray-400">
@@ -800,6 +903,7 @@ export default function Expenses() {
                     </tbody>
                   </table>
                 </div>
+                </>
               )}
             </div>
           )}

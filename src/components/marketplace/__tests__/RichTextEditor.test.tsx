@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useLayoutEffect, useRef } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { RichTextEditor } from '@/components/marketplace/RichTextEditor.tsx';
 
 describe('RichTextEditor', () => {
@@ -84,5 +85,57 @@ describe('RichTextEditor', () => {
 
     rerender(<RichTextEditor value='<p>Hi</p>' onChange={vi.fn()} />);
     expect(screen.getByText(/2 \/ 120 chars \(10\+ required; 120\+ recommended\)/i)).toBeInTheDocument();
+  });
+
+  it('recovers when TipTap publishes an editor instance that has already been destroyed', async () => {
+    const { container, rerender } = render(
+      <RichTextEditor value='<p>First description.</p>' onChange={vi.fn()} />
+    );
+
+    // TipTap attaches the live instance to its DOM node. Destroying it while the
+    // component still holds the reference reproduces the lazy/Suspense and
+    // StrictMode remount race: destroy() nulls `schema` while `state` keeps the
+    // last document, so getText() threw "Cannot read properties of null
+    // (reading 'nodes')" from the value-sync effect.
+    const editorDom = container.querySelector('.ProseMirror') as unknown as {
+      editor?: { destroy: () => void };
+    };
+    expect(editorDom.editor).toBeDefined();
+
+    act(() => {
+      editorDom.editor!.destroy();
+    });
+
+    expect(() =>
+      rerender(<RichTextEditor value='<p>Second description.</p>' onChange={vi.fn()} />)
+    ).not.toThrow();
+
+    // Recovery matters as much as not throwing: the editor has to come back
+    // usable, otherwise the description box stays dead until a manual reload.
+    expect(await screen.findByText(/Second description/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bold' })).toBeEnabled();
+  });
+
+  it('never reads an editor destroyed between render and effects', async () => {
+    // Parent layout effects run after the child's layout effects but before its
+    // passive effects, so this kills the instance inside the exact window that
+    // a render-time-only `isDestroyed` check cannot see.
+    function Harness() {
+      const hostRef = useRef<HTMLDivElement>(null);
+      useLayoutEffect(() => {
+        const instance = hostRef.current?.querySelector('.ProseMirror') as
+          | (HTMLElement & { editor?: { destroy: () => void } })
+          | null;
+        instance?.editor?.destroy();
+      }, []);
+      return (
+        <div ref={hostRef}>
+          <RichTextEditor value='<p>Destroyed mid-mount.</p>' onChange={vi.fn()} />
+        </div>
+      );
+    }
+
+    expect(() => render(<Harness />)).not.toThrow();
+    expect(await screen.findByText(/Destroyed mid-mount/)).toBeInTheDocument();
   });
 });

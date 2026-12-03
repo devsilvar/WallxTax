@@ -151,12 +151,12 @@ export default function StatementExportModal({
   };
 
   return createPortal(
-    <div className='fixed inset-0 z-[9999] w-screen h-screen min-h-screen flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs overflow-hidden'>
+    <div className='fixed inset-0 z-[9999] w-screen h-screen h-dvh flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs overflow-hidden'>
       {/* Backdrop */}
       <div className='absolute inset-0 cursor-default' onClick={onClose} />
 
       {/* Modal Dialog */}
-      <div className='relative z-10 w-full max-w-lg max-h-[88vh] flex flex-col rounded-none bg-white shadow-2xl border border-gray-300 animate-in fade-in zoom-in-95 duration-150'>
+      <div className='relative z-10 w-full max-w-lg max-h-[92dvh] sm:max-h-[88dvh] flex flex-col rounded-t-2xl sm:rounded-none bg-white shadow-2xl border border-gray-300 animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 duration-200 pb-safe sm:pb-0'>
         {/* Pinned Header */}
         <div className='flex items-center justify-between border-b border-gray-200 px-5 py-4 shrink-0 bg-gray-50/50'>
           <div className='flex items-center gap-2.5'>
@@ -178,7 +178,7 @@ export default function StatementExportModal({
           <button
             type='button'
             onClick={onClose}
-            className='rounded-none border border-transparent p-1.5 text-gray-400 hover:border-gray-300 hover:bg-gray-100 hover:text-gray-700 transition-colors'
+            className='flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center rounded-none border border-transparent p-1.5 text-gray-400 hover:border-gray-300 hover:bg-gray-100 hover:text-gray-700 transition-colors'
             aria-label='Close'
           >
             <X className='h-4 w-4' />

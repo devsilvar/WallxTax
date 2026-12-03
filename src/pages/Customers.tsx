@@ -21,6 +21,7 @@ import toast from 'react-hot-toast';
 import Card from '@/components/ui/Card.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Modal from '@/components/ui/Modal.tsx';
+import { MobileListRow } from '@/components/mobile/MobileListRow.tsx';
 import PhoneInput from '@/components/ui/PhoneInput.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import { TableSkeleton } from '@/components/ui/Skeleton.tsx';
@@ -557,7 +558,61 @@ export default function Customers() {
               message="No voucher transactions recorded yet. Activity will appear here when cash change is deposited or vouchers are redeemed."
             />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+            <>
+            <div className="md:hidden space-y-2.5">
+              {activities.map((act) => {
+                const badgeMap: Record<string, { label: string; cls: string }> = {
+                  change_credit: {
+                    label: 'Change Deposit',
+                    cls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                  },
+                  sale_debit: {
+                    label: 'Voucher Redeemed',
+                    cls: 'bg-teal-100 text-teal-800 border-teal-200',
+                  },
+                  top_up: {
+                    label: 'Top-Up Deposit',
+                    cls: 'bg-blue-100 text-blue-800 border-blue-200',
+                  },
+                  adjustment: {
+                    label: 'Adjustment',
+                    cls: 'bg-purple-100 text-purple-800 border-purple-200',
+                  },
+                };
+                const badge = badgeMap[act.type] || {
+                  label: act.type,
+                  cls: 'bg-gray-100 text-gray-700 border-gray-200',
+                };
+                const isCredit =
+                  act.type === 'change_credit' ||
+                  act.type === 'top_up' ||
+                  (act.type === 'adjustment' && act.balanceAfter > act.balanceBefore);
+                const receiptPrefix = act.receiptNumber ? `#${act.receiptNumber} · ` : '';
+
+                return (
+                  <MobileListRow
+                    key={act.id}
+                    title={act.customerName}
+                    badge={
+                      <span
+                        className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.cls}`}
+                      >
+                        {badge.label}
+                      </span>
+                    }
+                    subtitle={`${receiptPrefix}${act.notes || `By ${act.performerName}`}`}
+                    meta={`${formatDateTime(act.createdAt)} · Bal ${formatNaira(act.balanceAfter)}`}
+                    amount={
+                      <span className={isCredit ? 'text-emerald-700' : 'text-rose-700'}>
+                        {isCredit ? '+' : '-'} {formatNaira(act.amount)}
+                      </span>
+                    }
+                  />
+                );
+              })}
+            </div>
+
+            <div className="hidden md:block overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
               <table className="min-w-full divide-y divide-gray-200 text-xs">
                 <thead className="bg-gray-50">
                   <tr>
@@ -661,6 +716,7 @@ export default function Customers() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       )}

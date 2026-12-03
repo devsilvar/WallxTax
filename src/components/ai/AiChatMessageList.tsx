@@ -47,11 +47,11 @@ export default function AiChatMessageList({
   onScrollToBottom,
 }: AiChatMessageListProps) {
   return (
-    <div className='relative flex-1'>
+    <div className='relative min-h-0 flex-1 overflow-hidden'>
       <div ref={scrollerRef} className='h-full overflow-y-auto'>
-        <div className='mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8'>
+        <div className='mx-auto max-w-3xl px-4 py-4 sm:px-6 sm:py-8'>
           {messages.length === 0 ? (
-            <div className='flex min-h-[60vh] flex-col justify-center'>
+            <div className='flex min-h-full flex-col justify-center py-2 lg:min-h-[60vh]'>
               <div className='mb-8 text-center'>
                 <div className='mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gray-900 text-white'>
                   <ChartLine className='h-5 w-5' />

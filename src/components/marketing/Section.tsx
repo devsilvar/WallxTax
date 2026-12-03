@@ -43,11 +43,11 @@ export function SectionHeader({
 
   return (
     <ScrollReveal
-      className={`mb-10 sm:mb-14 ${isCenter ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl text-left'} ${className}`}
+      className={`mb-8 sm:mb-12 lg:mb-14 ${isCenter ? 'mx-auto max-w-3xl text-center' : 'max-w-2xl text-left'} ${className}`}
     >
       {eyebrow && (
         <div
-          className={`inline-flex items-center gap-2 rounded-full bg-primary-50/80 border border-primary-200/60 px-3.5 py-1 mb-3.5 sm:mb-4 shadow-2xs`}
+          className={`inline-flex items-center gap-2 rounded-full bg-primary-50/80 border border-primary-200/60 px-3.5 py-1 mb-3 sm:mb-4 shadow-2xs`}
         >
           {eyebrowIcon}
           <span className='text-xs font-semibold tracking-wide text-primary-700 uppercase'>
@@ -56,7 +56,7 @@ export function SectionHeader({
         </div>
       )}
 
-      <h2 className='text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight sm:leading-snug'>
+      <h2 className='text-balance text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight sm:leading-snug'>
         {renderTitle()}
       </h2>
 
@@ -96,7 +96,7 @@ export function SectionContainer({
   return (
     <section
       id={id}
-      className={`relative py-16 sm:py-20 lg:py-24 overflow-hidden ${bgClass} ${className}`}
+      className={`relative py-12 sm:py-16 lg:py-24 overflow-hidden ${bgClass} ${className}`}
     >
       <div className='mx-auto max-w-7xl px-4 sm:px-6'>{children}</div>
     </section>

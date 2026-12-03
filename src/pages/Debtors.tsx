@@ -317,7 +317,7 @@ export default function Debtors() {
 
       {/* ── Filters ──────────────────────────────────────────────── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
+        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0">
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.key;
             return (
@@ -542,9 +542,9 @@ export default function Debtors() {
                                 }}
                                 disabled={writesBlocked}
                                 aria-label={`Send WhatsApp reminder to ${c.customerName}`}
-                                className="relative z-20 flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="relative z-20 flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-gray-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                               >
-                                <MessageCircle className="h-3.5 w-3.5" />
+                                <MessageCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                               </button>
                             )}
                             {open && (
@@ -557,12 +557,12 @@ export default function Debtors() {
                                     : 'Add an email address to send debt information'
                                 }
                                 aria-label={`Email debt info to ${c.customerName}`}
-                                className="relative z-20 flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:text-primary-600 hover:bg-primary-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="relative z-20 flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-gray-400 hover:text-primary-600 hover:bg-primary-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 {sendingEmailId === c.id ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-600" />
+                                  <Loader2 className="h-4 w-4 sm:h-3.5 sm:w-3.5 animate-spin text-primary-600" />
                                 ) : (
-                                  <Mail className="h-3.5 w-3.5" />
+                                  <Mail className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                                 )}
                               </button>
                             )}
@@ -574,9 +574,9 @@ export default function Debtors() {
                                 }}
                                 disabled={writesBlocked}
                                 aria-label={`Record payment from ${c.customerName}`}
-                                className="relative z-20 flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                className="relative z-20 flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-lg text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                               >
-                                <CreditCard className="h-3.5 w-3.5" />
+                                <CreditCard className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                               </button>
                             )}
                           </div>

@@ -467,9 +467,9 @@ export default function Home() {
       </section>
 
       {/* ── 2. Stat Strip ── */}
-      <section className='bg-gray-50 border-y border-gray-200 py-10 sm:py-12'>
+      <section className='bg-gray-50 border-y border-gray-200 py-8 sm:py-12'>
         <div className='mx-auto max-w-7xl px-4 sm:px-6'>
-          <div className='grid grid-cols-2 md:grid-cols-4 gap-6 lg:gap-8'>
+          <div className='grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-6 lg:gap-8'>
             {[
               { value: '7.5%', label: 'Standard VAT Rate', detail: 'Plus profit tax on earnings' },
               { value: '100%', label: 'NRS Compliant', detail: 'FIRS audit trail' },
@@ -477,14 +477,14 @@ export default function Home() {
               { value: '₦0', label: 'Free Tier to Start', detail: 'Essential features included' },
             ].map((stat, i) => (
               <ScrollReveal key={stat.label} delay={i * 50}>
-                <div className='text-left border-l-2 border-primary-500 pl-4 py-1'>
-                  <div className='text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight'>
+                <div className='text-left border-l-2 border-primary-500 pl-3.5 sm:pl-4 py-1'>
+                  <div className='text-2xl sm:text-3xl lg:text-4xl font-extrabold text-gray-900 tracking-tight tabular-nums'>
                     {stat.value}
                   </div>
                   <div className='text-sm font-semibold text-gray-800 mt-0.5'>
                     {stat.label}
                   </div>
-                  <div className='text-xs text-gray-500 mt-0.5'>
+                  <div className='text-xs text-gray-600 mt-0.5'>
                     {stat.detail}
                   </div>
                 </div>
@@ -504,7 +504,7 @@ export default function Home() {
           subtitle='Built specifically for the everyday financial workflow of African sole proprietors and registered companies.'
         />
 
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7'>
+        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-7'>
           {[
             {
               icon: TrendingUp,
@@ -550,13 +550,13 @@ export default function Home() {
             },
           ].map((item, i) => (
             <ScrollReveal key={item.title} delay={i * 50}>
-              <div className='h-full flex flex-col justify-between rounded-xl border border-gray-200/90 bg-white p-6 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200'>
+              <div className='h-full flex flex-col justify-between rounded-xl border border-gray-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200'>
                 <div>
                   <div className='flex items-center justify-between mb-4'>
                     <div className='flex h-11 w-11 items-center justify-center rounded-lg bg-primary-50 text-primary-700 border border-primary-100'>
                       <item.icon className='h-5 w-5' />
                     </div>
-                    <span className='text-[11px] font-semibold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700'>
+                    <span className='text-xs font-semibold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700'>
                       {item.badge}
                     </span>
                   </div>
@@ -572,12 +572,12 @@ export default function Home() {
           ))}
         </div>
 
-        <div className='mt-10 text-center'>
+        <div className='mt-8 sm:mt-10 text-center'>
           <Link
             to='/about'
             onMouseEnter={() => prefetchRoute('/about')}
             onFocus={() => prefetchRoute('/about')}
-            className='inline-flex items-center gap-1.5 text-sm font-semibold text-primary-600 hover:text-primary-700'
+            className='inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold text-primary-600 hover:bg-primary-50/70 hover:text-primary-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
           >
             <span>Explore our full architecture & compliance story</span>
             <ChevronRight className='h-4 w-4' />
@@ -595,12 +595,12 @@ export default function Home() {
           subtitle='Designed for African business owners who need speed and clarity, not complicated accounting spreadsheets.'
         />
 
-        <div className='grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8'>
+        <div className='grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8'>
           {howItWorksSteps.map((step) => (
             <ScrollReveal key={step.title} delay={step.stepNum * 60}>
               <div className='h-full flex flex-col rounded-xl border border-gray-200 bg-white overflow-hidden shadow-2xs hover:shadow-md transition-all'>
                 {/* Image */}
-                <div className='relative h-44 overflow-hidden bg-gray-100'>
+                <div className='relative aspect-[16/10] sm:aspect-auto sm:h-44 overflow-hidden bg-gray-100'>
                   <picture>
                     <source type='image/webp' srcSet={step.webpMd} />
                     <img
@@ -608,6 +608,7 @@ export default function Home() {
                       alt={step.title}
                       className='w-full h-full object-cover'
                       loading='lazy'
+                      decoding='async'
                     />
                   </picture>
                   <div className='absolute top-3 left-3 flex h-7 w-7 items-center justify-center rounded-full bg-white text-gray-900 text-xs font-bold shadow-2xs border border-gray-200'>
@@ -778,27 +779,33 @@ export default function Home() {
       </section>
 
       {/* ── 5b. Other WallX services ── */}
-<section className='max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12'>
-<ScrollReveal>
-<div className='rounded-2xl border border-gray-200 bg-gradient-to-br from-primary-50/60 to-white p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
-<div>
-<h3 className='text-lg sm:text-xl font-bold text-gray-900'>Explore more WallX services</h3>
-<p className='mt-1 text-sm text-gray-600'>WallX powers payments, credit, and commerce tools for African businesses. Visit our services hub.</p>
-</div>
-<a
-href='https://externalwallx.vercel.app/'
-target='_blank'
-rel='noopener noreferrer'
-className='inline-flex items-center gap-2 rounded-xl bg-primary-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 transition-colors'
->
-Visit WallX Services
-<ExternalLink className='h-4 w-4' />
-</a>
-</div>
-</ScrollReveal>
-</section>
+      <section className='bg-white py-10 sm:py-14'>
+        <div className='mx-auto max-w-7xl px-4 sm:px-6'>
+          <ScrollReveal>
+            <div className='rounded-2xl border border-primary-200/70 bg-gradient-to-br from-primary-50/60 via-white to-white p-5 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5'>
+              <div className='max-w-2xl'>
+                <h3 className='text-lg sm:text-xl font-bold text-gray-900'>
+                  Explore more WallX services
+                </h3>
+                <p className='mt-1.5 text-sm text-gray-600 leading-relaxed'>
+                  WallX powers payments, credit, and commerce tools for African businesses. Visit our services hub.
+                </p>
+              </div>
+              <a
+                href='https://externalwallx.vercel.app/'
+                target='_blank'
+                rel='noopener noreferrer'
+                className='w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-primary-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 transition-colors active:scale-[0.98] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2'
+              >
+                <span>Visit WallX Services</span>
+                <ExternalLink className='h-4 w-4' />
+              </a>
+            </div>
+          </ScrollReveal>
+        </div>
+      </section>
 
-{/* ── 6. Final CTA ── */}
+      {/* ── 6. Final CTA ── */}
       <FinalCta
         title='Start tracking your business and staying compliant today.'
         accentWord='compliant'

@@ -331,7 +331,7 @@ export default function Settings() {
   };
 
   return (
-    <div className='space-y-7 pb-8'>
+    <div className='min-w-0 space-y-7 pb-8'>
       {/* Minimal header with breadcrumb feel */}
       <header className='border-b border-gray-100 pb-4'>
         <div className='flex items-baseline gap-2 mb-1'>
@@ -347,7 +347,7 @@ export default function Settings() {
       </header>
 
       {/* Offset split-screen layout (asymmetric) */}
-      <div className='grid gap-8 lg:grid-cols-[220px_1fr] lg:gap-12'>
+      <div className='grid grid-cols-1 min-w-0 gap-8 lg:grid-cols-[220px_1fr] lg:gap-12'>
         {/* Minimal sidebar nav (desktop) - no boxes, just text */}
         <nav aria-label='Settings sections' className='hidden lg:block'>
           <ul className='space-y-0.5 sticky top-4'>
@@ -389,15 +389,15 @@ export default function Settings() {
         </nav>
 
         {/* Mobile nav - underline style instead of pills */}
-        <div className='lg:hidden -mx-4 sm:mx-0 border-b border-gray-200'>
-          <div className='flex px-4 sm:px-0'>
+        <div className='lg:hidden min-w-0 -mx-3 sm:mx-0 border-b border-gray-200'>
+          <div className='flex overflow-x-auto no-scrollbar px-3 sm:px-0'>
             {visibleTabs.map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id;
               return (
                 <button
                   key={id}
                   onClick={() => handleTabChange(id)}
-                  className={`relative flex items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium transition-colors border-b-2 -mb-px ${
+                  className={`relative flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-2.5 text-[13px] font-medium transition-colors border-b-2 -mb-px ${
                     isActive
                       ? 'text-gray-900 border-gray-900'
                       : 'text-gray-500 border-transparent hover:text-gray-700'

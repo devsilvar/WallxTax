@@ -72,9 +72,9 @@ export default function AuthLayout() {
   }, [location.pathname]);
 
   return (
-    <div className='min-h-screen w-full flex flex-col lg:flex-row bg-gray-50/70'>
+    <div className='min-h-screen min-h-dvh w-full flex flex-col lg:flex-row bg-gray-50/70'>
       {/* Left panel — branding & value proposition (strictly 55% width on desktop, joined in whole-page flow) */}
-      <div className='hidden lg:flex lg:w-[55%] min-h-screen relative overflow-hidden bg-gradient-to-br from-violet-600 via-purple-700 to-indigo-950 flex-col justify-between p-8 xl:p-12 2xl:p-16'>
+      <div className='hidden lg:flex lg:w-[55%] min-h-screen min-h-dvh relative overflow-hidden bg-gradient-to-br from-violet-600 via-purple-700 to-indigo-950 flex-col justify-between p-8 xl:p-12 2xl:p-16'>
         {/* Background ambient accents */}
         <div className='absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_20%_0%,rgba(168,85,247,0.35),transparent)] pointer-events-none' />
         <div className='absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_80%_100%,rgba(99,102,241,0.25),transparent)] pointer-events-none' />
@@ -199,7 +199,7 @@ export default function AuthLayout() {
       </div>
 
       {/* Right panel — form (strictly 45% width on desktop, full width on mobile, joined in whole-page flow) */}
-      <div className='flex flex-1 lg:flex-none lg:w-[45%] w-full min-h-screen flex-col items-center justify-between px-6 sm:px-10 lg:px-8 xl:px-12 py-8 sm:py-12 bg-gray-50/70'>
+      <div className='flex flex-1 lg:flex-none lg:w-[45%] w-full min-h-screen min-h-dvh flex-col items-center justify-between px-6 sm:px-10 lg:px-8 xl:px-12 pt-8 pb-[calc(2rem_+_env(safe-area-inset-bottom,0px))] sm:pt-12 sm:pb-[calc(3rem_+_env(safe-area-inset-bottom,0px))] bg-gray-50/70'>
         {/* Mobile logo header */}
         <div className='mb-8 sm:mb-10 lg:hidden text-center shrink-0'>
           <Link

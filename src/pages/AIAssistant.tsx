@@ -282,7 +282,7 @@ export default function AIAssistant() {
     .find((m) => m.role === 'assistant')?.id;
 
   return (
-    <div className='flex h-[calc(100vh-4rem)] bg-gray-50/70'>
+    <div className='flex h-ai-chat-shell min-h-[240px] lg:min-h-[380px] overflow-hidden rounded-xl border border-gray-200/80 bg-gray-50/70'>
       {drawerOpen && (
         <div
           className='fixed inset-0 z-30 bg-gray-900/20 lg:hidden'
@@ -300,16 +300,17 @@ export default function AIAssistant() {
         onDeleteChat={deleteChat}
       />
       {/* ── Conversation ────────────────────────────────────────── */}
-      <div className='flex min-w-0 flex-1 flex-col'>
+      <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
         <header className='shrink-0 border-b border-gray-200 bg-white/80 backdrop-blur-sm'>
           <div className='flex h-14 items-center justify-between gap-2 px-3 sm:px-5'>
-            <div className='flex min-w-0 items-center gap-2.5'>
+            <div className='flex min-w-0 items-center gap-2 sm:gap-2.5'>
               <button
+                type='button'
                 onClick={() => setDrawerOpen((d) => !d)}
                 aria-label='Toggle chat history'
-                className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden'
+                className='-ml-1.5 flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 lg:hidden'
               >
-                <PanelLeft className='h-4 w-4' />
+                <PanelLeft className='h-5 w-5' />
               </button>
               <div className='flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-900 text-white'>
                 <ChartLine className='h-4 w-4' />
@@ -324,8 +325,9 @@ export default function AIAssistant() {
               </div>
             </div>
             <button
+              type='button'
               onClick={startNewChat}
-              className='inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900'
+              className='inline-flex min-h-[40px] sm:min-h-0 shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50 hover:text-gray-900'
             >
               <Plus className='h-3.5 w-3.5' />
               <span className='hidden sm:inline'>New chat</span>
@@ -348,9 +350,9 @@ export default function AIAssistant() {
         />
         {/* ── Composer ───────────────────────────────────────────── */}
         <div className='shrink-0 border-t border-gray-200 bg-white/80 backdrop-blur-sm'>
-          <div className='mx-auto max-w-3xl px-4 py-3.5 sm:px-6'>
+          <div className='mx-auto max-w-3xl px-3 py-2.5 sm:px-6 sm:py-3.5'>
             <div
-              className={`flex items-end gap-2 border border-gray-200 bg-white p-2 transition-all duration-150 focus-within:border-gray-400 ${
+              className={`flex items-end gap-2 border border-gray-200 bg-white p-1.5 sm:p-2 transition-all duration-150 focus-within:border-gray-400 ${
                 expanded ? 'rounded-3xl' : 'rounded-full'
               }`}
             >
@@ -370,10 +372,11 @@ export default function AIAssistant() {
                 className='max-h-40 min-h-[2.25rem] flex-1 resize-none bg-transparent px-3 py-1.5 text-[0.9375rem] leading-relaxed text-gray-900 placeholder:text-gray-400 focus:outline-hidden disabled:opacity-60'
               />
               <button
+                type='button'
                 onClick={() => sendMessage(input)}
                 disabled={!input.trim() || loading || writesBlocked}
                 aria-label='Send message'
-                className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white transition-all hover:bg-gray-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400'
+                className='flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-full bg-gray-900 text-white transition-all hover:bg-gray-700 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400'
               >
                 {loading ? (
                   <Loader2 className='h-4 w-4 animate-spin' />

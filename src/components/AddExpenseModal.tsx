@@ -198,6 +198,7 @@ export default function AddExpenseModal({
       isOpen={isOpen}
       onClose={onClose}
       dismissible={!saving}
+      mobileSheet={true}
       title={isEdit ? 'Edit Expense' : 'New Expense'}
       subtitle='Money your business spends'
       icon={<PieChart className='h-5 w-5 text-warning-500' />}

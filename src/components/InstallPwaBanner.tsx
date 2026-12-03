@@ -141,7 +141,7 @@ export default function InstallPwaBanner() {
     <aside
       role="region"
       aria-label="Install WallXERP app"
-      className="fixed bottom-4 left-4 right-4 z-40 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm rounded-2xl border border-violet-200 bg-white p-4 shadow-xl ring-1 ring-black/5"
+      className="pwa-banner-offset fixed bottom-4 left-4 right-4 z-40 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm rounded-2xl border border-violet-200 bg-white p-4 shadow-xl ring-1 ring-black/5"
     >
       <div className="flex items-start gap-3">
         <img

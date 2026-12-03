@@ -87,11 +87,11 @@ export const PayoutDetailPanel: React.FC<PayoutDetailPanelProps> = ({
   return createPortal(
     <div
       data-testid="payout-detail-panel"
-      className="fixed inset-0 z-50 overflow-hidden bg-black/40 backdrop-blur-xs flex justify-end animate-fade-in"
+      className="fixed inset-0 z-[9990] overflow-hidden bg-black/40 backdrop-blur-xs flex items-end sm:items-stretch justify-end animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col justify-between animate-slide-left overflow-y-auto"
+        className="w-full sm:max-w-md bg-white max-h-[92dvh] sm:max-h-none sm:h-full rounded-t-2xl sm:rounded-none shadow-2xl flex flex-col justify-between animate-in slide-in-from-bottom-4 sm:animate-slide-left overflow-y-auto pb-safe sm:pb-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -108,7 +108,7 @@ export const PayoutDetailPanel: React.FC<PayoutDetailPanelProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+            className="flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
             aria-label="Close details"
           >
             <X className="h-5 w-5" />

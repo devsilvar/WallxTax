@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
-import { Search, Menu } from 'lucide-react';
+import { Search } from 'lucide-react';
 import Sidebar from './Sidebar.tsx';
 import NotificationBell from './NotificationBell.tsx';
 import MessageBell from './MessageBell.tsx';
@@ -9,6 +9,9 @@ import CurrencySwitcher from './CurrencySwitcher.tsx';
 import CurrencySwitchVeil from './CurrencySwitchVeil.tsx';
 import RouteTransitionLoader from './RouteTransitionLoader.tsx';
 import CommandPalette from '@/components/CommandPalette.tsx';
+import { MobileTabBar } from '@/components/mobile/MobileTabBar.tsx';
+import { MoreNavSheet } from '@/components/mobile/MoreNavSheet.tsx';
+import { QuickActionSheet } from '@/components/mobile/QuickActionSheet.tsx';
 import ReviewPromptModal from '@/components/ReviewPromptModal.tsx';
 import OptimizedLogo from '@/components/ui/OptimizedLogo.tsx';
 import SubscriptionGraceBanner from '@/components/subscription/SubscriptionGraceBanner.tsx';
@@ -30,8 +33,12 @@ export default function AppLayout({
   children?: React.ReactNode;
 } = {}) {
   const location = useLocation();
+  const currentRouteKey = `${location.pathname}${location.search}`;
   const mainContentRef = useRef<HTMLElement>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [quickActionsRoute, setQuickActionsRoute] = useState<string | null>(null);
+  const [moreNavRoute, setMoreNavRoute] = useState<string | null>(null);
+  const quickActionsOpen = quickActionsRoute === currentRouteKey;
+  const moreNavOpen = moreNavRoute === currentRouteKey;
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [showTrialWelcome, setShowTrialWelcome] = useState(false);
   const [welcomeBusinessName, setWelcomeBusinessName] = useState('');
@@ -97,17 +104,22 @@ export default function AppLayout({
     };
   }, [user]);
 
-  // When pathname or tab changes, close mobile sidebar and reset scroll to top
+  // When pathname or tab changes, reset scroll to top
   const currentTab = new URLSearchParams(location.search).get('tab');
   useLayoutEffect(() => {
-    setSidebarOpen(false);
-
     if (mainContentRef.current) {
       mainContentRef.current.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       mainContentRef.current.scrollTop = 0;
     }
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [location.pathname, currentTab]);
+
+  useEffect(() => {
+    document.body.classList.add('has-mobile-tabbar');
+    return () => {
+      document.body.classList.remove('has-mobile-tabbar');
+    };
+  }, []);
 
   // Global Cmd/Ctrl+K → open palette. Escape inside the palette is handled there.
   useEffect(() => {
@@ -128,28 +140,21 @@ export default function AppLayout({
   const pageTitle = resolvePageTitle(location.pathname);
 
   return (
-    <div className='flex h-screen bg-gray-100/50'>
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    <div className='flex h-screen h-dvh bg-gray-100/50'>
+      <Sidebar />
 
-      <div className='flex flex-1 flex-col overflow-hidden'>
+      <div className='flex min-w-0 flex-1 flex-col overflow-hidden'>
         {/* Top bar */}
-        <header className='flex items-center justify-between border-b border-gray-200 bg-white px-4 sm:px-6 py-3'>
-          <div className='flex items-center gap-3'>
-            <button
-              onClick={() => setSidebarOpen(true)}
-              aria-label='Open navigation menu'
-              className='flex h-10 w-10 items-center justify-center rounded-lg hover:bg-gray-100 transition-colors'
-            >
-              <Menu className='h-6 w-6 text-gray-800' />
-            </button>
-            <OptimizedLogo size='md' className='w-8' />
+        <header className='shrink-0 flex items-center justify-between border-b border-gray-200 bg-white px-3 sm:px-6 pb-3 pt-header-safe'>
+          <div className='flex items-center gap-2.5 sm:gap-3 min-w-0'>
+            <OptimizedLogo size='md' className='w-8 shrink-0' />
             {pageTitle && (
-              <h2 className='text-base font-semibold text-gray-900 hidden sm:block'>
+              <h2 className='text-base font-semibold text-gray-900 hidden sm:block truncate'>
                 {pageTitle}
               </h2>
             )}
           </div>
-          <div className='flex items-center gap-2'>
+          <div className='flex items-center gap-1.5 sm:gap-2 shrink-0'>
             <button
               type='button'
               onClick={() => setPaletteOpen(true)}
@@ -167,7 +172,7 @@ export default function AppLayout({
               type='button'
               onClick={() => setPaletteOpen(true)}
               aria-label='Open search'
-              className='md:hidden flex h-10 w-10 items-center justify-center rounded-lg hover:bg-gray-100 transition-colors'
+              className='md:hidden flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-10 sm:w-10 items-center justify-center rounded-lg hover:bg-gray-100 transition-colors'
             >
               <Search className='h-5 w-5 text-gray-600' />
             </button>
@@ -181,15 +186,41 @@ export default function AppLayout({
         <SubscriptionGraceBanner />
 
         {/* Main content */}
-        <main ref={mainContentRef} className='relative flex-1 overflow-y-auto'>
+        <main
+          ref={mainContentRef}
+          className='relative min-h-0 flex-1 overflow-y-auto overscroll-contain-y scroll-pb-tabbar'
+        >
           <CurrencySwitchVeil />
           <Suspense fallback={<RouteTransitionLoader />}>
-            <div className='mx-auto max-w-6xl px-4 py-6'>
+            <div className='mx-auto max-w-6xl px-3 sm:px-4 lg:px-6 pt-4 pb-tabbar-safe lg:py-6'>
               {children || <Outlet />}
             </div>
           </Suspense>
         </main>
       </div>
+
+      <MobileTabBar
+        moreOpen={moreNavOpen}
+        onOpenQuickActions={() => {
+          setMoreNavRoute(null);
+          setQuickActionsRoute(currentRouteKey);
+        }}
+        onOpenMore={() => {
+          setQuickActionsRoute(null);
+          setMoreNavRoute(currentRouteKey);
+        }}
+      />
+
+      <QuickActionSheet
+        isOpen={quickActionsOpen}
+        onClose={() => setQuickActionsRoute(null)}
+      />
+
+      <MoreNavSheet
+        isOpen={moreNavOpen}
+        onClose={() => setMoreNavRoute(null)}
+        onOpenPalette={() => setPaletteOpen(true)}
+      />
 
       <CommandPalette
         isOpen={paletteOpen}

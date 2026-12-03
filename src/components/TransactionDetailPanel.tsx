@@ -269,11 +269,11 @@ export default function TransactionDetailPanel({
         aria-hidden='true'
       />
 
-      {/* Drawer - positioned above backdrop */}
-      <div className='fixed inset-y-0 right-0 max-w-lg w-full bg-white shadow-2xl flex flex-col z-10 pointer-events-auto animate-slide-in-right'>
+      {/* Drawer (bottom sheet on <sm, right drawer on sm+) */}
+      <div className='fixed inset-x-0 bottom-0 max-h-[92dvh] rounded-t-2xl sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:max-h-none sm:max-w-lg sm:rounded-none w-full bg-white shadow-2xl flex flex-col z-10 pointer-events-auto animate-in slide-in-from-bottom-4 sm:animate-slide-in-right pb-safe sm:pb-0'>
         {/* Header */}
-        <div className='px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50'>
-          <div className='flex items-center gap-2'>
+        <div className='px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/50'>
+          <div className='flex items-center gap-2 min-w-0'>
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-full ${
                 isTax
@@ -302,8 +302,10 @@ export default function TransactionDetailPanel({
           </div>
 
           <button
+            type='button'
             onClick={onClose}
-            className='p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors'
+            aria-label='Close details'
+            className='flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors'
           >
             <X className='h-5 w-5' />
           </button>

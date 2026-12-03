@@ -222,6 +222,115 @@ p, td, th, li, label, input, textarea, select {
 .stagger-children > *:nth-child(7) { animation-delay: 360ms; }
 .stagger-children > *:nth-child(8) { animation-delay: 420ms; }
 
+/* ─── Browser surface & safe-area utilities ──────────────── */
+
+::selection {
+  background-color: var(--color-primary-100);
+  color: var(--color-primary-900);
+}
+
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .px-safe {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+
+  .pb-tabbar-safe {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+
+  .scroll-pb-tabbar {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  .overscroll-contain-y {
+    overscroll-behavior-y: contain;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .h-ai-chat-shell {
+    height: calc(100dvh - 10.25rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+
+  .pt-header-safe {
+    padding-top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  }
+
+  .top-app-popover {
+    top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  }
+
+  .top-app-drawer {
+    top: calc(4.3125rem + env(safe-area-inset-top, 0px));
+  }
+
+  .pt-marketing-safe {
+    padding-top: calc(4.3125rem + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (min-width: 640px) {
+  .pt-marketing-safe {
+    padding-top: calc(4.5625rem + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (min-width: 1024px) {
+  .h-ai-chat-shell {
+    height: calc(100dvh - 7rem);
+  }
+
+  .pt-marketing-safe {
+    padding-top: calc(5.0625rem + env(safe-area-inset-top, 0px));
+  }
+}
+
+@media (max-width: 1023px) {
+  body.has-mobile-tabbar .pwa-banner-offset {
+    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-blob-morph,
+  .animate-bounce-gentle,
+  .animate-sway,
+  .animate-float,
+  .animate-float-delayed,
+  .animate-glow,
+  .animate-wiggle,
+  .animate-gradient,
+  .animate-shimmer,
+  .animate-pulse-soft {
+    animation: none !important;
+  }
+
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-slide-in-right,
+  .animate-scale-in,
+  .stagger-children > * {
+    animation-duration: 120ms !important;
+    animation-delay: 0ms !important;
+  }
+}
+
 /* Scrollbar polish */
 /* Sidebar open — lock body scroll on mobile */
 @media (max-width: 767px) {

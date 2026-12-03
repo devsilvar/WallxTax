@@ -207,8 +207,18 @@ export function RichTextEditor({
     },
   });
 
+  // TipTap v3 publishes an instance for a moment after destroying it:
+  // `destroy()` nulls `schema` and `commandManager` while `state` still returns
+  // the last document, so any read (`getText`, `getHTML`, `isActive`, `chain`)
+  // throws "Cannot read properties of null (reading 'nodes')". That window opens
+  // during the React.lazy/Suspense mount of this component, and the instance can
+  // die *between* a render and the effects that render scheduled — so checking
+  // only at render time is not enough. Every read re-checks `isDestroyed` at the
+  // moment it touches the editor; `liveEditor` is only for render-time UI.
+  const liveEditor = editor && !editor.isDestroyed ? editor : null;
+
   useEffect(() => {
-    if (!editor) {
+    if (!editor || editor.isDestroyed) {
       return;
     }
     editor.setEditable(!disabled);
@@ -216,7 +226,7 @@ export function RichTextEditor({
 
   // Synchronize external value updates (e.g., edit modal switches item or restores/discards draft)
   useEffect(() => {
-    if (!editor) {
+    if (!editor || editor.isDestroyed) {
       return;
     }
     if (value === lastEmittedRef.current) {
@@ -233,9 +243,9 @@ export function RichTextEditor({
   }, [editor, value]);
 
   const activeFlags = useEditorState({
-    editor,
+    editor: liveEditor,
     selector: ({ editor: snap }): ActiveFlags => {
-      if (!snap) {
+      if (!snap || snap.isDestroyed) {
         return {
           bold: false,
           italic: false,
@@ -267,7 +277,7 @@ export function RichTextEditor({
   });
 
   const handleOpenLinkPopover = useCallback(() => {
-    if (!editor) {
+    if (!editor || editor.isDestroyed) {
       return;
     }
     const existingHref = editor.getAttributes('link').href;
@@ -277,7 +287,7 @@ export function RichTextEditor({
   }, [editor]);
 
   const handleApplyLink = useCallback(() => {
-    if (!editor) {
+    if (!editor || editor.isDestroyed) {
       return;
     }
     const result = validateLinkUrl(linkInput);
@@ -291,7 +301,7 @@ export function RichTextEditor({
   }, [editor, linkInput]);
 
   const handleRemoveLink = useCallback(() => {
-    if (!editor) {
+    if (!editor || editor.isDestroyed) {
       return;
     }
     editor.chain().focus().extendMarkRange('link').unsetLink().run();
@@ -321,8 +331,8 @@ export function RichTextEditor({
               <button
                 key={item.key}
                 type='button'
-                disabled={disabled || mode === 'preview' || !editor}
-                onClick={() => editor && item.run(editor)}
+                disabled={disabled || mode === 'preview' || !liveEditor}
+                onClick={() => editor && !editor.isDestroyed && item.run(editor)}
                 aria-label={item.label}
                 aria-pressed={isActive}
                 title={item.label}
@@ -339,7 +349,7 @@ export function RichTextEditor({
 
           <button
             type='button'
-            disabled={disabled || mode === 'preview' || !editor}
+            disabled={disabled || mode === 'preview' || !liveEditor}
             onClick={handleOpenLinkPopover}
             aria-label='Insert or edit link'
             aria-pressed={Boolean(activeFlags?.link) || isLinkPopoverOpen}
@@ -356,7 +366,7 @@ export function RichTextEditor({
           {activeFlags?.link && mode === 'write' && (
             <button
               type='button'
-              disabled={disabled || !editor}
+              disabled={disabled || !liveEditor}
               onClick={handleRemoveLink}
               aria-label='Remove link'
               title='Remove link'
@@ -456,7 +466,7 @@ export function RichTextEditor({
               {placeholder}
             </span>
           )}
-          <EditorContent editor={editor} />
+          <EditorContent editor={liveEditor} />
         </div>
       ) : (
         <div className={`px-3 py-2.5 bg-white ${getHeightClass(rows)} overflow-y-auto`}>

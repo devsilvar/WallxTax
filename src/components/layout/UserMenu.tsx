@@ -85,7 +85,7 @@ export default function UserMenu() {
         aria-label="Open user menu"
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-100 transition-colors hover:bg-primary-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+        className="flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-primary-50 text-primary-700 ring-1 ring-inset ring-primary-100 transition-colors hover:bg-primary-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
       >
         <UserIcon className="h-[18px] w-[18px]" strokeWidth={2} />
       </button>
@@ -95,7 +95,7 @@ export default function UserMenu() {
           ref={panelRef}
           role="menu"
           aria-label="User menu"
-          className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-gray-100 bg-white shadow-xl shadow-gray-200/60"
+          className="fixed inset-x-3 top-app-popover sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 z-50 sm:mt-2 sm:w-64 rounded-xl border border-gray-100 bg-white shadow-xl shadow-gray-200/60"
         >
           {/* Identity block */}
           <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">

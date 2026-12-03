@@ -178,6 +178,17 @@ export default function Sales() {
   const setTab = (t: 'daily' | 'monthly' | 'unverified') =>
     setSearchParams(t === 'daily' ? {} : { tab: t }, { replace: true });
 
+  const wantsNewSale = searchParams.get('new') === 'true';
+  useEffect(() => {
+    if (!wantsNewSale || !biz) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('new');
+    setSearchParams(next, { replace: true });
+    if (blockIfNeeded()) return;
+    setEditSale(null);
+    setShowAddModal(true);
+  }, [wantsNewSale, biz, searchParams, setSearchParams, blockIfNeeded]);
+
   const fetchDaily = () => {
     if (!biz) return;
     const seq = ++fetchDailySeqRef.current;

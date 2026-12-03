@@ -23,7 +23,7 @@ export default function AiHistorySidebar({
   return (
     /* ── Chat history ─────────────────────────────────────────── */
     <aside
-      className={`fixed top-16 bottom-0 left-0 z-40 flex w-72 flex-col border-r border-gray-200 bg-white transition-transform duration-200 lg:relative lg:top-0 lg:z-auto lg:w-60 lg:shrink-0 lg:translate-x-0 ${
+      className={`fixed top-app-drawer bottom-[calc(3.5rem_+_env(safe-area-inset-bottom,0px))] left-0 z-50 flex w-72 flex-col border-r border-gray-200 bg-white transition-transform duration-200 lg:relative lg:top-0 lg:bottom-auto lg:z-auto lg:w-60 lg:shrink-0 lg:translate-x-0 ${
         drawerOpen ? 'translate-x-0 shadow-xl' : '-translate-x-full'
       }`}
     >
@@ -81,9 +81,10 @@ export default function AiHistorySidebar({
                         </span>
                       </button>
                       <button
+                        type='button'
                         onClick={() => onDeleteChat(chat.id)}
                         aria-label={`Delete chat: ${chat.title}`}
-                        className='absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-300 opacity-0 transition-all hover:bg-rose-50 hover:text-rose-600 focus-visible:opacity-100 group-hover/chat:opacity-100'
+                        className='absolute right-1 top-1/2 flex h-9 w-9 sm:h-7 sm:w-7 -translate-y-1/2 items-center justify-center rounded-md text-gray-400 opacity-100 sm:text-gray-300 sm:opacity-0 transition-all hover:bg-rose-50 hover:text-rose-600 focus-visible:opacity-100 group-hover/chat:opacity-100'
                       >
                         <Trash2 className='h-3.5 w-3.5' />
                       </button>
