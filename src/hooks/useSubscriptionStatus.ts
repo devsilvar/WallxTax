@@ -47,11 +47,22 @@ const TIER_ALIASES: Record<string, SubscriptionTier> = {
   scaleup: 'scale',
   free_trial: 'free',
   trial: 'free',
+  // Billing-cycle words written by legacy signup/approval paths must resolve to
+  // a real tier — otherwise the dashboard renders a paying user as "Free Trial".
+  monthly: 'starter',
+  quarterly: 'business',
+  annual: 'scale',
+  yearly: 'scale',
 };
+
+const CANONICAL_TIERS: SubscriptionTier[] = ['free', 'starter', 'business', 'scale'];
 
 function canonicalTier(raw: string | null | undefined): SubscriptionTier {
   const normalized = (raw || 'free').toLowerCase().trim();
-  return TIER_ALIASES[normalized] ?? (normalized as SubscriptionTier);
+  const aliased = TIER_ALIASES[normalized] ?? normalized;
+  return CANONICAL_TIERS.includes(aliased as SubscriptionTier)
+    ? (aliased as SubscriptionTier)
+    : 'free';
 }
 
 import { TRIAL_DAYS, GRACE_DAYS } from '@/config/subscription';
@@ -102,6 +113,10 @@ function subscribeSharedSubscriptionClock(onTick: () => void): () => void {
 
   if (sharedTimerId === null) {
     sharedTimerId = setInterval(() => {
+      // Re-pull the user on the same tick so an admin activation (or expiry)
+      // reaches an already-open dashboard without a manual reload. The shared
+      // fetch is cooldown-guarded, so this is at most one request per 30s.
+      triggerSharedFetchMe();
       tickSubscribers.forEach((cb) => cb());
     }, 60_000);
   }

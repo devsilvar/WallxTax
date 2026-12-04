@@ -29,14 +29,16 @@ export const PLAN_LIMITS: Record<string, FrontendPlanLimits> = {
     name: 'Business Plan',
     maxBusinesses: 5,
     maxTeamMembers: 10,
-    maxMonthlyAiQueries: 100,
+    // Mirrors backend/src/config/subscription-plans.ts — keep these in lockstep
+    // or the sidebar enforces a different cap than the API.
+    maxMonthlyAiQueries: 30,
     bnplCredits: true,
   },
   scale: {
     name: 'Scale-Up Plan',
     maxBusinesses: -1,
     maxTeamMembers: -1,
-    maxMonthlyAiQueries: -1,
+    maxMonthlyAiQueries: 30,
     bnplCredits: true,
   },
 };

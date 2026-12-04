@@ -137,8 +137,14 @@ export default function Dashboard() {
     const local = localStorage.getItem('signupPlan');
     return local && local !== 'free' ? local : null;
   }, [user]);
-  const paywallHasTrial = !!user?.trialEndsAt && new Date(user.trialEndsAt).getTime() > Date.now();
   const paywallTier = (user?.subscriptionTier || 'free').toLowerCase();
+  // A trial only exists on the free tier. Paid users keep a future trialEndsAt
+  // from their pre-upgrade days; reading that alone would keep the trial banner
+  // and paywall logic alive after a quarterly/annual purchase.
+  const paywallHasTrial =
+    paywallTier === 'free' &&
+    !!user?.trialEndsAt &&
+    new Date(user.trialEndsAt).getTime() > Date.now();
   const showPaywall = !!paywallPendingPlan && paywallTier === 'free' && !paywallHasTrial;
 
   // Once server confirms activation (tier !== free) or trial start, evict any

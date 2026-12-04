@@ -107,7 +107,10 @@ export default function Subscription() {
   const [submitted, setSubmitted] = useState(false);
   const [startingTrial, setStartingTrial] = useState(false);
   const pendingPlan = (user as any)?.pendingPlan as string | null | undefined;
-  const hasActiveTrial = !!user?.trialEndsAt && new Date(user.trialEndsAt).getTime() > Date.now();
+  const hasActiveTrial =
+    sub.tier === 'free' &&
+    !!user?.trialEndsAt &&
+    new Date(user.trialEndsAt).getTime() > Date.now();
   const isPaywalled = !!pendingPlan && pendingPlan !== 'free' && sub.tier === 'free' && !hasActiveTrial;
   const pendingPlanLabel = pendingPlan ? (PLANS.find(p => p.id === pendingPlan)?.name ?? pendingPlan) : '';
 
