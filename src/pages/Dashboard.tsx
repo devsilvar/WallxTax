@@ -37,7 +37,7 @@ import Button from '@/components/ui/Button.tsx';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useCreditStore } from '@/stores/credit.store.ts';
-import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
+import { canonicalTier, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import api from '@/lib/axios.ts';
 import type { TaxReport, SalesTransaction, Expense, BusinessTaxPolicy } from '@/types/index.ts';
@@ -137,7 +137,7 @@ export default function Dashboard() {
     const local = localStorage.getItem('signupPlan');
     return local && local !== 'free' ? local : null;
   }, [user]);
-  const paywallTier = (user?.subscriptionTier || 'free').toLowerCase();
+  const paywallTier = canonicalTier(user?.subscriptionTier);
   // A trial only exists on the free tier. Paid users keep a future trialEndsAt
   // from their pre-upgrade days; reading that alone would keep the trial banner
   // and paywall logic alive after a quarterly/annual purchase.

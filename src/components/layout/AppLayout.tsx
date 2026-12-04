@@ -17,6 +17,7 @@ import OptimizedLogo from '@/components/ui/OptimizedLogo.tsx';
 import SubscriptionGraceBanner from '@/components/subscription/SubscriptionGraceBanner.tsx';
 import TrialWelcomeModal from '@/components/TrialWelcomeModal';
 import { resolvePageTitle } from '@/lib/pageTitles.ts';
+import { canonicalTier } from '@/hooks/useSubscriptionStatus.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useCurrencyStore } from '@/stores/currency.store';
 
@@ -85,9 +86,8 @@ export default function AppLayout({
       const hasTrial =
         !!user?.trialEndsAt &&
         new Date(user.trialEndsAt).getTime() > Date.now();
-      const tier = (user?.subscriptionTier || 'free').toLowerCase();
-      const isFreeTier =
-        tier === 'free' || tier === 'free_trial' || tier === 'trial';
+      const tier = canonicalTier(user?.subscriptionTier);
+      const isFreeTier = tier === 'free';
 
       if (hasTrial && isFreeTier && !hasSeenWelcome && user) {
         timer = setTimeout(() => {

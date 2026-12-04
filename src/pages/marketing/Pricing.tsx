@@ -7,6 +7,7 @@ import FAQSection from '@/components/marketing/FAQSection.tsx';
 import FinalCta from '@/components/marketing/FinalCta.tsx';
 import PlanComparisonTable from '@/components/PlanComparisonTable.tsx';
 import { useAuthStore } from '@/stores/auth.store.ts';
+import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus.ts';
 import { useTrialTimer } from '@/hooks/useTrialTimer.ts';
 import {
   freeTrialPlan,
@@ -22,6 +23,10 @@ export default function Pricing() {
 
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  // Only a free tier has a trial clock. A paid subscriber keeps a stale
+  // trialEndsAt on the row until the next admin write, and must not see a
+  // countdown here.
+  const { isTrial } = useSubscriptionStatus();
   const {
     hasStarted,
     isExpired,
@@ -31,7 +36,7 @@ export default function Pricing() {
     secondsLeft,
     percentRemaining,
     startTrial,
-  } = useTrialTimer(isAuthenticated ? user?.trialEndsAt ?? null : null);
+  } = useTrialTimer(isAuthenticated && isTrial ? user?.trialEndsAt ?? null : null);
 
   return (
     <div className='bg-white'>

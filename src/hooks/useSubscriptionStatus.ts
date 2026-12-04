@@ -57,7 +57,9 @@ const TIER_ALIASES: Record<string, SubscriptionTier> = {
 
 const CANONICAL_TIERS: SubscriptionTier[] = ['free', 'starter', 'business', 'scale'];
 
-function canonicalTier(raw: string | null | undefined): SubscriptionTier {
+/** Reduce any stored tier string (including legacy aliases) to a catalog key.
+ *  Sole tier normalizer in the app — do not re-derive this elsewhere. */
+export function canonicalTier(raw: string | null | undefined): SubscriptionTier {
   const normalized = (raw || 'free').toLowerCase().trim();
   const aliased = TIER_ALIASES[normalized] ?? normalized;
   return CANONICAL_TIERS.includes(aliased as SubscriptionTier)

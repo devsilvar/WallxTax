@@ -32,13 +32,16 @@ export default function TrialWelcomeModal({
 
   const { daysLeft, hoursLeft, minutesLeft, secondsLeft, percentRemaining } =
     (() => {
-      if (!subscriptionStatus.expiresAt) {
+      // No server-backed trial clock → do not invent one. The 60-day fallback
+      // that used to live here rendered a fake countdown for paid subscribers,
+      // whose expiresAt is a subscription date, not a trial date.
+      if (!subscriptionStatus.isTrial || !subscriptionStatus.expiresAt) {
         return {
-          daysLeft: 60,
+          daysLeft: 0,
           hoursLeft: 0,
           minutesLeft: 0,
           secondsLeft: 0,
-          percentRemaining: 100,
+          percentRemaining: 0,
         };
       }
       const remainingMs = Math.max(
@@ -76,7 +79,8 @@ export default function TrialWelcomeModal({
     };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  // A paid subscriber has no trial clock — never open this modal for them.
+  if (!isOpen || !subscriptionStatus.isTrial) return null;
 
   const isExpired =
     daysLeft === 0 &&

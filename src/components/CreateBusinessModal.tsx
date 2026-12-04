@@ -7,6 +7,7 @@ import Input from '@/components/ui/Input.tsx';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { NIGERIAN_STATES } from '@/config/states.ts';
+import { canonicalTier } from '@/hooks/useSubscriptionStatus.ts';
 import toast from 'react-hot-toast';
 
 interface CreateBusinessModalProps {
@@ -113,8 +114,8 @@ export default function CreateBusinessModal({
       // Check if user is on free trial and schedule welcome modal
       // Backend is the clock — trialEndsAt set on admin Save / startFreeTrial
       const signupPlan = localStorage.getItem('signupPlan');
-      const tier = (user?.subscriptionTier || 'free').toLowerCase();
-      const isFreeTier = tier === 'free' || tier === 'free_trial' || tier === 'trial';
+      const tier = canonicalTier(user?.subscriptionTier);
+      const isFreeTier = tier === 'free';
       const hasTrial = !!user?.trialEndsAt && new Date(user.trialEndsAt).getTime() > Date.now();
 
       if ((hasTrial && isFreeTier) || signupPlan === 'free') {

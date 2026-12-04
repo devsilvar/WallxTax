@@ -9,7 +9,7 @@ import api, { getErrorMessage } from '@/lib/axios.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useDocumentTitle } from '@/components/marketing/useDocumentTitle.ts';
-import { useSubscriptionStatus } from '@/hooks/useSubscriptionStatus.ts';
+import { canonicalTier, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus.ts';
 import TeamMemberSubscriptionOverview from '@/components/subscription/TeamMemberSubscriptionOverview';
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon.tsx';
 import SubscriptionPlansStep from '@/components/subscription/SubscriptionPlansStep.tsx';
@@ -134,7 +134,7 @@ export default function Subscription() {
     if (!user) return;
     const sp = localStorage.getItem('signupPlan');
     if (!sp || sp === 'free') return;
-    const tier = (user.subscriptionTier || 'free').toLowerCase();
+    const tier = canonicalTier(user.subscriptionTier);
     const hasTrial = hasActiveTrial;
     if (tier !== 'free' || hasTrial) localStorage.removeItem('signupPlan');
   }, [user, hasActiveTrial]);
