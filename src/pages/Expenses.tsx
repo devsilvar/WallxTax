@@ -45,10 +45,12 @@ const CATEGORIES = [
   'interest',
   'inventory',
   'logistics',
+  'loans',
   'marketing',
   'office_supplies',
   'other',
   'professional_fees',
+  'raw_materials',
   'rent',
   'repairs_maintenance',
   'salary',
@@ -63,6 +65,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   bank_charges: 'Bank Charges',
   office_supplies: 'Office Supplies',
   professional_fees: 'Professional Fees',
+  raw_materials: 'Raw Materials',
   repairs_maintenance: 'Repairs & Maintenance',
   tax_permit: 'Tax/Permit',
 };
@@ -72,9 +75,6 @@ function formatCategoryLabel(cat: string): string {
   return cat.charAt(0).toUpperCase() + cat.slice(1);
 }
 
-// Fixed box order for the daily strip — every category always has a home,
-// even at ₦0 (dimmed), so the layout doesn't reshuffle through the day.
-const DAILY_CATEGORIES = CATEGORIES;
 
 // ─── Types ──────────────────────────────────────────────────
 
@@ -144,10 +144,12 @@ const CATEGORY_COLORS: Record<string, string> = {
   interest: 'bg-blue-700',
   inventory: 'bg-emerald-500',
   logistics: 'bg-cyan-500',
+  loans: 'bg-rose-600',
   marketing: 'bg-pink-500',
   office_supplies: 'bg-teal-500',
   other: 'bg-gray-400',
   professional_fees: 'bg-violet-500',
+  raw_materials: 'bg-amber-600',
   rent: 'bg-blue-500',
   repairs_maintenance: 'bg-yellow-600',
   salary: 'bg-purple-500',
@@ -750,40 +752,37 @@ export default function Expenses() {
             <div className="py-6 text-center text-sm text-gray-400">Could not load daily summary.</div>
           ) : (
             <div className="space-y-4">
-              {/* Boxes strip — Total Today + one box per category.
-                  ₦0 categories stay visible (dimmed) so the layout is stable. */}
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                <div className="col-span-2 rounded-lg bg-red-50 px-4 py-3 sm:col-span-3 lg:col-span-1">
+              {/* Single-row strip — Total + one compact chip per category that
+                  has entries today; scrolls sideways instead of stacking rows. */}
+              <div className="flex flex-nowrap items-stretch gap-2 overflow-x-auto pb-1">
+                <div className="flex-shrink-0 rounded-lg bg-red-50 px-4 py-2">
                   <p className="font-body text-xs uppercase tracking-wider text-red-600">
                     Total {daily.date === todayStr ? 'Today' : ''}
                   </p>
-                  <p className="mt-1 text-lg font-bold text-red-700 sm:text-xl">
+                  <p className="text-lg font-bold text-red-700">
                     {formatNaira(Number(daily.totalExpenses))}
                   </p>
                 </div>
-                {DAILY_CATEGORIES.map((cat) => {
-                  const entry = daily.categoryBreakdown.find((cb) => cb.category === cat);
-                  const total = Number(entry?.total ?? 0);
-                  const count = entry?.count ?? 0;
-                  const dim = total === 0;
-                  return (
-                    <div
-                      key={cat}
-                      className={`rounded-lg bg-gray-50 px-4 py-3 ${dim ? 'opacity-60' : ''}`}
-                      title={`${formatCategoryLabel(cat)} — ${count} entr${count === 1 ? 'y' : 'ies'}`}
-                    >
-                      <p className="truncate font-body text-xs uppercase tracking-wider text-gray-500">
-                        {formatCategoryLabel(cat)}
-                      </p>
-                      <p className={`mt-1 text-base font-bold sm:text-lg ${dim ? 'text-gray-400' : 'text-gray-800'}`}>
-                        {formatNaira(total)}
-                      </p>
-                      <p className="text-xs text-gray-400">
-                        {count} entr{count === 1 ? 'y' : 'ies'}
-                      </p>
-                    </div>
-                  );
-                })}
+                {daily.categoryBreakdown.map((cb) => (
+                  <div
+                    key={cb.category}
+                    className="flex flex-shrink-0 items-center gap-2 rounded-lg bg-gray-50 px-3 py-2"
+                    title={`${cb.count} entr${cb.count === 1 ? 'y' : 'ies'}`}
+                  >
+                    <span className={`h-2 w-2 flex-shrink-0 rounded-full ${CATEGORY_COLORS[cb.category] || 'bg-gray-400'}`} />
+                    <span className="whitespace-nowrap text-sm text-gray-600">
+                      {formatCategoryLabel(cb.category)}
+                    </span>
+                    <span className="whitespace-nowrap text-sm font-semibold text-gray-800">
+                      {formatNaira(Number(cb.total))}
+                    </span>
+                  </div>
+                ))}
+                {daily.categoryBreakdown.length === 0 && (
+                  <p className="self-center px-2 text-sm text-gray-400">
+                    No expenses recorded for this day.
+                  </p>
+                )}
               </div>
 
               {/* Daily intelligence alerts — same rule as monthly */}

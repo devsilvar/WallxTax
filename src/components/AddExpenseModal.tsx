@@ -34,10 +34,12 @@ const CATEGORIES = [
   'interest',
   'inventory',
   'logistics',
+  'loans',
   'marketing',
   'office_supplies',
   'other',
   'professional_fees',
+  'raw_materials',
   'rent',
   'repairs_maintenance',
   'salary',
@@ -57,8 +59,10 @@ const CATEGORY_TAX_HINTS: Record<string, string> = {
   communication: 'Business phone, internet bills, courier services, postal fees — communication costs are fully deductible.',
   fuel: 'Generator diesel, delivery vehicle petrol, business transport fuel — fully deductible as operating costs.',
   insurance: 'Business insurance, goods-in-transit cover, fire/theft protection — premiums are fully deductible as operating expenses.',
-  inventory: 'Raw materials, goods for resale, stock purchases — cost of goods sold reduces your taxable profit.',
+  inventory: 'Goods for resale, stock purchases, finished goods — cost of goods sold reduces your taxable profit.',
   logistics: 'Shipping, freight, dispatch riders, haulage, courier — delivery and transport costs are fully deductible.',
+  loans: 'Loan repayments and financing outflows. Note: only loan INTEREST is tax-deductible — principal repayments are not. Log interest under the Interest category.',
+  raw_materials: 'Raw materials, production inputs, components bought to make your products — fully deductible as cost of goods.',
   marketing: 'Advertising, social media promotion, signage, flyers, branding — business development costs are deductible.',
   office_supplies: 'Stationery, printer supplies, toner, cleaning materials, small tools — fully deductible as operating expenses.',
   professional_fees: 'Legal, accounting, consulting, audit fees — professional services for business operations are fully deductible.',
@@ -108,9 +112,9 @@ export default function AddExpenseModal({
   const alwaysDeductible = [
     'rent', 'inventory', 'salary', 'utility', 'fuel', 'logistics', 'marketing',
     'subscription', 'insurance', 'professional_fees', 'repairs_maintenance',
-    'bank_charges', 'communication', 'office_supplies', 'travel'
+    'bank_charges', 'communication', 'office_supplies', 'travel', 'raw_materials'
   ];
-  const conditionalDeductible = ['gift', 'depreciation', 'interest', 'other'];
+  const conditionalDeductible = ['gift', 'depreciation', 'interest', 'loans', 'other'];
   const neverDeductible = ['tax_permit'];
   
   const isAlwaysDeductible = alwaysDeductible.includes(category);
@@ -292,6 +296,7 @@ export default function AddExpenseModal({
                 : c === 'repairs_maintenance' ? 'Repairs & Maintenance'
                 : c === 'bank_charges' ? 'Bank Charges'
                 : c === 'tax_permit' ? 'Tax/Permit'
+                : c === 'raw_materials' ? 'Raw Materials'
                 : c.charAt(0).toUpperCase() + c.slice(1);
               return (
                 <option key={c} value={c}>
