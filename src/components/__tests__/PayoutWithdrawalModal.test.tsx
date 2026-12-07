@@ -148,4 +148,25 @@ describe('PayoutWithdrawalModal 3-stage withdrawal flow', () => {
     expect(screen.getByText('Transaction PIN Required')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Continue to Review/i })).toBeDisabled();
   });
+
+  it('shows live red warning when amount plus fee exceeds available balance', () => {
+    render(
+      <PayoutWithdrawalModal
+        businessId="biz-set-1"
+        isOpen={true}
+        onClose={onCloseMock}
+      />
+    );
+
+    const amountInput = screen.getByLabelText(/Withdrawal Amount/i);
+    fireEvent.change(amountInput, { target: { value: '60000' } });
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText(/Amount exceeds your available balance/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Continue to Review/i })).toBeDisabled();
+
+    // Max shortcut clears the warning
+    fireEvent.click(screen.getByRole('button', { name: /^Use maximum/i }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

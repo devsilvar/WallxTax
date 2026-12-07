@@ -9,6 +9,7 @@ import {
 import Button from '@/components/ui/Button.tsx';
 import Input from '@/components/ui/Input.tsx';
 import { formatNgn } from '@/lib/format';
+import { calculateMaxWithdrawable } from '@/lib/fees';
 import type { WithdrawalFeeEstimate } from '@/lib/fees';
 import type { useSettlementStore } from '@/stores/settlement.store';
 
@@ -53,6 +54,8 @@ export default function PayoutWithdrawalInputStep({
   onSubmit,
   onCancel,
 }: PayoutWithdrawalInputStepProps) {
+  const exceedsBalance = numAmount > 0 && !isAmountValid && numAmount >= minWithdrawal;
+  const maxWithdrawable = calculateMaxWithdrawable(available, preview.fees);
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       {/* Withdrawable Balance Card */}
@@ -228,6 +231,32 @@ export default function PayoutWithdrawalInputStep({
           </div>
         )}
       </div>
+
+      {/* Live over-balance warning — fires as the user types, before submit */}
+      {exceedsBalance && (
+        <div className="rounded-none bg-red-50 border border-red-300 p-2.5 flex items-start gap-2 text-xs" role="alert">
+          <AlertTriangle className="h-4 w-4 text-red-700 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-semibold text-red-900">Amount exceeds your available balance</p>
+            <p className="text-red-700 text-[11px]">
+              {formatNgn(numAmount)}
+              {feeEstimate && feeEstimate.fee > 0 && (
+                <> + fee {formatNgn(feeEstimate.fee)} = {formatNgn(feeEstimate.debitAmount)}</>
+              )}
+              {' '}exceeds your available balance of {formatNgn(available)}.
+            </p>
+            {available >= minWithdrawal && (
+              <button
+                type="button"
+                onClick={onMaxClick}
+                className="text-[11px] font-bold text-red-800 underline underline-offset-2 hover:text-red-900 cursor-pointer"
+              >
+                Use maximum ({formatNgn(maxWithdrawable)})
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Optional Narration */}
       <div className="space-y-1">
