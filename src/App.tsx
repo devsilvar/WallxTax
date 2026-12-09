@@ -57,6 +57,7 @@ const Settlement = lazy(() => import('@/pages/Settlement.tsx'));
 const Settings = lazy(() => import('@/pages/Settings.tsx'));
 const Account = lazy(() => import('@/pages/Account.tsx'));
 const Subscription = lazy(() => import('@/pages/Subscription.tsx'));
+const E2eSmokeTest = lazy(() => import('@/pages/E2eSmokeTest.tsx'));
 const Messages = lazy(() => import('@/pages/Messages.tsx'));
 const Disputes = lazy(() => import('@/pages/Disputes.tsx'));
 const InvitationAccept = lazy(() => import('@/pages/InvitationAccept.tsx'));
@@ -150,6 +151,7 @@ function AppRoutes() {
             <Route path="/terms" element={<Terms />} />
 
             <Route element={<ProtectedRoute />}>
+              <Route path="/e2e-test" element={<E2eSmokeTest />} />
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/sales" element={<Sales />} />
