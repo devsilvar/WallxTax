@@ -2,6 +2,9 @@ import { create } from 'zustand';
 import api from '@/lib/axios.ts';
 import { STALE, isFresh } from '@/lib/cache.ts';
 import type { Business } from '@/types/index.ts';
+import { useCurrencyStore } from '@/stores/currency.store.ts';
+import { isDisplayCurrency } from '@/lib/currency.ts';
+function syncBase(b: Business | null | undefined) { const c = b?.baseCurrency; if (c && isDisplayCurrency(c)) useCurrencyStore.getState().setBaseCurrency(c); }
 
 interface BusinessState {
   businesses: Business[];
@@ -86,6 +89,7 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
         ...(activeChanged ? { activeBusiness: active } : {}),
         lastFetchedAt: Date.now(),
       });
+      syncBase(active);
     } catch (err: any) {
       if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
       throw err;
@@ -100,6 +104,7 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
   },
 
   setActiveBusiness: (business) => {
+    syncBase(business);
     localStorage.setItem('activeBusinessId', business.id);
     set({ activeBusiness: business });
   },
@@ -107,6 +112,7 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
   createBusiness: async (payload) => {
     const { data } = await api.post('/businesses', payload);
     const business = data.data;
+    syncBase(business);
     set((state) => ({
       businesses: [...state.businesses, business],
       activeBusiness: state.activeBusiness || business,

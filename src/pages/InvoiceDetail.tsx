@@ -28,7 +28,9 @@ import InvoicePaymentsCard from '@/components/invoices/InvoicePaymentsCard.tsx';
 import RecordPaymentModal from '@/components/invoices/RecordPaymentModal.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import LinkDvaInvoiceModal from '@/components/invoices/LinkDvaInvoiceModal.tsx';
+import { BankSetupNudgeBanner } from '@/components/invoices/BankSetupNudgeBanner.tsx';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
+import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useInvoiceStore } from '@/stores/invoice.store.ts';
 import type { InvoiceStatus, InvoicePaymentMethod } from '@/types/index.ts';
@@ -100,6 +102,7 @@ function effectiveStatus(s: InvoiceStatus, dueDate: string): InvoiceStatus {
 export default function InvoiceDetail() {
   useDisplayCurrency();
   const biz = useBusinessStore((s) => s.activeBusiness);
+  const user = useAuthStore((s) => s.user);
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
 
@@ -238,6 +241,11 @@ const [recordOpen, setRecordOpen] = useState(false);
 
   const canEmail = inv.status !== 'paid' && inv.status !== 'cancelled';
   const isPaid = inv.status === 'paid';
+  const needsBankSetup =
+    !biz.virtualAccountNumber &&
+    !user?.virtualAccountNumber &&
+    !biz.settlementAccountNumber &&
+    !user?.settlementAccountNumber;
 
   const handleDownload = async () => {
     setActionLoading('pdf');
@@ -452,6 +460,10 @@ const [recordOpen, setRecordOpen] = useState(false);
       >
         <ArrowLeft className='h-3.5 w-3.5' /> All invoices
       </Link>
+
+      {needsBankSetup && inv.status !== 'paid' && inv.status !== 'cancelled' && (
+        <BankSetupNudgeBanner />
+      )}
 
       {/* ── Hero ───────────────────────────────────────────── */}
       <div className='overflow-hidden rounded-xl bg-white ring-1 ring-gray-200'>
@@ -1025,7 +1037,7 @@ function ShareCard(props: {
             onClick={onCopyLink}
             disabled={loading || disabled}
             className='inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 disabled:cursor-not-allowed disabled:opacity-50'
-            title='Copy public PDF link'
+            title='Copy public invoice link'
           >
             {copied ? (
               <CheckCircle2 className='h-4 w-4 text-emerald-600' />

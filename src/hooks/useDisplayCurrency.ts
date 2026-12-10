@@ -12,5 +12,6 @@ import type { DisplayCurrency } from '@/lib/currency';
  * is what most components use when they only need the re-render trigger.
  */
 export function useDisplayCurrency(): DisplayCurrency {
-  return useCurrencyStore((s) => s.code);
+  useCurrencyStore((s) => s.baseCode);
+return useCurrencyStore((s) => s.code);
 }

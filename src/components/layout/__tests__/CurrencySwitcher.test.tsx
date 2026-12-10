@@ -26,7 +26,7 @@ describe('CurrencySwitcher component', () => {
     expect(trigger).toHaveTextContent('NGN');
   });
 
-  it('opens menu on click and displays 5 display currencies', () => {
+  it('opens menu on click and displays 10 display currencies', () => {
     render(<CurrencySwitcher />);
     const trigger = screen.getByRole('button', { name: /change display currency/i });
     fireEvent.click(trigger);
@@ -36,7 +36,7 @@ describe('CurrencySwitcher component', () => {
     expect(menu).toBeInTheDocument();
 
     const items = screen.getAllByRole('menuitemradio');
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(10);
   });
 
   it('marks active currency with aria-checked="true"', () => {

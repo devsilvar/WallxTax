@@ -7,6 +7,9 @@ import {
   type TaxReportsTabKey,
 } from '@/components/tax/TaxReportsTabs.tsx';
 import TaxReportsList from '@/components/tax/TaxReportsList.tsx';
+import { useAuthStore } from '@/stores/auth.store.ts';
+import { useBusinessStore } from '@/stores/business.store.ts';
+import { countryByCode } from '@/lib/countries.ts';
 
 const LazyTaxAnalytics = lazy(() => import('./TaxAnalytics.tsx'));
 const LazyPayments = lazy(() => import('./Payments.tsx'));
@@ -24,6 +27,10 @@ const TAX_PAYMENTS_ENABLED =
 
 export default function TaxReports() {
   useDisplayCurrency();
+  const userCountry = useAuthStore((s) => s.user?.countryCode);
+  const bizCountry = useBusinessStore((s) => s.activeBusiness?.countryCode);
+  const country = countryByCode(bizCountry ?? userCountry);
+  const taxGated = !country.taxFilingSupported;
   const [params, setParams] = useSearchParams();
   const rawTab = params.get('tab');
   const tab: TabKey =
@@ -48,6 +55,12 @@ export default function TaxReports() {
             : 'Calculate and finalize your monthly tax — with a visual history view.'}
         </p>
       </div>
+
+      {taxGated && (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          Tax filing is not yet available in {country.name} ({country.taxAuthority}). Records and invoicing remain available; finalizing reports will return 403 until support launches.
+        </div>
+      )}
 
       <TaxReportsTabs value={tab} onChange={setTab} />
 

@@ -6,7 +6,7 @@
  * PDFs, emails, exports, public pages, tax constants, admin portal.
  */
 
-export const DISPLAY_CURRENCIES = ['NGN', 'USD', 'GBP', 'EUR', 'CAD'] as const;
+export const DISPLAY_CURRENCIES = ['NGN', 'USD', 'GBP', 'EUR', 'CAD', 'GHS', 'KES', 'ZAR', 'EGP', 'TZS'] as const;
 export type DisplayCurrency = (typeof DISPLAY_CURRENCIES)[number];
 
 export const CURRENCY_META: Record<
@@ -19,16 +19,25 @@ export const CURRENCY_META: Record<
   EUR: { name: 'Euro', symbol: '€', locale: 'en-IE', currencyDisplay: 'narrowSymbol' },
   // en-US + symbol is deliberate: en-CA renders CAD as "$" and collides with USD.
   CAD: { name: 'Canadian Dollar', symbol: 'CA$', locale: 'en-US', currencyDisplay: 'symbol' },
+GHS: { name: 'Ghanaian Cedi', symbol: 'GH₵', locale: 'en-GH', currencyDisplay: 'narrowSymbol' },
+KES: { name: 'Kenyan Shilling', symbol: 'KSh', locale: 'en-KE', currencyDisplay: 'narrowSymbol' },
+ZAR: { name: 'South African Rand', symbol: 'R', locale: 'en-ZA', currencyDisplay: 'narrowSymbol' },
+EGP: { name: 'Egyptian Pound', symbol: 'E£', locale: 'en-EG', currencyDisplay: 'narrowSymbol' },
+TZS: { name: 'Tanzanian Shilling', symbol: 'TSh', locale: 'en-TZ', currencyDisplay: 'narrowSymbol' },
 };
 
 export function isDisplayCurrency(value: unknown): value is DisplayCurrency {
   return typeof value === 'string' && (DISPLAY_CURRENCIES as readonly string[]).includes(value);
 }
 
-let snapshot: { code: DisplayCurrency; rates: Record<string, number> } = { code: 'NGN', rates: {} };
+let snapshot: { baseCode: DisplayCurrency; code: DisplayCurrency; rates: Record<string, number> } = { baseCode: 'NGN', code: 'NGN', rates: {} };
 
-export function setDisplaySnapshot(next: { code: DisplayCurrency; rates: Record<string, number> }) {
-  snapshot = next;
+export function setDisplaySnapshot(next: { baseCode?: DisplayCurrency; code: DisplayCurrency; rates: Record<string, number> }) {
+  snapshot = { baseCode: next.baseCode ?? 'NGN', code: next.code, rates: next.rates };
+}
+
+export function getBaseCurrency(): DisplayCurrency {
+  return snapshot.baseCode;
 }
 
 export function getDisplayCurrency(): DisplayCurrency {
@@ -65,13 +74,14 @@ export function formatMoney(
 ): string {
   const num = toNumber(amount);
   const rate = ngnRateFor(code);
+  const baseRate = ngnRateFor(snapshot.baseCode);
 
-  // No rate ⇒ render Naira. Never print a foreign symbol over an unconverted number.
-  const effective: DisplayCurrency = rate === null ? 'NGN' : code;
-  const value = rate === null || rate === 1 ? num : num / rate;
+  // No rate ⇒ render base currency. Never print a foreign symbol over an unconverted number.
+  const effective: DisplayCurrency = rate === null || baseRate === null ? snapshot.baseCode : code;
+  const value = rate === null || baseRate === null ? num : (num * baseRate) / rate;
   const meta = CURRENCY_META[effective];
 
-  if (opts.compact && effective === 'NGN') {
+  if (opts.compact && effective === 'NGN' && snapshot.baseCode === 'NGN') {
     // Preserve the exact NGN compact output the app ships today.
     if (Math.abs(value) >= 1_000_000) return `₦${(value / 1_000_000).toFixed(1)}M`;
     if (Math.abs(value) >= 1_000) return `₦${(value / 1_000).toFixed(1)}K`;
@@ -92,8 +102,8 @@ export function formatInvoiceMoney(
   invoice: { currency?: string | null },
   amount: number | string | null | undefined
 ): string {
-  const code = (invoice.currency || 'NGN').toUpperCase();
-  if (code === 'NGN') return formatMoney(amount);
+  const code = (invoice.currency || snapshot.baseCode).toUpperCase();
+  if (code === snapshot.baseCode) return formatMoney(amount);
 
   try {
     return new Intl.NumberFormat('en-US', {

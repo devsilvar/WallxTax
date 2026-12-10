@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import api from '@/lib/axios.ts';
 import { setDisplaySnapshot, type DisplayCurrency } from '@/lib/currency';
 
-const FRESH_MS = 6 * 60 * 60 * 1000; // 6h
+const FRESH_MS = 6 * 60 * 60 * 1000;
 
 interface CurrencyState {
   code: DisplayCurrency;
@@ -12,18 +12,20 @@ interface CurrencyState {
   fetchedAt: number | null;
   source: string;
   stale: boolean;
-  loading: boolean;   // background prefetch in flight (mount, TTL expiry) — no veil
-  switching: boolean; // user-initiated switch waiting on the network — veil
+  loading: boolean;
+  switching: boolean;
   error: string | null;
   fetchRates: (force?: boolean) => Promise<boolean>;
   setCurrency: (code: DisplayCurrency) => Promise<void>;
+  setBaseCurrency: (code: DisplayCurrency) => void;
   clear: () => void;
+  baseCode: DisplayCurrency;
 }
 
 export const useCurrencyStore = create<CurrencyState>()(
   persist(
     (set, get) => ({
-      code: 'NGN',
+      code: 'NGN', baseCode: 'NGN',
       rates: {},
       fetchedAt: null,
       source: 'none',
@@ -38,7 +40,6 @@ export const useCurrencyStore = create<CurrencyState>()(
         const fresh = hasRates && fetchedAt !== null && Date.now() - fetchedAt < FRESH_MS;
         if (!force && fresh) return true;
         if (loading) return hasRates;
-
         set({ loading: true, error: null });
         try {
           const { data } = await api.get('/fx/rates');
@@ -60,8 +61,7 @@ export const useCurrencyStore = create<CurrencyState>()(
 
       setCurrency: async (code) => {
         if (get().code === code) return;
-        // Warm path: the rate is already in the store ⇒ instant switch, no veil.
-        if (code === 'NGN' || (get().rates[code] ?? 0) > 0) {
+        if (code === get().baseCode || (get().rates[code] ?? 0) > 0) {
           set({ code });
           return;
         }
@@ -71,16 +71,21 @@ export const useCurrencyStore = create<CurrencyState>()(
           if (ok && (get().rates[code] ?? 0) > 0) {
             set({ code });
           } else {
-            toast.error('Live rates unavailable. Showing Naira.');
+            toast.error('Live rates unavailable. Showing base currency.');
           }
         } finally {
           set({ switching: false });
         }
       },
 
+      setBaseCurrency: (code) => {
+        const s = get();
+        if (s.baseCode !== code) set({ baseCode: code, code: s.code === s.baseCode ? code : s.code });
+      },
+
       clear: () =>
         set({
-          code: 'NGN',
+          code: 'NGN', baseCode: 'NGN',
           rates: {},
           fetchedAt: null,
           source: 'none',
@@ -92,15 +97,13 @@ export const useCurrencyStore = create<CurrencyState>()(
     }),
     {
       name: 'wallx_display_currency',
-      partialize: (s) => ({ code: s.code, rates: s.rates, fetchedAt: s.fetchedAt }),
+      partialize: (s) => ({ code: s.code, baseCode: s.baseCode, rates: s.rates, fetchedAt: s.fetchedAt }),
     }
   )
 );
 
-// formatMoney reads this snapshot outside React. Keep it in sync with the store,
-// including rehydration from localStorage.
 setDisplaySnapshot({
-  code: useCurrencyStore.getState().code,
+  baseCode: useCurrencyStore.getState().baseCode, code: useCurrencyStore.getState().code,
   rates: useCurrencyStore.getState().rates,
 });
-useCurrencyStore.subscribe((s) => setDisplaySnapshot({ code: s.code, rates: s.rates }));
+useCurrencyStore.subscribe((s) => setDisplaySnapshot({ baseCode: s.baseCode, code: s.code, rates: s.rates }));

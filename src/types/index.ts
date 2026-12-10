@@ -24,6 +24,7 @@ export interface User {
   regulatoryTermsAcceptedAt?: string | null;
   regulatoryTermsVersion?: string | null;
   pendingInvitationCount?: number;
+countryCode?: string;
   isOwnerAccount?: boolean;
   subscriptionTier?: string | null;
   subscriptionExpiresAt?: string | null;
@@ -155,6 +156,8 @@ export interface Business {
   myPermissions?: Record<string, boolean>;
   memberCount?: number;
   marketplaceSlotAllowance?: number;
+countryCode?: string;
+baseCurrency?: string;
 }
 
 
@@ -355,6 +358,7 @@ export interface Invoice {
   issueDate: string;
   dueDate: string;
   sentAt: string | null;
+  customerNotifiedPaidAt?: string | null;
   paidAt: string | null;
   paymentMethod: InvoicePaymentMethod | null;
 

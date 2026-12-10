@@ -28,8 +28,8 @@ describe('currency utilities', () => {
   });
 
   describe('constants & metadata', () => {
-    it('defines 5 display currencies', () => {
-      expect(DISPLAY_CURRENCIES).toEqual(['NGN', 'USD', 'GBP', 'EUR', 'CAD']);
+    it('defines 10 display currencies', () => {
+      expect(DISPLAY_CURRENCIES).toEqual(['NGN', 'USD', 'GBP', 'EUR', 'CAD', 'GHS', 'KES', 'ZAR', 'EGP', 'TZS']);
     });
 
     it('has valid metadata for each display currency', () => {

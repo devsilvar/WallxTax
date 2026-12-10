@@ -5,6 +5,7 @@ import Button from "@/components/ui/Button.tsx";
 import Input from "@/components/ui/Input.tsx";
 import PhoneInput from "@/components/ui/PhoneInput.tsx";
 import TermsAndIndemnityModal from "@/components/legal/TermsAndIndemnityModal.tsx";
+import { SUPPORTED_COUNTRIES, countryByCode, flagEmojiFor, isSupportedCountry } from "@/lib/countries.ts";
 import toast from "react-hot-toast";
 import { Eye, EyeOff, ArrowRight, Check, X, Crown } from "lucide-react";
 
@@ -91,7 +92,10 @@ export default function Register() {
     }
   }, [rawPlan]);
 
-  const [fullName, setFullName] = useState("");
+  const countryParam = searchParams.get("country");
+const [countryCode, setCountryCode] = useState(isSupportedCountry(countryParam) ? countryParam.toUpperCase() : "NG");
+const selectedCountry = countryByCode(countryCode);
+const [fullName, setFullName] = useState("");
   const [fullNameError, setFullNameError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -118,7 +122,7 @@ export default function Register() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (localDigits.length > 0 && localDigits.length < 10) {
+    if (localDigits.length > 0 && localDigits.length < selectedCountry.nsnLength) {
       setPhoneError(
         "Please enter all 10 digits of your mobile number (e.g. 803 123 4567)",
       );
@@ -164,6 +168,7 @@ export default function Register() {
         acquisitionSource,
         acceptedTerms,
         trimmedName,
+        countryCode,
       );
       const userEmail = result.email || email;
       sessionStorage.setItem("pendingVerificationEmail", userEmail);
@@ -299,20 +304,32 @@ export default function Register() {
           required
         />
 
+        <div>
+          <label htmlFor="country-picker" className="block text-sm font-medium text-gray-700 mb-1">Country</label>
+          <select id="country-picker" value={countryCode} onChange={(e)=>{setCountryCode(e.target.value);setPhone("");setLocalDigits("");setPhoneError(null);}} className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3.5 py-2.5 text-[15px] focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500">
+            {SUPPORTED_COUNTRIES.map(c=><option key={c.code} value={c.code}>{flagEmojiFor(c.code)} {c.name} ({c.dialCode}) · {c.currency}{c.taxFilingSupported?"":" · Tax filing coming soon"}</option>)}
+          </select>
+        </div>
+
         <PhoneInput
           label="Phone number"
           value={phone}
+          countryCode={countryCode}
+          dialCode={selectedCountry.dialCode}
+          flagKey={selectedCountry.flagKey}
+          nsnLength={selectedCountry.nsnLength}
+          countryName={selectedCountry.name}
           onChange={(fullE164, digits) => {
             setPhone(fullE164);
             setLocalDigits(digits);
-            if (digits.length > 0 && digits.length < 10) {
-              setPhoneError("Please enter all 10 digits (e.g. 803 123 4567)");
+            if (digits.length > 0 && digits.length < selectedCountry.nsnLength) {
+              setPhoneError(`Please enter all ${selectedCountry.nsnLength} digits`);
             } else {
               setPhoneError(null);
             }
           }}
           error={phoneError}
-          helperText="Enter 10 or 11 digits (e.g. 080... or 80...). Saved as +234..."
+          helperText={`Enter ${selectedCountry.nsnLength} digits. Saved as ${selectedCountry.dialCode}... (${selectedCountry.name})`}
         />
 
         <div>

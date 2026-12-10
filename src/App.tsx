@@ -24,6 +24,7 @@ const Home = lazy(() => import('@/pages/marketing/Home.tsx'));
 const About = lazy(() => import('@/pages/marketing/About.tsx'));
 const Pricing = lazy(() => import('@/pages/marketing/Pricing.tsx'));
 const Contact = lazy(() => import('@/pages/marketing/Contact.tsx'));
+const MarketplaceProducts = lazy(() => import('@/pages/public/MarketplaceProducts.tsx'));
 
 const Login = lazy(() => import('@/pages/Login.tsx'));
 const Register = lazy(() => import('@/pages/Register.tsx'));
@@ -62,6 +63,7 @@ const Messages = lazy(() => import('@/pages/Messages.tsx'));
 const Disputes = lazy(() => import('@/pages/Disputes.tsx'));
 const InvitationAccept = lazy(() => import('@/pages/InvitationAccept.tsx'));
 const VerifyVoucher = lazy(() => import('@/pages/public/VerifyVoucher.tsx'));
+const PublicInvoice = lazy(() => import('@/pages/public/PublicInvoice.tsx'));
 const NotFound = lazy(() => import('@/pages/NotFound.tsx'));
 
 function SalesUnverifiedRedirect() {
@@ -148,6 +150,7 @@ function AppRoutes() {
 
             <Route path="/invite" element={<InvitationAccept />} />
             <Route path="/verify-voucher/:requestId" element={<VerifyVoucher />} />
+            <Route path="/i/:token" element={<PublicInvoice />} />
             <Route path="/terms" element={<Terms />} />
 
             <Route element={<ProtectedRoute />}>
@@ -205,6 +208,7 @@ function AppRoutes() {
               <Route path="/about" element={<About />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/contact" element={<Contact />} />
+<Route path="/marketplace/products" element={<MarketplaceProducts />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
