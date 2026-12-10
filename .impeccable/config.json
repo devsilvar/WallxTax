@@ -1,0 +1,36 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/pages/marketing/Home.tsx"
+        ],
+        "createdAt": "2026-12-02T15:28:28.795Z",
+        "reason": "user confirmed: Hero and Masonry Gallery sections are frozen per frontend/AGENTS.md"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/pages/marketing/Home.tsx"
+        ],
+        "createdAt": "2026-12-02T15:28:45.245Z",
+        "reason": "user confirmed: Hero glow blobs are frozen per frontend/AGENTS.md"
+      },
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/components/dashboard/DashboardWelcomeHeader.tsx"
+        ],
+        "createdAt": "2026-12-02T16:26:34.451Z",
+        "reason": "Agent: pre-existing WallXERP brand violet gradient hero card matching PRODUCT.md palette"
+      }
+    ]
+  }
+}
