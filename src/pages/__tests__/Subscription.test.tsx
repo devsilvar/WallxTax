@@ -88,11 +88,12 @@ describe('Subscription Page Role Differentiation (SUB-10)', () => {
     expect(screen.getByText(/1\. Choose a Subscription Plan/i)).toBeInTheDocument();
     expect(screen.queryByText(/Team Member Access/i)).toBeNull();
 
-    // Advance to Step 2 payment proof screen and return cleanly
-    fireEvent.click(screen.getByRole('button', { name: /Pay ₦12,000 via Transfer/i }));
-    expect(screen.getByText('Zenith Bank Plc')).toBeInTheDocument();
-    expect(screen.getByText('1214382269')).toBeInTheDocument();
-    expect(screen.getByText('Upload Proof of Payment')).toBeInTheDocument();
+    // Advance to Step 2 online checkout screen (Zenith Bank manual transfer must never appear)
+    fireEvent.click(screen.getByRole('button', { name: /Pay ₦12,000 Online/i }));
+    expect(screen.queryByText('Zenith Bank Plc')).toBeNull();
+    expect(screen.queryByText('1214382269')).toBeNull();
+    expect(screen.queryByText('Upload Proof of Payment')).toBeNull();
+    expect(screen.getByRole('button', { name: /Change plan/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Change plan/i }));
     expect(screen.getByText(/1\. Choose a Subscription Plan/i)).toBeInTheDocument();

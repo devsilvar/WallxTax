@@ -372,7 +372,7 @@ export default function SubscriptionPlansStep({
                     <>
                       <span>
                         {isSelected
-                          ? `Pay ₦${pricing.amount.toLocaleString()} via Transfer`
+                          ? `Pay ₦${pricing.amount.toLocaleString()} Online`
                           : `Choose ${plan.name}`}
                       </span>
                       <ArrowRight className='h-3.5 w-3.5' />

@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent, type ChangeEvent } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -10,12 +10,16 @@ import { useAuthStore } from '@/stores/auth.store.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useDocumentTitle } from '@/components/marketing/useDocumentTitle.ts';
 import { canonicalTier, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus.ts';
+import { useSSE } from '@/hooks/useSSE';
 import TeamMemberSubscriptionOverview from '@/components/subscription/TeamMemberSubscriptionOverview';
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon.tsx';
 import SubscriptionPlansStep from '@/components/subscription/SubscriptionPlansStep.tsx';
 import SubscriptionPaymentStep from '@/components/subscription/SubscriptionPaymentStep.tsx';
 import {
-  BANK_DETAILS,
+  PENDING_E2E_STORAGE_KEY,
+  type PendingOnlineIntent,
+} from '@/components/subscription/SubscriptionOnlineCheckout.tsx';
+import {
   getPlanPricingDetails,
   PLANS,
   WHATSAPP_NUMBER,
@@ -25,7 +29,7 @@ import {
 export default function Subscription() {
   useDocumentTitle(
     'Subscription & Plans | WallXERP',
-    'Manage your subscription plan tier, direct Zenith Bank payment transfer, and proof of payment upload.',
+    'Manage your subscription plan tier and pay securely online for instant activation.',
   );
 
   const [searchParams] = useSearchParams();
@@ -47,7 +51,7 @@ export default function Subscription() {
 
   const [selectedPlanId, setSelectedPlanId] =
     useState<PlanOption['id']>(validInitial);
-  // Two-step flow: pick a tier first, then reveal bank transfer + receipt upload.
+  // Two-step flow: pick a tier first, then complete instant online checkout.
   const [step, setStep] = useState<'plans' | 'payment'>('plans');
 
   const selectedPlan = PLANS.find((p) => p.id === selectedPlanId) || PLANS[2];
@@ -91,21 +95,11 @@ export default function Subscription() {
   const countdownLabel = live ? countdown : statusLabel;
   const percentRemaining = live?.percentRemaining ?? 0;
 
-  // Form fields
-  const [name, setName] = useState(user?.fullName || '');
-  const [email, setEmail] = useState(user?.email || '');
-  const [phone, setPhone] = useState(user?.phone || '');
-  const [businessName, setBusinessName] = useState(
-    activeBusiness?.businessName || '',
-  );
-  const [notes, setNotes] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [showCustomDetails, setShowCustomDetails] = useState(false);
-
-  const [copied, setCopied] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
   const [startingTrial, setStartingTrial] = useState(false);
+  const [onlineEnabled, setOnlineEnabled] = useState(false);
+  const [onlineLoading, setOnlineLoading] = useState(false);
+  const [feeBearer, setFeeBearer] = useState<'payer_charged' | 'merchant_deducted'>('payer_charged');
+  const [pendingOnlineIntent, setPendingOnlineIntent] = useState<PendingOnlineIntent | null>(null);
   const pendingPlan = (user as any)?.pendingPlan as string | null | undefined;
   const hasActiveTrial =
     sub.tier === 'free' &&
@@ -140,92 +134,66 @@ export default function Subscription() {
   }, [user, hasActiveTrial]);
 
   useEffect(() => {
-    if (user?.fullName && !name) setName(user.fullName);
-    if (user?.email && !email) setEmail(user.email);
-    if (user?.phone && !phone) setPhone(user.phone);
-    if (activeBusiness?.businessName && !businessName) {
-      setBusinessName(activeBusiness.businessName);
-    }
-  }, [user, activeBusiness, name, email, phone, businessName]);
-
-  const copyAccountNumber = async () => {
-    try {
-      await navigator.clipboard.writeText(BANK_DETAILS.accountNumber);
-      setCopied(true);
-      toast.success('Zenith Bank account number copied!');
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      toast.error('Failed to copy account number');
-    }
-  };
-
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const selected = e.target.files[0];
-      if (selected.size > 10 * 1024 * 1024) {
-        toast.error('File size must be under 10MB');
-        return;
-      }
-      setFile(selected);
-    }
-  };
-
-  const handleSubmitProof = async (e: FormEvent) => {
-    e.preventDefault();
-
-    if (!file) {
-      toast.error('Please select your payment receipt or transfer screenshot');
+    if (!isAuthenticated || user?.isOwnerAccount === false) {
+      setOnlineLoading(false);
       return;
     }
-
-    setSubmitting(true);
-    try {
-      const resolvedName =
-        name.trim() || user?.fullName || user?.email?.split('@')[0] || 'Subscriber';
-      const resolvedEmail = email.trim() || user?.email || '';
-      const resolvedPhone = phone.trim() || user?.phone || '';
-      const resolvedBusinessName =
-        businessName.trim() || activeBusiness?.businessName || '';
-
-      const formData = new FormData();
-      formData.append('name', resolvedName);
-      if (resolvedEmail) formData.append('email', resolvedEmail);
-      if (resolvedPhone) formData.append('phone', resolvedPhone);
-      if (resolvedBusinessName) {
-        formData.append('businessName', resolvedBusinessName);
-      }
-      formData.append(
-        'plan',
-        `${selectedPlan.name} (${billingCycle.toUpperCase()})`,
-      );
-      formData.append('amount', payableAmount.toLocaleString());
-      if (notes.trim()) {
-        formData.append('notes', notes.trim());
-      }
-      formData.append('file', file, file.name);
-
-      await api.post('/subscription/proof', formData, {
-        headers: { 'Content-Type': undefined },
+    let active = true;
+    setOnlineLoading(true);
+    Promise.resolve(api.get('/subscription/pay/pending'))
+      .then((res) => {
+        if (!active) return;
+        const meta = res?.data?.meta;
+        if (typeof meta?.onlineEnabled === 'boolean') {
+          setOnlineEnabled(meta.onlineEnabled);
+        }
+        if (meta?.feeBearer === 'merchant_deducted' || meta?.feeBearer === 'payer_charged') {
+          setFeeBearer(meta.feeBearer);
+        }
+        const pending = (res?.data?.data as PendingOnlineIntent | null) ?? null;
+        setPendingOnlineIntent(pending);
+        if (pending?.providerReference && meta?.onlineEnabled) {
+          if (pending.planTier === 'starter' || pending.planTier === 'business' || pending.planTier === 'scale') {
+            setSelectedPlanId(pending.planTier);
+          }
+          setStep('payment');
+        }
+        setOnlineLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setOnlineLoading(false);
       });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, user?.isOwnerAccount]);
 
-      setSubmitted(true);
-      toast.success('Proof of payment received! Sent to subscription@wallx.co');
-    } catch (err) {
-      toast.error(
-        getErrorMessage(
-          err,
-          'Failed to submit proof. You can also chat on WhatsApp.',
-        ),
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const handleOnlinePaymentCompleted = useCallback(async () => {
+    await useAuthStore.getState().fetchMe();
+    localStorage.removeItem('signupPlan');
+    localStorage.removeItem(PENDING_E2E_STORAGE_KEY);
+    setPendingOnlineIntent(null);
+  }, []);
 
-  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=Hello%20WallXERP%20Billing,%20I%20have%20transferred%20₦${payableAmount.toLocaleString()}%20for%20the%20${encodeURIComponent(
+  useSSE(
+    'subscription_status_changed',
+    useCallback((evt: { status?: string; plan?: string }) => {
+      void useAuthStore.getState().fetchMe();
+      if (evt?.status === 'approved') {
+        localStorage.removeItem('signupPlan');
+        localStorage.removeItem(PENDING_E2E_STORAGE_KEY);
+        setPendingOnlineIntent(null);
+        toast.success(`Subscription updated${evt.plan ? `: ${evt.plan}` : '!'}`);
+      }
+    }, []),
+    [],
+  );
+
+  const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=Hello%20WallXERP%20Billing,%20I%20need%20help%20with%20my%20${encodeURIComponent(
     selectedPlan.name,
-  )}%20(${billingCycle})%20plan%20to%20Zenith%20Bank%201214382269.%20Email:%20${encodeURIComponent(
-    email || name || 'Subscriber',
+  )}%20(${billingCycle})%20subscription%20(₦${payableAmount.toLocaleString()}).%20Email:%20${encodeURIComponent(
+    user?.email || user?.fullName || 'Subscriber',
   )}`;
 
   // The scroll container is <main> inside AppLayout, not window.
@@ -310,7 +278,7 @@ export default function Subscription() {
       {isPaywalled && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-5 sm:p-6 shadow-sm">
           <h2 className="text-sm font-bold text-gray-900">You selected {pendingPlanLabel} — choose how to continue</h2>
-          <p className="text-xs text-gray-600 mt-1">Start your free trial or pay for {pendingPlanLabel} to get activated by an admin.</p>
+          <p className="text-xs text-gray-600 mt-1">Start your free trial or pay online for {pendingPlanLabel} for instant activation.</p>
           <div className="mt-4 flex flex-col sm:flex-row gap-3">
             <button
               type="button"
@@ -396,9 +364,9 @@ export default function Subscription() {
                 Business created successfully!
               </p>
               <p className='text-xs text-gray-600 mt-0.5'>
-                Choose your <strong>{selectedPlan.name}</strong> plan below,
-                then transfer to Zenith Bank Plc to activate it — or explore
-                your dashboard and pay whenever you are ready.
+                Choose your <strong>{selectedPlan.name}</strong> plan below
+                and pay online to activate it instantly — or explore your
+                dashboard and pay whenever you are ready.
               </p>
             </div>
           </div>
@@ -433,35 +401,16 @@ export default function Subscription() {
           selectedPlan={selectedPlan}
           selectedPricing={selectedPricing}
           payableAmount={payableAmount}
-          copied={copied}
-          onCopyAccountNumber={copyAccountNumber}
           onGoToPlans={goToPlans}
           whatsappUrl={whatsappUrl}
-          submitted={submitted}
-          onResetSubmitted={() => {
-            setSubmitted(false);
-            setFile(null);
-          }}
-          onSubmitProof={handleSubmitProof}
-          submitting={submitting}
-          file={file}
-          onFileChange={handleFileChange}
-          notes={notes}
-          onNotesChange={setNotes}
-          name={name}
-          onNameChange={setName}
-          email={email}
-          onEmailChange={setEmail}
-          phone={phone}
-          onPhoneChange={setPhone}
-          businessName={businessName}
-          onBusinessNameChange={setBusinessName}
-          showCustomDetails={showCustomDetails}
-          onToggleCustomDetails={() => setShowCustomDetails((v) => !v)}
-          userFallbackName={user?.fullName}
           userEmail={user?.email}
-          userPhone={user?.phone}
-          activeBusinessName={activeBusiness?.businessName}
+          userId={user?.id}
+          activeBusinessId={activeBusiness?.id}
+          onlineEnabled={onlineEnabled}
+          onlineLoading={onlineLoading}
+          feeBearer={feeBearer}
+          initialPendingIntent={pendingOnlineIntent}
+          onOnlinePaymentCompleted={handleOnlinePaymentCompleted}
         />
       )}
     </div>

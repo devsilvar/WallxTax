@@ -147,9 +147,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     localStorage.removeItem('refreshToken');
     clearSessionMeta();
 
-    // â”€â”€â”€ Clear Business & User Context â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // ─── Clear Business & User Context ────────────────────────────────
     localStorage.removeItem('activeBusinessId');
     localStorage.removeItem('signupPlan');
+    localStorage.removeItem('wallx_pending_e2e_intent');
 
     // â”€â”€â”€ Clear Trial & Subscription Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     localStorage.removeItem('wallx_trial_started_at');
