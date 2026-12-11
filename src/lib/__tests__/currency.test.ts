@@ -8,6 +8,7 @@ import {
   getDisplayRates,
   ngnRateFor,
    formatMoney,
+ getBaseSymbol,
   formatInvoiceMoney,
 } from '../currency';
 import { formatNaira, formatNgn } from '../format';
@@ -131,6 +132,12 @@ describe('currency utilities', () => {
  const res = formatMoney(10000, 'USD');
  expect(res).toContain('10,000.00');
  expect(res).not.toContain('$');
+ });
+
+ it('getBaseSymbol returns base currency symbol, not display', () => {
+ setDisplaySnapshot({ baseCode: 'KES', code: 'USD', rates: { KES: 55, USD: 1350 } });
+ expect(getBaseSymbol()).toBe('KSh');
+ expect(formatMoney(10000)).toContain('$');
  });
 
  it('supports compact notation for NGN', () => {
