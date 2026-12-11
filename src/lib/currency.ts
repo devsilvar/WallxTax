@@ -40,6 +40,11 @@ export function getBaseCurrency(): DisplayCurrency {
   return snapshot.baseCode;
 }
 
+/** Active-business base is NGN. Business authority only — never user country. */
+export function isNgBase(): boolean {
+  return snapshot.baseCode === 'NGN';
+}
+
 export function getBaseSymbol(): string {
  return CURRENCY_META[snapshot.baseCode].symbol;
 }

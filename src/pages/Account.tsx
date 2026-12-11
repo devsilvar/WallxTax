@@ -13,6 +13,7 @@ import { useAccountData } from '@/hooks/useAccountData.ts';
 import { useSSE } from '@/hooks/useSSE';
 import { formatNaira } from '@/lib/format';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
+import { isNgBase } from '@/lib/currency';
 import {
   WalletBalanceCard,
   SettlementBankCard,
@@ -47,6 +48,10 @@ export default function Account() {
     biz?.myRole === 'manager' ||
     biz?.myRole === 'accountant'
   );
+
+  // NG-only wallet/settlement surfaces gate on the ACTIVE BUSINESS base,
+  // never the signed-in user's country (team-member correctness).
+  const isNg = (biz?.baseCurrency ? biz.baseCurrency === 'NGN' : isNgBase());
 
   const navigate = useNavigate();
 
@@ -220,6 +225,7 @@ export default function Account() {
         <AccountSkeleton />
       ) : isActive ? (
         <div className="space-y-6">
+          {isNg && (
           <WalletBalanceCard
             availableBalance={settlementPreview?.availableForWithdrawal ?? 0}
             totalInflows={(isMultiBusiness ? settlementPreview?.pooledInflows : settlementPreview?.totalInflows) ?? moneyIn.totalBalance}
@@ -236,6 +242,7 @@ export default function Account() {
             accountName={displayAccountName}
             onShowQR={() => setShowQR(true)}
           />
+          )}
 
           <AccountMetricStrip
             totalInflows={settlementPreview?.totalInflows ?? moneyIn.totalBalance}
@@ -315,7 +322,7 @@ export default function Account() {
                 } : undefined}
               />
 
-              {isOwner && (
+              {isOwner && isNg && (
                 <SettlementAdvanceCard
                   businessId={biz.id}
                   isOwner={isOwner}
