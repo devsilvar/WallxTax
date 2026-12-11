@@ -20,8 +20,6 @@ import Modal from '@/components/ui/Modal.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Input from '@/components/ui/Input.tsx';
 import { useDashboardEvents } from '@/stores/dashboard.store.ts';
-import { formatMoney, getBaseSymbol } from '@/lib/currency';
-import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import api, { getErrorMessage } from '@/lib/axios.ts';
 import toast from 'react-hot-toast';
 import type { Expense } from '@/types/index.ts';
@@ -97,7 +95,6 @@ export default function AddExpenseModal({
   const invalidateDashboard = useDashboardEvents((s) => s.invalidateDashboard);
 
   // Form state (moved from Expenses.tsx)
- useDisplayCurrency();
   const [amount, setAmount] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [category, setCategory] = useState<string>('rent');
@@ -237,7 +234,7 @@ export default function AddExpenseModal({
         className='grid grid-cols-1 gap-4 sm:grid-cols-2'
       >
         <Input
-          label={`Total Amount (${getBaseSymbol()})`}
+          label='Total Amount (₦)'
           type='number'
           inputMode='decimal'
           step='0.01'
@@ -262,8 +259,20 @@ export default function AddExpenseModal({
           <div className='sm:col-span-2 -mt-2 px-3 py-1.5 rounded-none bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center justify-between'>
             <span>Per unit breakdown:</span>
             <span className='font-medium text-primary-600'>
-              {formatMoney(Math.round(((Number(amount)||0)/(Number(quantity)||1))*100)/100)}{' '}
-              each × {quantity} = {formatMoney(Number(amount))}
+              ₦
+              {(
+                Math.round(
+                  ((Number(amount) || 0) / (Number(quantity) || 1)) * 100,
+                ) / 100
+              ).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}{' '}
+              each × {quantity} = ₦
+              {Number(amount).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}
             </span>
           </div>
         )}
