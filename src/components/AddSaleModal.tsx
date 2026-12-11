@@ -27,7 +27,7 @@ import { SaleVoucherSection } from '@/components/sales/SaleVoucherSection.tsx';
 import { SaleCashChangeSection, SaleCreditFieldsSection } from '@/components/sales/SalePaymentExtras.tsx';
 import { SaleCustomerCrmPicker, SaleCustomerContactCapture } from '@/components/sales/SaleCustomerFields.tsx';
 import { useSSE } from '@/hooks/useSSE';
-import { formatMoney } from '@/lib/currency';
+import { formatMoney, getBaseSymbol } from '@/lib/currency';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 
 const SOURCES = [
@@ -464,7 +464,7 @@ export default function AddSaleModal({
     if (source === 'store_voucher') {
       if (insufficientVoucherFunds) {
         toast.error(
-          `Voucher balance ${formatMoney(voucherBalance ?? 0)} is less than sale total ₦${currentTotal.toLocaleString('en-NG', { minimumFractionDigits: 2 })} — not enough funds`
+          `Voucher balance ${formatMoney(voucherBalance ?? 0)} is less than sale total ${formatMoney(currentTotal)} — not enough funds`
         );
         setSaving(false);
         return;
@@ -587,7 +587,7 @@ export default function AddSaleModal({
             disabled={insufficientVoucherFunds}
             title={
               insufficientVoucherFunds
-                ? `Voucher balance ${formatMoney(voucherBalance ?? 0)} is less than sale total ₦${currentTotal.toLocaleString('en-NG', { minimumFractionDigits: 2 })} — top up or reduce items`
+                ? `Voucher balance ${formatMoney(voucherBalance ?? 0)} is less than sale total ${formatMoney(currentTotal)} — top up or reduce items`
                 : undefined
             }
             className='rounded-none disabled:opacity-50 disabled:cursor-not-allowed'
@@ -642,7 +642,7 @@ export default function AddSaleModal({
 
         {mode === 'single' ? (
           <Input
-            label='Amount (₦)'
+            label={`Amount (${getBaseSymbol()})`}
             type='number'
             inputMode='decimal'
             step='0.01'

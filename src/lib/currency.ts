@@ -40,6 +40,10 @@ export function getBaseCurrency(): DisplayCurrency {
   return snapshot.baseCode;
 }
 
+export function getBaseSymbol(): string {
+ return CURRENCY_META[snapshot.baseCode].symbol;
+}
+
 export function getDisplayCurrency(): DisplayCurrency {
   return snapshot.code;
 }
