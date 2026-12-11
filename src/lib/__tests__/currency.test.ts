@@ -7,8 +7,7 @@ import {
   getDisplayCurrency,
   getDisplayRates,
   ngnRateFor,
-  convertFromNgn,
-  formatMoney,
+   formatMoney,
   formatInvoiceMoney,
 } from '../currency';
 import { formatNaira, formatNgn } from '../format';
@@ -23,6 +22,7 @@ describe('currency utilities', () => {
         GBP: 1750,
         EUR: 1500,
         CAD: 1000,
+ KES: 55,
       },
     });
   });
@@ -75,17 +75,7 @@ describe('currency utilities', () => {
       expect(ngnRateFor('CAD')).toBeNull();
     });
 
-    it('convertFromNgn calculates correct converted amounts', () => {
-      expect(convertFromNgn(1350, 'USD')).toBe(1);
-      expect(convertFromNgn(2700, 'USD')).toBe(2);
-      expect(convertFromNgn(1750, 'GBP')).toBe(1);
-      expect(convertFromNgn(5000, 'NGN')).toBe(5000);
-    });
 
-    it('convertFromNgn returns unchanged amount if rate is missing', () => {
-      setDisplaySnapshot({ code: 'NGN', rates: {} });
-      expect(convertFromNgn(1350, 'USD')).toBe(1350);
-    });
   });
 
   describe('formatMoney', () => {
@@ -133,7 +123,17 @@ describe('currency utilities', () => {
       expect(formatMoney('')).toContain('0.00');
     });
 
-    it('supports compact notation for NGN', () => {
+    it('pins base-currency maths: KES identity, KES->USD cross via NGN pivot, missing-rate fallback', () => {
+ setDisplaySnapshot({ baseCode: 'KES', code: 'KES', rates: { KES: 55, USD: 1350 } });
+ expect(formatMoney(10000, 'KES')).toContain('10,000.00');
+ expect(formatMoney(10000, 'USD')).toContain('407.41');
+ setDisplaySnapshot({ baseCode: 'KES', code: 'USD', rates: { KES: 55 } });
+ const res = formatMoney(10000, 'USD');
+ expect(res).toContain('10,000.00');
+ expect(res).not.toContain('$');
+ });
+
+ it('supports compact notation for NGN', () => {
       expect(formatMoney(1_500_000, 'NGN', { compact: true })).toBe('₦1.5M');
       expect(formatMoney(2_500, 'NGN', { compact: true })).toBe('₦2.5K');
       expect(formatMoney(500, 'NGN', { compact: true })).toContain('500.00');
