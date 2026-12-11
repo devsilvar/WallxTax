@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import toast from 'react-hot-toast';
 import api from '@/lib/axios.ts';
-import { setDisplaySnapshot, type DisplayCurrency } from '@/lib/currency';
+import { setDisplaySnapshot, isDisplayCurrency, type DisplayCurrency } from '@/lib/currency';
+import { countryByCode } from '@/lib/countries';
 
 const FRESH_MS = 6 * 60 * 60 * 1000;
 
@@ -18,6 +19,8 @@ interface CurrencyState {
   fetchRates: (force?: boolean) => Promise<boolean>;
   setCurrency: (code: DisplayCurrency) => Promise<void>;
   setBaseCurrency: (code: DisplayCurrency) => void;
+  applyCountryHint: (countryCode?: string | null) => void;
+  hintApplied: boolean;
   clear: () => void;
   baseCode: DisplayCurrency;
 }
@@ -33,6 +36,7 @@ export const useCurrencyStore = create<CurrencyState>()(
       loading: false,
       switching: false,
       error: null,
+      hintApplied: false,
 
       fetchRates: async (force = false) => {
         const { rates, fetchedAt, loading } = get();
@@ -83,6 +87,19 @@ export const useCurrencyStore = create<CurrencyState>()(
         if (s.baseCode !== code) set({ baseCode: code, code: s.code === s.baseCode ? code : s.code });
       },
 
+      // Pre-load hint only: applies the user's registration-country currency
+      // while base is still untouched default. business.store syncBase()
+      // (on fetch/activate) always wins afterwards — never reverse that.
+      applyCountryHint: (countryCode) => {
+        const s = get();
+        if (s.hintApplied) return;
+        if (!countryCode) return;
+        const cur = countryByCode(countryCode).currency;
+        if (!isDisplayCurrency(cur)) return;
+        s.setBaseCurrency(cur);
+        set({ hintApplied: true });
+      },
+
       clear: () =>
         set({
           code: 'NGN', baseCode: 'NGN',
@@ -93,11 +110,27 @@ export const useCurrencyStore = create<CurrencyState>()(
           loading: false,
           switching: false,
           error: null,
+          hintApplied: false,
         }),
     }),
     {
       name: 'wallx_display_currency',
       partialize: (s) => ({ code: s.code, baseCode: s.baseCode, rates: s.rates, fetchedAt: s.fetchedAt }),
+      // Corrupt persisted keys from old builds must not strand the app on a
+      // bogus currency: invalid code/baseCode fall back to NGN, rates dropped.
+      merge: (persisted: unknown, current: CurrencyState) => {
+        const p = (persisted ?? {}) as Partial<CurrencyState>;
+        const baseCode = isDisplayCurrency(p.baseCode) ? p.baseCode : current.baseCode;
+        const code = isDisplayCurrency(p.code) ? p.code : baseCode;
+        const ratesValid = p.rates && typeof p.rates === 'object';
+        return {
+          ...current,
+          baseCode,
+          code,
+          rates: ratesValid ? p.rates! : {},
+          fetchedAt: ratesValid ? (p.fetchedAt ?? null) : null,
+        };
+      },
     }
   )
 );

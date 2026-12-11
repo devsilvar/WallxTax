@@ -104,4 +104,29 @@ describe('useCurrencyStore', () => {
     expect(state.error).toBeNull();
     expect(getDisplayCurrency()).toBe('NGN');
   });
+
+ it('applyCountryHint sets base from registration country once', () => {
+   useCurrencyStore.getState().applyCountryHint('KE');
+   expect(useCurrencyStore.getState().baseCode).toBe('KES');
+   expect(useCurrencyStore.getState().code).toBe('KES');
+   // second hint is ignored
+   useCurrencyStore.getState().applyCountryHint('GH');
+   expect(useCurrencyStore.getState().baseCode).toBe('KES');
+ });
+
+ it('business sync wins over hint (team-member case)', () => {
+   useCurrencyStore.getState().applyCountryHint('KE');
+   useCurrencyStore.getState().setBaseCurrency('NGN');
+   expect(useCurrencyStore.getState().baseCode).toBe('NGN');
+ });
+
+ it('persist merge rejects garbage currency codes', async () => {
+   localStorage.setItem('wallx_display_currency', JSON.stringify({
+     state: { code: 'XXX', baseCode: 'YYY', rates: { USD: 1 }, fetchedAt: 123 },
+     version: 0,
+   }));
+   await useCurrencyStore.persist.rehydrate();
+   expect(useCurrencyStore.getState().code).toBe('NGN');
+   expect(useCurrencyStore.getState().baseCode).toBe('NGN');
+ });
 });

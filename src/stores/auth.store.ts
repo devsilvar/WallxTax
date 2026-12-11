@@ -117,6 +117,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     } catch {}
     startSession();
     set({ user, isAuthenticated: true, isBootstrapping: false, hasCheckedAuth: true });
+useCurrencyStore.getState().applyCountryHint(user?.countryCode);
   },
 
 
@@ -239,6 +240,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       if (!get().isAuthenticated && !currentToken) return;
       touchActivity();
       set({ user: data.data, isAuthenticated: true });
+      useCurrencyStore.getState().applyCountryHint(data.data?.countryCode);
     } catch (err: any) {
       if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
       // Only force-logout when the server explicitly rejects the token (401).
