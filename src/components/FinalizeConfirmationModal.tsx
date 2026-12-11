@@ -11,7 +11,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
-import { formatNgn } from '@/lib/format';
+import { formatMoney } from '@/lib/currency';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import api from '@/lib/axios';
 import type { TaxReport } from '@/types';
 
@@ -30,6 +31,7 @@ export default function FinalizeConfirmationModal({
   taxPath,
   onConfirm,
 }: FinalizeConfirmationModalProps) {
+ useDisplayCurrency();
   useEffect(() => {
     if (!isOpen) return;
     const prev = document.body.style.overflow;
@@ -258,19 +260,19 @@ export default function FinalizeConfirmationModal({
                 {Math.abs(salesDelta) > 0.01 && (
                   <span className='bg-amber-100/90 text-amber-900 px-2 py-0.5 rounded border border-amber-300'>
                     Sales: {salesDelta > 0 ? '+' : ''}
-                    {formatNgn(salesDelta)}
+                    {formatMoney(salesDelta)}
                   </span>
                 )}
                 {Math.abs(expensesDelta) > 0.01 && (
                   <span className='bg-amber-100/90 text-amber-900 px-2 py-0.5 rounded border border-amber-300'>
                     Expenses: {expensesDelta > 0 ? '+' : ''}
-                    {formatNgn(expensesDelta)}
+                    {formatMoney(expensesDelta)}
                   </span>
                 )}
                 {Math.abs(taxDelta) > 0.01 && (
                   <span className='bg-amber-100/90 text-amber-950 font-bold px-2 py-0.5 rounded border border-amber-400'>
                     Tax Payable: {taxDelta > 0 ? '+' : ''}
-                    {formatNgn(taxDelta)}
+                    {formatMoney(taxDelta)}
                   </span>
                 )}
               </div>
@@ -307,7 +309,7 @@ export default function FinalizeConfirmationModal({
               <div className='flex justify-between py-2 text-gray-600'>
                 <span className='font-medium'>Total Turnover (Sales)</span>
                 <span className='font-bold text-gray-900 font-mono'>
-                  {formatNgn(displaySales)}
+                  {formatMoney(displaySales)}
                 </span>
               </div>
               <div className='flex justify-between py-2 text-gray-600'>
@@ -315,7 +317,7 @@ export default function FinalizeConfirmationModal({
                   Allowable Expenses (Deductible)
                 </span>
                 <span className='font-bold text-gray-900 font-mono'>
-                  {formatNgn(displayExpenses)}
+                  {formatMoney(displayExpenses)}
                 </span>
               </div>
               <div className='flex justify-between py-2 text-gray-700'>
@@ -323,7 +325,7 @@ export default function FinalizeConfirmationModal({
                   {grossProfitLabel}
                 </span>
                 <span className='font-bold text-purple-950 font-mono'>
-                  {formatNgn(displayGrossProfit)}
+                  {formatMoney(displayGrossProfit)}
                 </span>
               </div>
             </div>
@@ -337,7 +339,7 @@ export default function FinalizeConfirmationModal({
                 </span>
               </div>
               <span className='text-lg font-extrabold text-purple-950 font-mono'>
-                {formatNgn(displayTaxPayable)}
+                {formatMoney(displayTaxPayable)}
               </span>
             </div>
           </div>
