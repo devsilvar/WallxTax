@@ -20,7 +20,7 @@ import Modal from '@/components/ui/Modal.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Input from '@/components/ui/Input.tsx';
 import { useDashboardEvents } from '@/stores/dashboard.store.ts';
-import { formatMoney, getBaseSymbol } from '@/lib/currency';
+import { formatMoney, getBaseSymbol, getBaseCurrency } from '@/lib/currency';
 import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import api, { getErrorMessage } from '@/lib/axios.ts';
 import toast from 'react-hot-toast';
@@ -378,8 +378,8 @@ export default function AddExpenseModal({
                 <p className='mt-0.5 text-[11px] text-gray-700 leading-relaxed'>
                   {category === 'gift' && (
                     isDeductible
-                      ? 'Small promotional gifts to customers (≤₦500K/year total) are deductible under CITA. Personal gifts, lavish gifts, or gifts to directors/owners are NOT deductible.'
-                      : 'Mark non-deductible if: gift exceeds ₦500K total per year, or is a personal/lavish gift, or to a director/owner/related party.'
+                      ? (getBaseCurrency() === 'NGN' ? 'Small promotional gifts to customers (≤₦500K/year total) are deductible under CITA. Personal gifts, lavish gifts, or gifts to directors/owners are NOT deductible.' : 'Small promotional gifts may be deductible under your local tax authority limits — verify locally.')
+                      : (getBaseCurrency() === 'NGN' ? 'Mark non-deductible if: gift exceeds ₦500K total per year, or is a personal/lavish gift, or to a director/owner/related party.' : 'Mark non-deductible if: gift exceeds your local authority limit, or is a personal/lavish gift, or to a director/owner/related party.')
                   )}
                   {category === 'depreciation' && (
                     isDeductible
