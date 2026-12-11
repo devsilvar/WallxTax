@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "optimize-images": "node scripts/optimize-images.mjs && node scripts/optimize-additional-images.mjs",
     "optimize-images:main": "node scripts/optimize-images.mjs",
-    "optimize-images:additional": "node scripts/optimize-additional-images.mjs"
+    "optimize-images:additional": "node scripts/optimize-additional-images.mjs",
+    "check:currency": "node scripts/check-currency.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
