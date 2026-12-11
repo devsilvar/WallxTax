@@ -1,7 +1,7 @@
 /**
  * Display currency — PRESENTATION ONLY.
  *
- * Stored amounts are in business base currency (snapshot.baseCode); formatMoney converts base->display via NGN pivot (amount*NGNperBase/NGNperDisplay), identity when equal. Nothing here may be used to build a request payload.
+ * The ledger is Naira. Nothing here may be used to build a request payload.
  * Never convert: amount inputs, payment initiation, subscription checkout,
  * PDFs, emails, exports, public pages, tax constants, admin portal.
  */
@@ -59,6 +59,12 @@ function toNumber(amount: number | string | null | undefined): number {
   if (amount === null || amount === undefined || amount === '') return 0;
   const n = typeof amount === 'string' ? parseFloat(amount) : amount;
   return Number.isFinite(n) ? n : 0;
+}
+
+export function convertFromNgn(amount: number, code: DisplayCurrency = snapshot.code): number {
+  const rate = ngnRateFor(code);
+  if (rate === null || rate === 1) return amount;
+  return amount / rate;
 }
 
 export function formatMoney(
