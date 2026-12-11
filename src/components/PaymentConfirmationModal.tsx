@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import PinModal from '@/components/PinModal';
-import { formatNgn } from '@/lib/format';
+import { formatMoney } from '@/lib/currency';
+import { useDisplayCurrency } from '@/hooks/useDisplayCurrency';
 import { usePinStore } from '@/stores/pin.store';
 import { useDashboardEvents } from '@/stores/dashboard.store';
 import api from '@/lib/axios';
@@ -33,6 +34,7 @@ export default function PaymentConfirmationModal({
   business,
   onSuccess,
 }: PaymentConfirmationModalProps) {
+ useDisplayCurrency();
   useEffect(() => {
     if (!isOpen) return;
     const prev = document.body.style.overflow;
@@ -179,19 +181,19 @@ export default function PaymentConfirmationModal({
                   <div className='flex justify-between py-2 text-gray-600'>
                     <span>Total Sales Revenue</span>
                     <span className='font-medium text-gray-900'>
-                      {formatNgn(report.totalSales)}
+                      {formatMoney(report.totalSales)}
                     </span>
                   </div>
                   <div className='flex justify-between py-2 text-gray-600'>
                     <span>Allowable Deductible Expenses</span>
                     <span className='font-medium text-red-600'>
-                      - {formatNgn(report.totalExpenses)}
+                      - {formatMoney(report.totalExpenses)}
                     </span>
                   </div>
                   <div className='flex justify-between py-2 text-gray-700 font-medium'>
                     <span>Net Assessable Gross Profit</span>
                     <span className='text-gray-900'>
-                      {formatNgn(report.grossProfit)}
+                      {formatMoney(report.grossProfit)}
                     </span>
                   </div>
                   <div className='flex justify-between py-2 text-gray-600'>
@@ -221,7 +223,7 @@ export default function PaymentConfirmationModal({
                     </span>
                   </div>
                   <span className='text-lg font-bold text-emerald-900 font-mono'>
-                    {formatNgn(report.taxPayable)}
+                    {formatMoney(report.taxPayable)}
                   </span>
                 </div>
               </div>
@@ -260,7 +262,7 @@ export default function PaymentConfirmationModal({
                 isLoading={isLoading}
               >
                 {hasPin ? <Lock className='h-3.5 w-3.5 mr-1.5' /> : null}
-                Authorize &amp; Pay {formatNgn(report.taxPayable)}
+                Authorize &amp; Pay {formatMoney(report.taxPayable)}
                 <ArrowRight className='h-3.5 w-3.5 ml-1.5' />
               </Button>
             </div>
@@ -275,7 +277,7 @@ export default function PaymentConfirmationModal({
         onClose={() => setIsPinModalOpen(false)}
         onSuccess={handlePinSuccess}
         title='Authorize Tax Remittance'
-        subtitle={`Enter your 4-digit PIN to authorize payment of ${formatNgn(report.taxPayable)} for ${monthName}.`}
+        subtitle={`Enter your 4-digit PIN to authorize payment of ${formatMoney(report.taxPayable)} for ${monthName}.`}
       />
     </>
   );
