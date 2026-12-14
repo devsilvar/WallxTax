@@ -134,7 +134,17 @@ export default function AppLayout({
   }, []);
 
   useEffect(() => {
-    void useCurrencyStore.getState().fetchRates();
+    void useCurrencyStore.getState().fetchRates(true);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && useAuthStore.getState().isAuthenticated) {
+        void useCurrencyStore.getState().fetchRates();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   const pageTitle = resolvePageTitle(location.pathname);

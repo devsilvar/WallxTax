@@ -122,4 +122,60 @@ describe('CurrencySwitcher component', () => {
 
     expect(screen.getByText(/display only — transactions and tax filings stay in naira/i)).toBeInTheDocument();
   });
+
+  it('groups currencies into Africa and Global sections', () => {
+    render(<CurrencySwitcher />);
+    fireEvent.click(screen.getByRole('button', { name: /change display currency/i }));
+
+    expect(screen.getByText('Africa')).toBeInTheDocument();
+    expect(screen.getByText('Global')).toBeInTheDocument();
+    // Africa section carries the 6 African codes, Global the 4 western ones
+    const africanaNgn = screen.getByRole('menuitemradio', { name: /nigerian naira/i });
+    const globalUsd = screen.getByRole('menuitemradio', { name: /us dollar/i });
+    expect(
+      africanaNgn.closest('ul')?.previousElementSibling?.textContent
+    ).toMatch(/africa/i);
+    expect(
+      globalUsd.closest('ul')?.previousElementSibling?.textContent
+    ).toMatch(/global/i);
+  });
+
+  it('marks the base currency row as base currency', () => {
+    render(<CurrencySwitcher />);
+    fireEvent.click(screen.getByRole('button', { name: /change display currency/i }));
+
+    expect(screen.getByText('Base currency')).toBeInTheDocument();
+  });
+
+  it('shows a converting indicator on the trigger when display differs from base', () => {
+    useCurrencyStore.setState({ code: 'USD', baseCode: 'NGN' });
+    const { rerender } = render(<CurrencySwitcher />);
+    expect(document.querySelector('[title="Amounts are being converted"]')).not.toBeNull();
+
+    useCurrencyStore.setState({ code: 'NGN', baseCode: 'NGN' });
+    rerender(<CurrencySwitcher />);
+    expect(document.querySelector('[title="Amounts are being converted"]')).toBeNull();
+  });
+
+  it('refresh button force-fetches rates', () => {
+    const fetchRatesSpy = vi.fn();
+    useCurrencyStore.setState({ fetchRates: fetchRatesSpy });
+    render(<CurrencySwitcher />);
+    fireEvent.click(screen.getByRole('button', { name: /change display currency/i }));
+
+    expect(fetchRatesSpy).toHaveBeenCalledWith();
+    fireEvent.click(screen.getByRole('menuitem', { name: /refresh rates/i }));
+    expect(fetchRatesSpy).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps currency list scrollable across desktop and mobile without sm:max-h-none', () => {
+    render(<CurrencySwitcher />);
+    fireEvent.click(screen.getByRole('button', { name: /change display currency/i }));
+
+    const africaHeading = screen.getByText('Africa');
+    const scrollContainer = africaHeading.parentElement;
+    expect(scrollContainer).not.toBeNull();
+    expect(scrollContainer!.className).toContain('overflow-y-auto');
+    expect(scrollContainer!.className).not.toContain('sm:max-h-none');
+  });
 });

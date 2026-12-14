@@ -74,15 +74,60 @@ describe('useCurrencyStore', () => {
     expect(apiSpy).not.toHaveBeenCalled();
   });
 
-  it('setCurrency instantly switches if rate already cached in store', async () => {
-    const apiSpy = vi.spyOn(api, 'get');
-    useCurrencyStore.setState({ rates: { USD: 1350 } });
+  it('setCurrency switches immediately if rate already cached and refreshes overrides in background', async () => {
+    let resolveFetch!: (value: unknown) => void;
+    const pendingFetch = new Promise((resolve) => {
+      resolveFetch = resolve;
+    });
+    const apiSpy = vi.spyOn(api, 'get').mockReturnValueOnce(pendingFetch as never);
+    useCurrencyStore.setState({ rates: { USD: 1350 }, fetchedAt: Date.now() });
 
     await useCurrencyStore.getState().setCurrency('USD');
 
+    // Immediate switch with zero blocking veil
     expect(useCurrencyStore.getState().code).toBe('USD');
+    expect(useCurrencyStore.getState().switching).toBe(false);
     expect(getDisplayCurrency()).toBe('USD');
-    expect(apiSpy).not.toHaveBeenCalled();
+    expect(apiSpy).toHaveBeenCalledWith('/fx/rates');
+
+    // Background response with admin override updates store and snapshot
+    resolveFetch({
+      data: {
+        success: true,
+        data: {
+          rates: { USD: 1600 },
+          source: 'open.er-api.com',
+          fetchedAt: '2026-12-14T15:00:00Z',
+          stale: false,
+        },
+      },
+    });
+    await pendingFetch;
+    await Promise.resolve();
+
+    expect(useCurrencyStore.getState().rates.USD).toBe(1600);
+    expect(getDisplayRates().USD).toBe(1600);
+  });
+
+  it('fetchRates preserves rates object reference when rate values are unchanged', async () => {
+    const initialRates = { USD: 1600, GBP: 1800 };
+    useCurrencyStore.setState({ rates: initialRates, fetchedAt: Date.now() - 60_000 });
+
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        success: true,
+        data: {
+          rates: { USD: 1600, GBP: 1800 },
+          source: 'open.er-api.com',
+          fetchedAt: '2026-12-14T15:00:00Z',
+          stale: false,
+        },
+      },
+    });
+
+    await useCurrencyStore.getState().fetchRates(true);
+
+    expect(useCurrencyStore.getState().rates).toBe(initialRates);
   });
 
   it('clear() resets code to NGN and clears rates and errors', () => {

@@ -5,7 +5,16 @@ import api from '@/lib/axios.ts';
 import { setDisplaySnapshot, isDisplayCurrency, type DisplayCurrency } from '@/lib/currency';
 import { countryByCode } from '@/lib/countries';
 
-const FRESH_MS = 6 * 60 * 60 * 1000;
+// Matches backend override cache TTL so normal load/focus checks stay lightweight
+// while picking up admin overrides promptly without waiting 6 hours.
+const FRESH_MS = 30 * 1000;
+
+function areRatesEqual(a: Record<string, number>, b: Record<string, number>): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every((key) => a[key] === b[key]);
+}
 
 interface CurrencyState {
   code: DisplayCurrency;
@@ -49,8 +58,9 @@ export const useCurrencyStore = create<CurrencyState>()(
           const { data } = await api.get('/fx/rates');
           const payload = data?.data ?? {};
           const nextRates: Record<string, number> = payload.rates ?? {};
+          const prevRates = get().rates;
           set({
-            rates: nextRates,
+            rates: areRatesEqual(prevRates, nextRates) ? prevRates : nextRates,
             fetchedAt: payload.fetchedAt ? new Date(payload.fetchedAt).getTime() : Date.now(),
             source: payload.source ?? 'unknown',
             stale: Boolean(payload.stale),
@@ -67,6 +77,11 @@ export const useCurrencyStore = create<CurrencyState>()(
         if (get().code === code) return;
         if (code === get().baseCode || (get().rates[code] ?? 0) > 0) {
           set({ code });
+          // Switch optimistically without blocking UI, then refresh in background
+          // so admin overrides take effect immediately on currency toggle.
+          if (code !== get().baseCode) {
+            void get().fetchRates(true);
+          }
           return;
         }
         set({ switching: true });
