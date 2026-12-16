@@ -178,4 +178,22 @@ describe('CurrencySwitcher component', () => {
     expect(scrollContainer!.className).toContain('overflow-y-auto');
     expect(scrollContainer!.className).not.toContain('sm:max-h-none');
   });
+
+  it('renders country flag SVGs on the trigger and across all 10 currency rows', () => {
+    const { rerender } = render(<CurrencySwitcher />);
+    const trigger = screen.getByRole('button', { name: /change display currency/i });
+    const triggerFlag = trigger.querySelector('[data-flag="NGN"]');
+    expect(triggerFlag).not.toBeNull();
+    expect(triggerFlag?.querySelector('svg')).not.toBeNull();
+
+    useCurrencyStore.setState({ code: 'USD' });
+    rerender(<CurrencySwitcher />);
+    expect(trigger.querySelector('[data-flag="USD"] svg')).not.toBeNull();
+
+    fireEvent.click(trigger);
+    const menu = screen.getByRole('menu', { name: /display currency/i });
+    for (const code of ['NGN', 'GHS', 'KES', 'ZAR', 'EGP', 'TZS', 'USD', 'GBP', 'EUR', 'CAD']) {
+      expect(menu.querySelector(`[data-flag="${code}"] svg`)).not.toBeNull();
+    }
+  });
 });

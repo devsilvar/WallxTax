@@ -7,22 +7,10 @@ import {
 } from '@/lib/currency';
 import { formatNgn, formatDate } from '@/lib/format';
 import { useCurrencyStore } from '@/stores/currency.store';
+import CurrencyFlag from '@/components/ui/CurrencyFlag';
 
 const AFRICAN_CURRENCIES: DisplayCurrency[] = ['NGN', 'GHS', 'KES', 'ZAR', 'EGP', 'TZS'];
 const GLOBAL_CURRENCIES: DisplayCurrency[] = ['USD', 'GBP', 'EUR', 'CAD'];
-
-const CHIP_CLASSES: Record<DisplayCurrency, string> = {
-  NGN: 'bg-emerald-50 text-emerald-700 ring-emerald-600/15',
-  USD: 'bg-sky-50 text-sky-700 ring-sky-600/15',
-  GBP: 'bg-violet-50 text-violet-700 ring-violet-600/15',
-  EUR: 'bg-indigo-50 text-indigo-700 ring-indigo-600/15',
-  CAD: 'bg-rose-50 text-rose-700 ring-rose-600/15',
-  GHS: 'bg-amber-50 text-amber-700 ring-amber-600/15',
-  KES: 'bg-lime-50 text-lime-700 ring-lime-600/15',
-  ZAR: 'bg-cyan-50 text-cyan-700 ring-cyan-600/15',
-  EGP: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-600/15',
-  TZS: 'bg-teal-50 text-teal-700 ring-teal-600/15',
-};
 
 export default function CurrencySwitcher() {
   const code = useCurrencyStore((s) => s.code);
@@ -92,15 +80,14 @@ export default function CurrencySwitcher() {
             isActive ? 'bg-primary-50/80' : 'hover:bg-gray-50'
           } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
         >
-          <span
-            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ring-1 ring-inset ${CHIP_CLASSES[c]}`}
-          >
-            {meta.symbol}
-          </span>
+          <CurrencyFlag code={c} size="md" />
 
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold text-gray-900">
               {meta.name}
+              <span className="ml-1.5 text-[11px] font-medium text-gray-400">
+                {meta.symbol}
+              </span>
             </span>
             <span className="mt-0.5 block truncate text-[11px] tabular-nums text-gray-500">
               {c === baseCode
@@ -146,12 +133,11 @@ export default function CurrencySwitcher() {
             : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
         }`}
       >
-        <span
-          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1 ring-inset sm:h-6 sm:w-6 ${CHIP_CLASSES[code]}`}
-        >
+        <CurrencyFlag code={code} size="sm" />
+        <span className="hidden sm:inline">{code}</span>
+        <span className="hidden md:inline text-xs font-medium text-gray-400">
           {active.symbol}
         </span>
-        <span className="hidden sm:inline">{code}</span>
         {converting && (
           <span
             className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500"
