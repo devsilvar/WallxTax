@@ -113,6 +113,7 @@ export default function InvoiceDetail() {
   const sendInvoice = useInvoiceStore((s) => s.sendInvoice);
   const sendInvoiceByEmail = useInvoiceStore((s) => s.sendInvoiceByEmail);
   const sendInvoiceByWhatsApp = useInvoiceStore((s) => s.sendInvoiceByWhatsApp);
+  const generateShareLink = useInvoiceStore((s) => s.generateShareLink);
   const markInvoicePaid = useInvoiceStore((s) => s.markInvoicePaid);
   const cancelInvoice = useInvoiceStore((s) => s.cancelInvoice);
   const deleteInvoice = useInvoiceStore((s) => s.deleteInvoice);
@@ -120,7 +121,7 @@ export default function InvoiceDetail() {
   const clearActive = useInvoiceStore((s) => s.clearActive);
 
   const [actionLoading, setActionLoading] = useState<
-    null | 'send' | 'email' | 'whatsapp' | 'pay' | 'cancel' | 'delete' | 'pdf'
+    null | 'send' | 'email' | 'whatsapp' | 'share' | 'pay' | 'cancel' | 'delete' | 'pdf'
   >(null);
 
   // Tracks which copy-to-clipboard fallback succeeded most recently — used to
@@ -233,7 +234,7 @@ const [recordOpen, setRecordOpen] = useState(false);
 
  const canRecordPayment =
 
- !hasPayments || (inv.status !== 'paid' && inv.status !== 'cancelled');
+ inv.status !== 'draft' && inv.status !== 'paid' && inv.status !== 'cancelled';
 
  const canCancel =
 
@@ -382,12 +383,10 @@ const [recordOpen, setRecordOpen] = useState(false);
    * the right channel for this customer.
    */
   const handleCopyLink = async () => {
-    setActionLoading('whatsapp');
+    setActionLoading('share');
     try {
-      // Reuse the same backend call — it returns the pdfUrl + flips status if
-      // needed. We don't open WhatsApp; we just copy the link.
-      const res = await sendInvoiceByWhatsApp(biz.id, inv.id);
-      await navigator.clipboard.writeText(res.pdfUrl);
+      const res = await generateShareLink(biz.id, inv.id);
+      await navigator.clipboard.writeText(res.shareUrl);
       setCopied('link');
       window.setTimeout(() => setCopied(null), 2000);
       toast.success('Invoice link copied');
@@ -699,7 +698,8 @@ const [recordOpen, setRecordOpen] = useState(false);
           isPaid={isPaid}
           alreadySent={Boolean(inv.sentAt)}
           loading={actionLoading === 'whatsapp'}
-          disabled={actionLoading !== null && actionLoading !== 'whatsapp'}
+          copyLoading={actionLoading === 'share'}
+          disabled={actionLoading !== null && actionLoading !== 'whatsapp' && actionLoading !== 'share'}
           onShare={handleSendWhatsApp}
           onCopyLink={handleCopyLink}
           copied={copied === 'link'}
@@ -957,6 +957,7 @@ function ShareCard(props: {
   isPaid: boolean;
   alreadySent: boolean;
   loading: boolean;
+  copyLoading?: boolean;
   disabled: boolean;
   onShare: () => void;
   onCopyLink: () => void;
@@ -968,6 +969,7 @@ function ShareCard(props: {
     isPaid,
     alreadySent,
     loading,
+    copyLoading = false,
     disabled,
     onShare,
     onCopyLink,
@@ -1035,11 +1037,13 @@ function ShareCard(props: {
           <button
             type='button'
             onClick={onCopyLink}
-            disabled={loading || disabled}
+            disabled={loading || copyLoading || disabled}
             className='inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-600 transition-colors hover:border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-gray-200 disabled:cursor-not-allowed disabled:opacity-50'
             title='Copy public invoice link'
           >
-            {copied ? (
+            {copyLoading ? (
+              <Loader2 className='h-4 w-4 animate-spin' />
+            ) : copied ? (
               <CheckCircle2 className='h-4 w-4 text-emerald-600' />
             ) : (
               <Copy className='h-4 w-4' />

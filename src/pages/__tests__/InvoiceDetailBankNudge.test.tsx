@@ -151,4 +151,45 @@ describe('InvoiceDetail — SME Bank Setup Nudge Banner', () => {
     });
     expect(screen.queryByText('Add bank account so customers can pay')).not.toBeInTheDocument();
   });
+
+  it('Copy link uses generateShareLink without phone/email and hides Record payment for draft/paid/cancelled', async () => {
+    const biz = makeBusiness({ virtualAccountNumber: '9988776655', virtualAccountBank: 'Wema Bank' });
+    useBusinessStore.setState({ activeBusiness: biz, businesses: [biz] });
+
+    const writeTextMock = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: writeTextMock },
+      configurable: true,
+    });
+
+    const draftNoContact = makeInvoice({
+      status: 'draft',
+      amountPaid: 0,
+      customerPhone: null,
+      customerEmail: null,
+    });
+    const sentInv = { ...draftNoContact, status: 'sent' as const };
+    const shareSpy = vi
+      .spyOn(useInvoiceStore.getState(), 'generateShareLink')
+      .mockResolvedValue({ invoice: sentInv, shareUrl: 'https://app.wallx.test/i/token123' });
+    const waSpy = vi.spyOn(useInvoiceStore.getState(), 'sendInvoiceByWhatsApp');
+
+    const { unmount } = renderInvoiceDetail(draftNoContact);
+    expect(screen.queryByRole('button', { name: /Record payment/i })).not.toBeInTheDocument();
+
+    const copyBtn = screen.getByRole('button', { name: /Copy link/i });
+    expect(copyBtn).not.toBeDisabled();
+    copyBtn.click();
+
+    await waitFor(() => {
+      expect(shareSpy).toHaveBeenCalledWith(biz.id, draftNoContact.id);
+      expect(writeTextMock).toHaveBeenCalledWith('https://app.wallx.test/i/token123');
+    });
+    expect(waSpy).not.toHaveBeenCalled();
+    unmount();
+
+    // Paid or cancelled with amountPaid=0 must NOT expose Record payment button
+    renderInvoiceDetail(makeInvoice({ status: 'paid', amountPaid: 0 }));
+    expect(screen.queryByRole('button', { name: /Record payment/i })).not.toBeInTheDocument();
+  });
 });

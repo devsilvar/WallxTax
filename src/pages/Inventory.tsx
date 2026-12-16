@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
+import { useMarketplaceCategoriesStore } from '@/stores/marketplace-categories.store.ts';
 import ProductModal from '@/components/marketplace/ProductModal.tsx';
 import PurchaseSlotModal from '@/components/marketplace/PurchaseSlotModal.tsx';
 import ListingOptimizationPanel from '@/components/marketplace/ListingOptimizationPanel.tsx';
@@ -50,12 +51,18 @@ export default function Inventory() {
   } | null>(null);
   const [analyticsDays, setAnalyticsDays] = useState<number>(30);
 
+  const fetchCategories = useMarketplaceCategoriesStore((s) => s.fetchCategories);
+
   useEffect(() => {
     if (activeBusiness?.id) {
       fetchProducts(activeBusiness.id);
       fetchAnalytics(activeBusiness.id, analyticsDays);
     }
   }, [activeBusiness?.id, analyticsDays, fetchProducts, fetchAnalytics]);
+
+  useEffect(() => {
+    void fetchCategories();
+  }, [fetchCategories]);
 
   // Dynamic slot allowance from activeBusiness (defaults to 3 free slots)
   const slotAllowance = activeBusiness?.marketplaceSlotAllowance ?? 3;

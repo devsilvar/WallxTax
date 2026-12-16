@@ -3,6 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Inventory from '@/pages/Inventory.tsx';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
+import {
+  DEFAULT_MARKETPLACE_CATEGORIES,
+  useMarketplaceCategoriesStore,
+} from '@/stores/marketplace-categories.store.ts';
 import type { MarketplaceProduct } from '@/types/index.ts';
 
 vi.mock('@/components/marketplace/MarketplaceAnalyticsPanel.tsx', () => ({
@@ -57,6 +61,7 @@ vi.mock('@/components/marketplace/PurchaseSlotModal.tsx', () => ({
 describe('Inventory page in-app dialogs & banners (no blocking alert/confirm)', () => {
   const initialBusinessState = useBusinessStore.getState();
   const initialMarketplaceState = useMarketplaceStore.getState();
+  const initialCategoriesState = useMarketplaceCategoriesStore.getState();
 
   let alertSpy: ReturnType<typeof vi.spyOn>;
   let confirmSpy: ReturnType<typeof vi.spyOn>;
@@ -141,11 +146,19 @@ describe('Inventory page in-app dialogs & banners (no blocking alert/confirm)', 
       markAsSold: markAsSoldMock,
       renewProduct: renewMock,
     });
+
+    useMarketplaceCategoriesStore.setState({
+      categories: DEFAULT_MARKETPLACE_CATEGORIES,
+      status: 'loaded',
+      error: null,
+      fetchCategories: vi.fn().mockResolvedValue(DEFAULT_MARKETPLACE_CATEGORIES),
+    });
   });
 
   afterEach(() => {
     useBusinessStore.setState(initialBusinessState);
     useMarketplaceStore.setState(initialMarketplaceState);
+    useMarketplaceCategoriesStore.setState(initialCategoriesState);
     vi.restoreAllMocks();
   });
 

@@ -488,6 +488,11 @@ export interface SendInvoiceEmailResult {
   to: string;
 }
 
+export interface GenerateInvoiceShareLinkResult {
+  invoice: Invoice;
+  shareUrl: string;
+}
+
 // ─── Customer CRM & Virtual Store Cards ──────────────────────
 
 export interface CustomerCardLedger {
@@ -1025,6 +1030,7 @@ export type ReminderType =
   | 'payout_rejected'
   | 'payout_completed'
   | 'payout_failed'
+  | 'credit_due_soon'
   | 'credit_overdue'
   | 'pnl_statement_ready'
   | 'dispute_in_review'
@@ -1555,7 +1561,7 @@ export type ProductListingStatus =
   | 'rejected'
   | 'archived';
 
-export type MarketplaceCategory =
+export type BuiltInMarketplaceCategory =
   | 'fashion'
   | 'bags'
   | 'books'
@@ -1564,6 +1570,35 @@ export type MarketplaceCategory =
   | 'food'
   | 'services'
   | 'other';
+
+export type MarketplaceCategory = string;
+
+export type AttributeFieldType = 'text' | 'number' | 'boolean' | 'select';
+
+export interface AttributeDefinition {
+  key: string;
+  label: string;
+  type: AttributeFieldType;
+  required: boolean;
+  integer?: boolean;
+  min?: number;
+  max?: number;
+  maxLength?: number;
+  options?: string[];
+  placeholder?: string;
+  defaultValue?: string | number | boolean;
+  filterable: boolean;
+  sortOrder: number;
+}
+
+export interface MarketplaceCategoryItem {
+  slug: string;
+  label: string;
+  description: string | null;
+  defaultProductType: ProductType | null;
+  attributeDefinitions: AttributeDefinition[];
+  sortOrder: number;
+}
 
 export interface ListingScoreBreakdownItem {
   score: number;
@@ -1590,6 +1625,7 @@ export interface MarketplaceProduct {
   slug: string;
   productType: ProductType;
   category: MarketplaceCategory;
+  categoryMeta?: MarketplaceCategoryItem | null;
   description: string;
   price: number;
   compareAtPrice?: number | null;

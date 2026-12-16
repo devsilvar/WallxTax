@@ -15,6 +15,7 @@ import type {
  VoidInvoicePaymentPayload,
   SendInvoiceWhatsAppResult,
   SendInvoiceEmailResult,
+  GenerateInvoiceShareLinkResult,
 } from '@/types/index.ts';
 
 /**
@@ -62,6 +63,7 @@ interface InvoiceState {
   sendInvoice: (businessId: string, id: string) => Promise<Invoice>;
   sendInvoiceByEmail: (businessId: string, id: string) => Promise<SendInvoiceEmailResult>;
   sendInvoiceByWhatsApp: (businessId: string, id: string) => Promise<SendInvoiceWhatsAppResult>;
+  generateShareLink: (businessId: string, id: string) => Promise<GenerateInvoiceShareLinkResult>;
   markInvoicePaid: (businessId: string, id: string, payload: MarkInvoicePaidPayload) => Promise<Invoice>;
  recordPayment: (
  businessId: string,
@@ -251,6 +253,19 @@ export const useInvoiceStore = create<InvoiceState>((set, get) => ({
     }));
     
     return { invoice: updated, waUrl, message, pdfUrl, to, pdfBlob, filename };
+  },
+
+  generateShareLink: async (businessId, id) => {
+    const { data } = await api.post(`${basePath(businessId)}/${id}/share-link`);
+    const updated = data.data as Invoice;
+    const shareUrl = String(data?.meta?.shareUrl ?? '');
+
+    set((s) => ({
+      activeInvoice: s.activeInvoice?.id === id ? updated : s.activeInvoice,
+      invoices: updated ? patchInList(s.invoices, updated) : s.invoices,
+    }));
+
+    return { invoice: updated, shareUrl };
   },
 
   markInvoicePaid: async (businessId, id, payload) => {

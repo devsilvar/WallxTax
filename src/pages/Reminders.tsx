@@ -33,6 +33,7 @@ function typeBadge(t: string) {
     payout_rejected: 'bg-rose-100 text-rose-700',
     payout_completed: 'bg-emerald-100 text-emerald-700',
     payout_failed: 'bg-red-100 text-red-700',
+    credit_due_soon: 'bg-amber-100 text-amber-700',
     credit_overdue: 'bg-rose-100 text-rose-700',
     pnl_statement_ready: 'bg-purple-100 text-purple-700',
     dispute_in_review: 'bg-blue-100 text-blue-700',

@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ProductModal from '@/components/marketplace/ProductModal.tsx';
 import { useAuthStore } from '@/stores/auth.store.ts';
+import {
+  DEFAULT_MARKETPLACE_CATEGORIES,
+  useMarketplaceCategoriesStore,
+} from '@/stores/marketplace-categories.store.ts';
+import type { MarketplaceCategoryItem } from '@/types/index.ts';
 
 const { mockUploadImage, mockDeleteImage } = vi.hoisted(() => ({
   mockUploadImage: vi.fn(),
@@ -1556,5 +1561,266 @@ describe('ProductModal rich text, social links, and sessionStorage draft persist
       );
     });
     expect(onSave.mock.calls[0][0].isDraft).toBeUndefined();
+  });
+
+  it('renders custom category definitions, enforces required fields, preserves free-form specs, and retains inactive category options', async () => {
+    const prevCategoriesState = useMarketplaceCategoriesStore.getState();
+    const customPhoneCategory: MarketplaceCategoryItem = {
+      slug: 'phones-tablets',
+      label: 'Phones & Tablets',
+      description: 'Smartphones and tablets',
+      defaultProductType: 'physical',
+      sortOrder: 9,
+      attributeDefinitions: [
+        {
+          key: 'brand',
+          label: 'Brand',
+          type: 'text',
+          required: true,
+          maxLength: 80,
+          placeholder: 'e.g. Apple, Samsung',
+          filterable: true,
+          sortOrder: 1,
+        },
+        {
+          key: 'warrantyMonths',
+          label: 'Warranty (Months)',
+          type: 'number',
+          required: false,
+          integer: true,
+          min: 0,
+          defaultValue: 12,
+          placeholder: 'e.g. 12',
+          filterable: false,
+          sortOrder: 2,
+        },
+        {
+          key: 'storage',
+          label: 'Storage',
+          type: 'select',
+          required: false,
+          options: ['64GB', '128GB', '256GB'],
+          defaultValue: '128GB',
+          filterable: true,
+          sortOrder: 3,
+        },
+        {
+          key: 'isFiveG',
+          label: '5G Enabled',
+          type: 'boolean',
+          required: false,
+          filterable: false,
+          sortOrder: 4,
+        },
+      ],
+    };
+
+    useMarketplaceCategoriesStore.setState({
+      categories: [...DEFAULT_MARKETPLACE_CATEGORIES, customPhoneCategory],
+      status: 'loaded',
+      error: null,
+      fetchCategories: vi
+        .fn()
+        .mockResolvedValue([...DEFAULT_MARKETPLACE_CATEGORIES, customPhoneCategory]),
+    });
+
+    try {
+      const onSave = vi.fn().mockResolvedValue(undefined);
+      const { rerender } = render(
+        <ProductModal
+          isOpen
+          onClose={vi.fn()}
+          onSave={onSave}
+          businessId='biz_custom_cat'
+        />,
+      );
+
+      await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+
+      const categorySelect = screen.getByRole('combobox') as HTMLSelectElement;
+      expect(categorySelect.value).toBe('fashion');
+      expect(
+        Array.from(categorySelect.options).some(
+          (opt) => opt.value === 'phones-tablets' && opt.text === 'Phones & Tablets',
+        ),
+      ).toBe(true);
+
+      // Switch to services (sets productType=service), then select custom physical category
+      fireEvent.change(categorySelect, { target: { value: 'services' } });
+      fireEvent.change(categorySelect, { target: { value: 'phones-tablets' } });
+
+      fireEvent.change(screen.getByPlaceholderText(/Handmade Leather Travel Bag/i), {
+        target: { value: 'iPhone 15 Pro' },
+      });
+      // Wait cleanly with valid pricing + continue
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+      // Note: description is empty so Step 1 validation stops first; populate rich text or jump via draft-less update isn't needed if we populate via session draft or switch to valid edit!
+      expect(
+        screen.getByText(/Product description must be at least 10 characters\./i),
+      ).toBeInTheDocument();
+
+      // Re-render editing an inactive-category listing to check inactive fallback + custom attribute fields
+      rerender(
+        <ProductModal
+          isOpen
+          onClose={vi.fn()}
+          onSave={onSave}
+          businessId='biz_custom_cat'
+          product={{
+            id: 'prod_inactive_cat',
+            businessId: 'biz_custom_cat',
+            name: 'Legacy Retired Phone',
+            slug: 'legacy-retired-phone',
+            productType: 'physical',
+            category: 'retired-phones',
+            description: '<p>Clean phone under a previously active custom category.</p>',
+            price: 250000,
+            compareAtPrice: null,
+            currency: 'NGN',
+            stockQuantity: 3,
+            trackInventory: true,
+            attributes: { customCondition: 'Mint' },
+            images: ['https://cdn.example.com/phone.jpg'],
+            status: 'draft',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          }}
+        />,
+      );
+
+      const editSelect = screen.getByRole('combobox') as HTMLSelectElement;
+      expect(editSelect.value).toBe('retired-phones');
+      expect(
+        screen.getByRole('option', { name: 'retired-phones (inactive)' }),
+      ).toBeInTheDocument();
+
+      // Switch to active custom category 'phones-tablets' and verify Step 3 definition fields + free-form spec adder
+      fireEvent.change(editSelect, { target: { value: 'phones-tablets' } });
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Pricing/i }));
+      expect(screen.getByText(/Track Inventory Quantity/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Specifications/i }));
+
+      // Attempting Step 3 -> 4 with empty required Brand fails
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+      expect(
+        await screen.findByText(/Brand is required for Phones & Tablets listings\./i),
+      ).toBeInTheDocument();
+
+      // Fill Brand, clear optional numeric Warranty (deletes key), add custom spec, and save
+      fireEvent.change(screen.getByPlaceholderText('e.g. Apple, Samsung'), {
+        target: { value: 'Apple' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('e.g. 12'), {
+        target: { value: '' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('e.g. Material'), {
+        target: { value: 'color' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('e.g. Leather'), {
+        target: { value: 'Natural Titanium' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+      fireEvent.click(screen.getByRole('button', { name: /Continue to Media/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Save as Draft/i }));
+
+      await waitFor(() => {
+        expect(onSave).toHaveBeenCalledWith(
+          expect.objectContaining({
+            category: 'phones-tablets',
+            productType: 'physical',
+            attributes: {
+              brand: 'Apple',
+              storage: '128GB',
+              isFiveG: false,
+              color: 'Natural Titanium',
+            },
+          }),
+          false,
+        );
+      });
+    } finally {
+      useMarketplaceCategoriesStore.setState(prevCategoriesState);
+    }
+  });
+
+  it('BUG-4 regression: preserves disabled custom category label and structured field definitions from categoryMeta when editing', async () => {
+    const prevCategoriesState = useMarketplaceCategoriesStore.getState();
+    useMarketplaceCategoriesStore.setState({
+      categories: DEFAULT_MARKETPLACE_CATEGORIES,
+      status: 'loaded',
+      error: null,
+      fetchCategories: vi.fn().mockResolvedValue(DEFAULT_MARKETPLACE_CATEGORIES),
+    });
+
+    try {
+      render(
+        <ProductModal
+          isOpen
+          onClose={vi.fn()}
+          onSave={vi.fn().mockResolvedValue(undefined)}
+          businessId='biz_disabled_meta'
+          product={{
+            id: 'prod_disabled_meta',
+            businessId: 'biz_disabled_meta',
+            name: 'Disabled Category Smartphone',
+            slug: 'disabled-category-smartphone',
+            productType: 'physical',
+            category: 'phones-tablets',
+            categoryMeta: {
+              slug: 'phones-tablets',
+              label: 'Phones & Tablets',
+              description: 'Smartphones',
+              defaultProductType: 'physical',
+              sortOrder: 9,
+              attributeDefinitions: [
+                {
+                  key: 'brand',
+                  label: 'Brand',
+                  type: 'text',
+                  required: true,
+                  maxLength: 80,
+                  filterable: true,
+                  sortOrder: 1,
+                },
+                {
+                  key: 'storage',
+                  label: 'Storage',
+                  type: 'select',
+                  required: false,
+                  options: ['64GB', '128GB', '256GB'],
+                  filterable: true,
+                  sortOrder: 2,
+                },
+              ],
+            },
+            description: '<p>Editing an approved item whose custom category was later disabled.</p>',
+            price: 250000,
+            compareAtPrice: null,
+            currency: 'NGN',
+            stockQuantity: 3,
+            trackInventory: true,
+            attributes: { brand: 'Samsung', storage: '128GB' },
+            images: ['https://cdn.example.com/phone.jpg'],
+            status: 'approved',
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+          }}
+        />,
+      );
+
+      await screen.findByRole('button', { name: 'Bold' }, { timeout: 10000 });
+      expect(
+        screen.getByRole('option', { name: 'Phones & Tablets (inactive)' }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByText('Category Specs'));
+      const storageSelect = (await screen.findByRole('combobox', {
+        name: /Storage/i,
+      })) as HTMLSelectElement;
+      expect(storageSelect.value).toBe('128GB');
+    } finally {
+      useMarketplaceCategoriesStore.setState(prevCategoriesState);
+    }
   });
 });

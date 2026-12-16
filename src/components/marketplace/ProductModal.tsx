@@ -16,6 +16,10 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
+import {
+  getCategoryBySlug,
+  useMarketplaceCategoriesStore,
+} from '@/stores/marketplace-categories.store.ts';
 import ProductDetailsTab from '@/components/marketplace/ProductDetailsTab.tsx';
 import ProductPricingTab from '@/components/marketplace/ProductPricingTab.tsx';
 import ProductAttributesTab from '@/components/marketplace/ProductAttributesTab.tsx';
@@ -102,28 +106,47 @@ export default function ProductModal({
   const [socialLinks, setSocialLinks] = useState<SocialLinksValue>(EMPTY_SOCIAL_LINKS);
   const [socialErrors, setSocialErrors] = useState<SocialLinksErrors>({});
 
+  // Category store (kept separate from marketplace.store so logout never wipes definitions)
+  const categories = useMarketplaceCategoriesStore((s) => s.categories);
+  const fetchCategories = useMarketplaceCategoriesStore((s) => s.fetchCategories);
+
   // Category attributes dictionary
-  const [attributes, setAttributes] = useState<Record<string, any>>({});
+  const [attributes, setAttributes] = useState<Record<string, unknown>>({});
   const [newAttributeKey, setNewAttributeKey] = useState('');
   const [newAttributeValue, setNewAttributeValue] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const resetCreateDefaults = useCallback(() => {
+    const activeCategories = useMarketplaceCategoriesStore.getState().categories;
+    const defaultCategory = activeCategories.some((c) => c.slug === 'fashion')
+      ? 'fashion'
+      : activeCategories[0]?.slug || 'fashion';
+    const defaultCategoryDef = getCategoryBySlug(defaultCategory, activeCategories);
+    const defaultType: ProductType =
+      defaultCategory === 'services' ||
+      defaultCategoryDef?.defaultProductType === 'service'
+        ? 'service'
+        : 'physical';
+
     setName('');
-    setProductType('physical');
-    setCategory('fashion');
+    setProductType(defaultType);
+    setCategory(defaultCategory);
     setDescription('');
     setPrice('');
     setCompareAtPrice('');
-    setTrackInventory(true);
-    setStockQuantity('1');
+    setTrackInventory(defaultType === 'physical');
+    setStockQuantity(defaultType === 'physical' ? '1' : '');
     setImages([]);
     setContactPhone('');
     setContactWhatsapp('');
     setPurchaseUrl('');
     setSocialLinks(EMPTY_SOCIAL_LINKS);
     setSocialErrors({});
-    setAttributes({ ...DEFAULT_FASHION_ATTRIBUTES });
+    setAttributes(
+      defaultCategory === 'fashion'
+        ? { ...DEFAULT_FASHION_ATTRIBUTES }
+        : getDefaultAttributesForCategory(defaultCategory, defaultCategoryDef),
+    );
     setActiveTab('details');
     setNewAttributeKey('');
     setNewAttributeValue('');
@@ -134,6 +157,12 @@ export default function ProductModal({
     uploadedPublicIdsRef.current = {};
     pendingDeletePublicIdsRef.current = [];
   }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      void fetchCategories();
+    }
+  }, [isOpen, fetchCategories]);
 
   // Initialize or reset form on open/edit
   useEffect(() => {
@@ -147,6 +176,13 @@ export default function ProductModal({
       uploadedPublicIdsRef.current = {};
       pendingDeletePublicIdsRef.current = [];
       const resolvedCategory = product.category || 'fashion';
+      const resolvedCategoryDef =
+        getCategoryBySlug(
+          resolvedCategory,
+          useMarketplaceCategoriesStore.getState().categories,
+        ) ??
+        product.categoryMeta ??
+        undefined;
       setName(product.name || '');
       setProductType(product.productType || 'physical');
       setCategory(resolvedCategory);
@@ -173,7 +209,11 @@ export default function ProductModal({
       });
       setSocialErrors({});
       setAttributes(
-        hydrateAttributesWithDefaults(resolvedCategory, product.attributes),
+        hydrateAttributesWithDefaults(
+          resolvedCategory,
+          product.attributes,
+          resolvedCategoryDef,
+        ),
       );
       if (!promotedFromCreateInPlace) {
         setActiveTab('details');
@@ -333,10 +373,22 @@ export default function ProductModal({
     });
   }, []);
 
+  const resolveCategoryDef = useCallback(
+    (targetSlug: MarketplaceCategory) =>
+      getCategoryBySlug(targetSlug, categories) ??
+      (product?.category === targetSlug
+        ? (product.categoryMeta ?? undefined)
+        : undefined),
+    [categories, product],
+  );
+
   // Adjust defaults when category changes
   const handleCategoryChange = (newCat: MarketplaceCategory) => {
+    const selectedDef = resolveCategoryDef(newCat);
     setCategory(newCat);
-    if (newCat === 'services') {
+    const nextIsService =
+      newCat === 'services' || selectedDef?.defaultProductType === 'service';
+    if (nextIsService) {
       setProductType('service');
       setTrackInventory(false);
       setStockQuantity('');
@@ -345,12 +397,19 @@ export default function ProductModal({
       setTrackInventory(true);
       setStockQuantity((prev) => (prev.trim() ? prev : '1'));
     }
-    setAttributes(getDefaultAttributesForCategory(newCat));
+    setAttributes(getDefaultAttributesForCategory(newCat, selectedDef));
   };
 
   const handleAddAttribute = () => {
     const key = newAttributeKey.trim();
-    if (!key) return;
+    if (
+      !key ||
+      key === '__proto__' ||
+      key === 'constructor' ||
+      key === 'prototype'
+    ) {
+      return;
+    }
     setAttributes({ ...attributes, [key]: newAttributeValue.trim() });
     setNewAttributeKey('');
     setNewAttributeValue('');
@@ -430,8 +489,12 @@ export default function ProductModal({
       if (firstError) {
         setUploadError(firstError);
       }
-    } catch (err: any) {
-      setUploadError(err.message || 'Failed to upload image to Cloudinary');
+    } catch (err: unknown) {
+      setUploadError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Failed to upload image to Cloudinary',
+      );
     } finally {
       setIsUploadingImage(false);
       if (fileInputRef.current) {
@@ -565,7 +628,12 @@ export default function ProductModal({
     }
 
     if (activeTab === 'attributes' || targetStep === 'media') {
-      const attrError = validateCategoryAttributes(category, attributes);
+      const currentCategoryDef = resolveCategoryDef(category);
+      const attrError = validateCategoryAttributes(
+        category,
+        attributes,
+        currentCategoryDef,
+      );
       if (attrError) {
         setValidationError(attrError);
         setActiveTab('attributes');
@@ -613,7 +681,12 @@ export default function ProductModal({
       return false;
     }
     if (!useDraftRelaxation) {
-      const attrError = validateCategoryAttributes(category, attributes);
+      const currentCategoryDef = resolveCategoryDef(category);
+      const attrError = validateCategoryAttributes(
+        category,
+        attributes,
+        currentCategoryDef,
+      );
       if (attrError) {
         setValidationError(attrError);
         setActiveTab('attributes');
@@ -680,8 +753,10 @@ export default function ProductModal({
         resetCreateDefaults();
       }
       onClose();
-    } catch (err: any) {
-      setValidationError(err.message || 'Failed to save product');
+    } catch (err: unknown) {
+      setValidationError(
+        err instanceof Error && err.message ? err.message : 'Failed to save product',
+      );
     } finally {
       submitInFlightRef.current = false;
       setSubmittingAction(null);
@@ -813,11 +888,13 @@ export default function ProductModal({
         {activeTab === 'details' && (
           <ProductDetailsTab
             category={category}
+            categoryDef={resolveCategoryDef(category)}
             onCategoryChange={handleCategoryChange}
             name={name}
             onNameChange={setName}
             description={description}
             onDescriptionChange={setDescription}
+            categories={categories}
           />
         )}
 
@@ -847,6 +924,8 @@ export default function ProductModal({
         {activeTab === 'attributes' && (
           <ProductAttributesTab
             category={category}
+            categoryDef={resolveCategoryDef(category)}
+            categories={categories}
             attributes={attributes}
             setAttributes={setAttributes}
             newAttributeKey={newAttributeKey}

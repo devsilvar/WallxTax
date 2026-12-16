@@ -8,6 +8,10 @@ import {
   Calendar,
   Award,
 } from 'lucide-react';
+import {
+  getCategoryLabel,
+  useMarketplaceCategoriesStore,
+} from '@/stores/marketplace-categories.store.ts';
 import type { MarketplaceAnalyticsResponse } from '@/types/index.ts';
 
 interface MarketplaceAnalyticsPanelProps {
@@ -24,10 +28,11 @@ export default function MarketplaceAnalyticsPanel({
   loading,
   periodDays,
   onPeriodChange,
- analyticsError,
- onRetry,
+  analyticsError,
+  onRetry,
 }: MarketplaceAnalyticsPanelProps) {
   const [activeMetric, setActiveMetric] = useState<'all' | 'views' | 'contacts'>('all');
+  const categories = useMarketplaceCategoriesStore((s) => s.categories);
 
   if (loading && !analytics) {
     return (
@@ -295,8 +300,8 @@ export default function MarketplaceAnalyticsPanel({
                   <p className="text-xs font-semibold text-gray-900 truncate">
                     {prod.name}
                   </p>
-                  <p className="text-[11px] text-gray-500 capitalize">
-                    {prod.category}
+                  <p className="text-[11px] text-gray-500">
+                    {getCategoryLabel(prod.category, categories)}
                   </p>
                 </div>
 

@@ -8,6 +8,10 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
+import {
+  getCategoryLabel,
+  useMarketplaceCategoriesStore,
+} from '@/stores/marketplace-categories.store.ts';
 import type { MarketplaceProduct } from '@/types/index.ts';
 
 interface InventoryArchivedDrawerProps {
@@ -29,6 +33,7 @@ export default function InventoryArchivedDrawer({
   submitting,
   onRenew,
 }: InventoryArchivedDrawerProps) {
+  const categories = useMarketplaceCategoriesStore((s) => s.categories);
   if (archivedProducts.length === 0) return null;
 
   return (
@@ -84,7 +89,7 @@ export default function InventoryArchivedDrawer({
                   <div>
                     <p className="font-medium text-gray-900">{archived.name}</p>
                     <div className="flex items-center gap-2 text-xs text-gray-400">
-                      <span className="capitalize">{archived.category}</span>
+                      <span>{archived.categoryMeta?.label || getCategoryLabel(archived.category, categories)}</span>
                       <span>•</span>
                       <span>₦{Number(archived.price).toLocaleString()}</span>
                       {archived.soldAt && (

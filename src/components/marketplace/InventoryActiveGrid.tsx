@@ -15,6 +15,10 @@ import {
 import LockedSlotCard from '@/components/marketplace/LockedSlotCard.tsx';
 import Button from '@/components/ui/Button.tsx';
 import { stripHtmlToText } from '@/lib/description.ts';
+import {
+  getCategoryLabel,
+  useMarketplaceCategoriesStore,
+} from '@/stores/marketplace-categories.store.ts';
 import type { MarketplaceProduct } from '@/types/index.ts';
 
 interface InventoryActiveGridProps {
@@ -46,6 +50,7 @@ export default function InventoryActiveGrid({
   onMarkAsSold,
   onArchive,
 }: InventoryActiveGridProps) {
+  const categories = useMarketplaceCategoriesStore((s) => s.categories);
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -123,8 +128,8 @@ export default function InventoryActiveGrid({
               {/* Card Info */}
               <div className="p-4 space-y-2.5">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded capitalize">
-                    {product.category}
+                  <span className="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">
+                    {product.categoryMeta?.label || getCategoryLabel(product.category, categories)}
                   </span>
                   <span className="text-[11px] text-gray-400 uppercase">
                     {product.productType}
