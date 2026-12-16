@@ -246,7 +246,7 @@ export default function SubscriptionOnlineCheckout({
     async (refToVerify: string, intentIdOverride?: string | null, referenceOverride?: string | null) => {
       const trimmed = refToVerify.trim();
       if (!trimmed) {
-        toast.error('Please enter your End2EndPay transaction reference.');
+        toast.error('Please enter your payment transaction reference.');
         return;
       }
 
@@ -290,7 +290,9 @@ export default function SubscriptionOnlineCheckout({
         if (nextStatus === 'failed') {
           stopPolling();
           setPhase('failed');
-          setStatusMessage(result.message || 'Transaction was not approved by the gateway.');
+          setStatusMessage(
+            result.message || 'Payment was not approved. Please try again or choose another method.',
+          );
           return;
         }
 
@@ -570,7 +572,7 @@ export default function SubscriptionOnlineCheckout({
             </>
           ) : (
             <div className='p-3 bg-gray-50/60 text-xs text-gray-600'>
-              End2EndPay adds its applicable checkout processing fee based on your chosen channel (Card, Transfer, USSD, or OPay).
+              A processing fee applies at checkout based on your chosen payment method (Card, Transfer, USSD, or OPay).
             </div>
           )}
         </div>
@@ -590,7 +592,7 @@ export default function SubscriptionOnlineCheckout({
             Pay for {selectedPlan.name}
           </h2>
           <p className='text-xs text-gray-600 mt-1'>
-            Encrypted checkout hosted by End2EndPay. Your subscription activates automatically as soon as server verification succeeds.
+            Secure online checkout. Your plan activates automatically once payment is confirmed.
           </p>
         </div>
 
@@ -598,7 +600,7 @@ export default function SubscriptionOnlineCheckout({
           <div className='rounded-lg border border-primary-200 bg-primary-50/60 p-4 space-y-2.5'>
             <div className='flex items-center gap-2 text-primary-800 font-semibold text-xs'>
               <Loader2 className='h-4 w-4 animate-spin' />
-              <span>Confirming payment with gateway…</span>
+              <span>Confirming your payment…</span>
             </div>
             <p className='text-xs text-gray-700'>{statusMessage}</p>
             {gatewayRef && (
@@ -675,7 +677,7 @@ export default function SubscriptionOnlineCheckout({
                 htmlFor='e2e-manual-verify-ref'
                 className='block text-xs font-semibold text-gray-700'
               >
-                Enter End2EndPay Transaction Reference
+                Enter Transaction Reference
               </label>
               <div className='flex flex-col sm:flex-row gap-2'>
                 <input

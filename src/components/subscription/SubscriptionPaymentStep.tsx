@@ -112,7 +112,7 @@ export default function SubscriptionPaymentStep({
               Online Checkout Unavailable
             </h3>
             <p className='text-xs sm:text-sm text-gray-700'>
-              Instant online subscription checkout is not currently enabled on the server. Please try again shortly or reach out to support for assistance.
+              Online checkout is temporarily unavailable. Please try again shortly or contact support for help.
             </p>
           </div>
           <div className='pt-1 flex flex-wrap items-center justify-center gap-3'>
