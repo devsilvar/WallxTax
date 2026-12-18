@@ -8,7 +8,7 @@ export interface User {
   nin?: string;
   bvnVerifiedAt?: string;
   ninVerifiedAt?: string;
-  role: 'user' | 'admin';
+  role: 'user' | 'admin' | 'reviewer';
   isVerified: boolean;
   isActive: boolean;
   createdAt: string;
@@ -1651,8 +1651,39 @@ export interface MarketplaceProduct {
   contactCount?: number;
   version?: number;
   listingScore?: ListingScore;
+  ratingAvg?: number | null;
+  ratingCount?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface MarketplaceReviewAuthor {
+  id: string;
+  fullName: string | null;
+}
+
+export interface MarketplaceReview {
+  id: string;
+  productId: string;
+  businessId: string;
+  reviewerId: string;
+  rating: number;
+  comment?: string | null;
+  ownerReply?: string | null;
+  ownerRepliedAt?: string | null;
+  flaggedAt?: string | null;
+  flagReason?: string | null;
+  hiddenAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  reviewer?: MarketplaceReviewAuthor;
+  product?: {
+    id: string;
+    name: string;
+    slug: string;
+    images: string[];
+    status: ProductListingStatus;
+  };
 }
 
 export interface CreateProductPayload {

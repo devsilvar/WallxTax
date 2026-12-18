@@ -118,6 +118,14 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
       activeBusiness: state.activeBusiness || business,
       lastFetchedAt: Date.now(), // we just got fresh data
     }));
+    try {
+      const { useAuthStore } = await import('@/stores/auth.store.ts');
+      if (useAuthStore.getState().user?.role === 'reviewer') {
+        await useAuthStore.getState().fetchMe();
+      }
+    } catch {
+      // Non-fatal fallback
+    }
     return business;
   },
 

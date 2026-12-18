@@ -8,6 +8,7 @@ import ListingOptimizationPanel from '@/components/marketplace/ListingOptimizati
 import MarketplaceAnalyticsPanel from '@/components/marketplace/MarketplaceAnalyticsPanel.tsx';
 import InventoryActiveGrid from '@/components/marketplace/InventoryActiveGrid.tsx';
 import InventoryArchivedDrawer from '@/components/marketplace/InventoryArchivedDrawer.tsx';
+import ReviewsPanel from '@/components/marketplace/ReviewsPanel.tsx';
 import Button from '@/components/ui/Button.tsx';
 import Modal from '@/components/ui/Modal.tsx';
 import PageLoader from '@/components/ui/PageLoader.tsx';
@@ -386,6 +387,9 @@ export default function Inventory() {
           </div>
         </div>
       </div>
+
+      {/* Seller Customer Reviews & Moderation Panel */}
+      <ReviewsPanel businessId={activeBusiness.id} />
 
       {/* Archived Products Drawer */}
       <InventoryArchivedDrawer

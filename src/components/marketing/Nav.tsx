@@ -31,7 +31,9 @@ export default function Nav() {
   useEffect(() => {
     if (isAuthenticated) {
       if (!user) void fetchMe();
-      if (!activeBusiness) void fetchBusinesses();
+      if (user && user.role !== 'reviewer' && user.role !== 'admin' && !activeBusiness) {
+        void fetchBusinesses();
+      }
     }
   }, [isAuthenticated, user, activeBusiness, fetchMe, fetchBusinesses]);
 

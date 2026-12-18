@@ -45,7 +45,8 @@ interface AuthState {
     acquisitionSource?: string,
     acceptedTerms?: boolean,
     fullName?: string,
-countryCode?: string
+    countryCode?: string,
+    role?: 'reviewer'
   ) => Promise<{ email: string; verificationLink?: string }>;
   setAuthSession: (user: User, accessToken: string, refreshToken: string) => void;
   logout: () => void | Promise<void>;
@@ -91,7 +92,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     acquisitionSource,
     acceptedTerms,
     fullName,
-    countryCode
+    countryCode,
+    role
   ) => {
     const { data } = await api.post('/auth/register', {
       email,
@@ -101,7 +103,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       ...(acquisitionSource ? { acquisitionSource } : {}),
       acceptedTerms: acceptedTerms ?? true,
       ...(fullName?.trim() ? { fullName: fullName.trim() } : {}),
-...(countryCode ? { countryCode } : {}),
+      ...(countryCode ? { countryCode } : {}),
+      ...(role ? { role } : {}),
     });
     return {
       email: data.data?.user?.email || email,

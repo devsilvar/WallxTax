@@ -117,6 +117,10 @@ export default function ProtectedRoute() {
     return null;
   }
 
+  if (user && user.role === 'reviewer') {
+    return <Navigate to="/marketplace/products" replace />;
+  }
+
   if (businessStoreLoading) {
     return <GlobalLoadingSkeleton />;
   }

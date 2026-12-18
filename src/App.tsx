@@ -25,6 +25,8 @@ const About = lazy(() => import('@/pages/marketing/About.tsx'));
 const Pricing = lazy(() => import('@/pages/marketing/Pricing.tsx'));
 const Contact = lazy(() => import('@/pages/marketing/Contact.tsx'));
 const MarketplaceProducts = lazy(() => import('@/pages/public/MarketplaceProducts.tsx'));
+const MarketplaceProductDetail = lazy(() => import('@/pages/public/MarketplaceProductDetail.tsx'));
+const BecomeSeller = lazy(() => import('@/pages/BecomeSeller.tsx'));
 
 const Login = lazy(() => import('@/pages/Login.tsx'));
 const Register = lazy(() => import('@/pages/Register.tsx'));
@@ -76,6 +78,7 @@ function SubscriptionGuard() {
   const isBootstrapping = useAuthStore((s) => s.isBootstrapping);
   const hasCheckedAuth = useAuthStore((s) => s.hasCheckedAuth);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const businessStoreLoading = useBusinessStore((s) => s.isLoading);
 
   if (isBootstrapping || !hasCheckedAuth) {
@@ -84,6 +87,10 @@ function SubscriptionGuard() {
 
   if (!isAuthenticated) {
     return <Navigate to="/pricing" replace />;
+  }
+
+  if (user?.role === 'reviewer') {
+    return <Navigate to="/marketplace/products" replace />;
   }
 
   if (businessStoreLoading) {
@@ -95,6 +102,34 @@ function SubscriptionGuard() {
       <Subscription />
     </AppLayout>
   );
+}
+
+function BecomeSellerGuard() {
+  const isBootstrapping = useAuthStore((s) => s.isBootstrapping);
+  const hasCheckedAuth = useAuthStore((s) => s.hasCheckedAuth);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
+
+  if (isBootstrapping || !hasCheckedAuth) {
+    return <PageLoader />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login?next=%2Fbecome-seller" replace />;
+  }
+
+  if (user?.role === 'admin') {
+    useAuthStore.getState().logout();
+    const adminUrl = import.meta.env.VITE_ADMIN_URL || 'https://admin.paymytax.ng';
+    window.location.replace(`${adminUrl}/admin/login`);
+    return null;
+  }
+
+  if (user?.role !== 'reviewer') {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  return <BecomeSeller />;
 }
 
 function AppRoutes() {
@@ -109,12 +144,25 @@ function AppRoutes() {
   }, []);
 
   useEffect(() => {
-    if (hasCheckedAuth && isAuthenticated && !isBootstrapping) {
+    if (
+      hasCheckedAuth &&
+      isAuthenticated &&
+      !isBootstrapping &&
+      user &&
+      user.role !== 'reviewer' &&
+      user.role !== 'admin'
+    ) {
       fetchBusinesses();
     }
-  }, [hasCheckedAuth, isAuthenticated, isBootstrapping, fetchBusinesses]);
+  }, [hasCheckedAuth, isAuthenticated, isBootstrapping, user, fetchBusinesses]);
 
-  const sseEnabled = isAuthenticated && !!user && hasCheckedAuth && !isBootstrapping;
+  const sseEnabled =
+    isAuthenticated &&
+    !!user &&
+    user.role !== 'reviewer' &&
+    user.role !== 'admin' &&
+    hasCheckedAuth &&
+    !isBootstrapping;
   useEffect(() => {
     if (!sseEnabled) return;
     getSSEClient().connect();
@@ -202,6 +250,7 @@ function AppRoutes() {
             </Route>
 
             <Route path="/subscription" element={<SubscriptionGuard />} />
+            <Route path="/become-seller" element={<BecomeSellerGuard />} />
 
             <Route element={<MarketingLayout />}>
               <Route path="/" element={<Home />} />
@@ -209,6 +258,7 @@ function AppRoutes() {
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/contact" element={<Contact />} />
 <Route path="/marketplace/products" element={<MarketplaceProducts />} />
+              <Route path="/marketplace/products/:slug" element={<MarketplaceProductDetail />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />

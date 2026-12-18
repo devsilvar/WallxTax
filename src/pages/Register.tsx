@@ -75,6 +75,9 @@ export default function Register() {
   const [searchParams] = useSearchParams();
   const rawPlan = searchParams.get("plan")?.toLowerCase();
   const srcParam = searchParams.get("src");
+  const roleParam = searchParams.get("role");
+  const nextParam = searchParams.get("next");
+  const isExplicitReviewerRole = roleParam === "reviewer";
   const initialPlan = ["starter", "business", "scale", "free"].includes(
     rawPlan || "",
   )
@@ -160,6 +163,7 @@ const [fullName, setFullName] = useState("");
     try {
       const acquisitionSource =
         srcParam === "marketplace" ? "marketplace" : undefined;
+      const role = isExplicitReviewerRole ? "reviewer" : undefined;
       const result = await register(
         email,
         phone,
@@ -169,6 +173,7 @@ const [fullName, setFullName] = useState("");
         acceptedTerms,
         trimmedName,
         countryCode,
+        role,
       );
       const userEmail = result.email || email;
       sessionStorage.setItem("pendingVerificationEmail", userEmail);
@@ -196,6 +201,11 @@ const [fullName, setFullName] = useState("");
         <h2 className="text-2xl font-bold text-gray-900">
           Create your account
         </h2>
+        {isExplicitReviewerRole && (
+          <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+            Marketplace Reviewer Account — rate &amp; review verified products
+          </p>
+        )}
 
         {/* Selected Plan Display & Interactive Selector */}
         {(() => {
@@ -443,7 +453,11 @@ const [fullName, setFullName] = useState("");
         <p className="text-center font-body text-[15px] text-gray-500">
           Already have an account?{" "}
           <Link
-            to="/login"
+            to={
+              nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+                ? `/login?next=${encodeURIComponent(nextParam)}`
+                : "/login"
+            }
             className="font-semibold text-primary-600 hover:text-primary-500 transition-colors"
           >
             Sign in

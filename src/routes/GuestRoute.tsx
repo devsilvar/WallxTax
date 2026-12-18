@@ -25,6 +25,9 @@ export default function GuestRoute() {
     if (user?.role === 'admin') {
       return null;
     }
+    if (user?.role === 'reviewer') {
+      return <Navigate to="/marketplace/products" replace />;
+    }
     return <Navigate to="/dashboard" replace />;
   }
 

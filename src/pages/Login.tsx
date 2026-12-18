@@ -7,8 +7,29 @@ import toast from 'react-hot-toast';
 import api from '@/lib/axios.ts';
 import { Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 
+export function getSafeNextPath(rawNext: string | null, role?: string): string {
+  if (
+    rawNext &&
+    rawNext.startsWith('/') &&
+    !rawNext.startsWith('//') &&
+    !rawNext.startsWith('/\\')
+  ) {
+    if (
+      role === 'reviewer' &&
+      !rawNext.startsWith('/marketplace') &&
+      rawNext !== '/become-seller' &&
+      !rawNext.startsWith('/become-seller?')
+    ) {
+      return '/marketplace/products';
+    }
+    return rawNext;
+  }
+  return role === 'reviewer' ? '/marketplace/products' : '/dashboard';
+}
+
 export default function Login() {
   const [searchParams] = useSearchParams();
+  const nextParam = searchParams.get('next');
   const [email, setEmail] = useState(searchParams.get('email') || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -51,7 +72,7 @@ export default function Login() {
       }
       useAuthStore.setState({ user });
       toast.success('Welcome back!');
-      navigate('/dashboard');
+      navigate(getSafeNextPath(nextParam, user.role));
     } catch (err: any) {
       const code = err.response?.data?.error?.code;
       if (code === 'EMAIL_NOT_VERIFIED') {
@@ -151,7 +172,14 @@ export default function Login() {
       <div className="mt-8 border-t border-gray-100 pt-6">
         <p className="text-center font-body text-[15px] text-gray-500">
           Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-primary-600 hover:text-primary-500 transition-colors">
+          <Link
+            to={
+              nextParam && nextParam.startsWith('/marketplace')
+                ? `/register?src=marketplace&next=${encodeURIComponent(nextParam)}`
+                : '/register'
+            }
+            className="font-semibold text-primary-600 hover:text-primary-500 transition-colors"
+          >
             Create one
           </Link>
         </p>
