@@ -23,6 +23,7 @@ export type PublicInvoiceData = {
   customerNotifiedPaidAt: string | null;
   paidAt: string | null;
   paymentInstructions: PublicPaymentInstructions | null;
+  canPayOnline: boolean;
 };
 
 export type NotifyCustomerPaidResponse = {
@@ -123,6 +124,58 @@ export async function submitCustomerPaidNotification(
   );
   if (!res.data?.success || !res.data.data) {
     throw new Error('Failed to send notification');
+  }
+  return res.data.data;
+}
+
+
+/**
+ * Response from initiating an online payment
+ */
+export type InitiateOnlinePaymentResponse = {
+  reference: string;
+  authorizationUrl: string;
+};
+
+/**
+ * Response from verifying an online payment
+ */
+export type VerifyOnlinePaymentResponse = {
+  status: string;
+  reference: string;
+  amount?: number;
+};
+
+/**
+ * Initiates an online payment for an invoice via Paystack checkout.
+ * @param token - 32-character hex share token
+ */
+export async function initiateOnlinePayment(
+  token: string,
+): Promise<InitiateOnlinePaymentResponse> {
+  const res = await axios.post<ApiEnvelope<InitiateOnlinePaymentResponse>>(
+    `${getPublicApiBase()}/public/invoices/${encodeURIComponent(token)}/pay`,
+  );
+  if (!res.data?.success || !res.data.data) {
+    throw new Error('Failed to initiate payment');
+  }
+  return res.data.data;
+}
+
+/**
+ * Verifies the status of an online payment.
+ * @param token - 32-character hex share token
+ * @param reference - Payment reference (INVPAY-...)
+ */
+export async function verifyOnlinePayment(
+  token: string,
+  reference: string,
+): Promise<VerifyOnlinePaymentResponse> {
+  const res = await axios.get<ApiEnvelope<VerifyOnlinePaymentResponse>>(
+    `${getPublicApiBase()}/public/invoices/${encodeURIComponent(token)}/pay/verify/${encodeURIComponent(reference)}`,
+  );
+  if (!res.data?.success || !res.data.data) {
+    throw new Error('Failed to verify payment');
   }
   return res.data.data;
 }

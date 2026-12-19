@@ -20,6 +20,8 @@ export function PublicInvoice() {
     isSubmitting,
     handleIPaid,
     copyAccountNumber,
+    handlePayOnline,
+    isPaymentProcessing,
   } = usePublicInvoice(token);
 
   if (state === 'loading') {
@@ -71,11 +73,15 @@ export function PublicInvoice() {
 
         <PublicInvoiceActions
           token={token}
+          invoice={invoice}
           canNotify={canNotify}
           isNotified={isNotified}
           isPaid={isPaid}
           isSubmitting={isSubmitting}
+          isPaymentProcessing={isPaymentProcessing}
+          paymentState={state}
           onNotifyPaid={() => void handleIPaid()}
+          onPayOnline={() => void handlePayOnline()}
         />
       </div>
     </main>

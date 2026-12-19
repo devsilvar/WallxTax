@@ -1020,6 +1020,7 @@ export type ReminderType =
   | 'margin_warning'
   | 'invoice_overdue'
   | 'payment_successful'
+  | 'invoice_payment_overpaid'
   | 'payment_refunded'
   | 'dva_received'
   | 'dva_validation_failed'

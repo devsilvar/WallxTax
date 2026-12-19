@@ -1,4 +1,4 @@
-import api from '@/lib/axios';
+import api, { API_BASE_URL } from '@/lib/axios';
 
 export class SSEClient {
   private es: EventSource | null = null;
@@ -25,7 +25,7 @@ export class SSEClient {
 
     if (!ticket) return;
 
-    const url = `/api/v1/events/stream?ticket=${encodeURIComponent(ticket)}`;
+    const url = `${API_BASE_URL}/events/stream?ticket=${encodeURIComponent(ticket)}`;
     this.es = new EventSource(url);
 
     this.es.onopen = () => {

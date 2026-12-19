@@ -119,7 +119,7 @@ export function getErrorMessage(error: unknown, fallback?: string): string {
 }
 
 // API base URL — Vite only exposes VITE_ vars to the browser.
-const API_BASE_URL = (
+export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || '/api/v1'
 ).replace(/\/+$/, '');
 
