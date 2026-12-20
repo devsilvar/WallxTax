@@ -17,8 +17,8 @@ type PublicInvoiceActionsProps = {
 };
 
 /**
- * Renders customer action controls: PDF download link, one-time "I Have Paid"
- * notification button, and post-notification confirmation banner.
+ * Customer action controls: primary pay-online CTA, PDF download,
+ * one-time "I Have Paid" notification, and payment status messages.
  */
 export function PublicInvoiceActions({
   token,
@@ -37,36 +37,37 @@ export function PublicInvoiceActions({
 
   return (
     <section aria-label="Invoice actions" className="space-y-3">
-      {/* Pay Now Button - Primary action when available */}
       {canPayOnline && (
-        <button
-          type="button"
-          onClick={onPayOnline}
-          disabled={isPaymentProcessing}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary-600 px-4 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isPaymentProcessing ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : (
-            <CreditCard className="h-5 w-5" />
-          )}
-          {isPaymentProcessing 
-            ? 'Redirecting to payment...' 
-            : `Pay Now — ${formatPublicInvoiceAmount(balance, invoice.currency)}`}
-        </button>
+        <div>
+          <button
+            type="button"
+            onClick={onPayOnline}
+            disabled={isPaymentProcessing}
+            className="flex min-h-13 w-full items-center justify-center gap-2.5 rounded-xl bg-primary-600 px-4 py-3.5 text-base font-bold text-white shadow-lg shadow-primary-600/25 transition hover:bg-primary-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isPaymentProcessing ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <CreditCard className="h-5 w-5" />
+            )}
+            {isPaymentProcessing
+              ? 'Redirecting to payment...'
+              : `Pay Now — ${formatPublicInvoiceAmount(balance, invoice.currency)}`}
+          </button>
+          <p className="mt-2 text-center text-xs text-slate-500">
+            Card, bank transfer, USSD &middot; secured by Paystack
+          </p>
+        </div>
       )}
 
-      {/* Payment Status Messages */}
       {paymentState === 'payment_processing' && (
         <div
           role="status"
-          className="rounded-lg border border-blue-200 bg-blue-50 p-3.5 text-center"
+          className="rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-center"
         >
           <div className="flex items-center justify-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-            <p className="text-sm font-medium text-blue-900">
-              Verifying payment...
-            </p>
+            <p className="text-sm font-medium text-blue-900">Verifying payment...</p>
           </div>
         </div>
       )}
@@ -74,7 +75,7 @@ export function PublicInvoiceActions({
       {paymentState === 'payment_success' && (
         <div
           role="status"
-          className="rounded-lg border border-green-200 bg-green-50 p-3.5 text-center"
+          className="rounded-xl border border-green-200 bg-green-50 p-3.5 text-center"
         >
           <div className="flex items-center justify-center gap-2">
             <CheckCircle2 className="h-5 w-5 text-green-600" />
@@ -86,16 +87,11 @@ export function PublicInvoiceActions({
       )}
 
       {paymentState === 'payment_failed' && (
-        <div
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3.5"
-        >
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4">
           <div className="flex items-start gap-2">
             <XCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-600" />
             <div className="flex-1">
-              <p className="text-sm font-medium text-red-900">
-                Payment didn't complete
-              </p>
+              <p className="text-sm font-semibold text-red-900">Payment didn&apos;t complete</p>
               <p className="mt-1 text-xs text-red-700">
                 You can try again or contact support if money was deducted.
               </p>
@@ -105,7 +101,7 @@ export function PublicInvoiceActions({
             <button
               type="button"
               onClick={onPayOnline}
-              className="mt-3 w-full rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50"
+              className="mt-3 min-h-11 w-full rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
             >
               Try Again
             </button>
@@ -113,39 +109,41 @@ export function PublicInvoiceActions({
         </div>
       )}
 
-      <a
-        href={getPublicInvoicePdfUrl(token)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 shadow-xs transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
-      >
-        <Download className="h-4 w-4" />
-        Download PDF
-      </a>
-
-      {canNotify && (
-        <button
-          type="button"
-          onClick={onNotifyPaid}
-          disabled={isSubmitting}
-          className="flex w-full items-center justify-center gap-2 rounded-lg bg-slate-600 px-4 py-3 text-sm font-medium text-white transition hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-500 disabled:cursor-not-allowed disabled:opacity-60"
+      <div className={canPayOnline ? 'grid grid-cols-2 gap-3' : 'space-y-3'}>
+        <a
+          href={getPublicInvoicePdfUrl(token)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
         >
-          {isSubmitting ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : (
-            <CheckCircle2 className="h-5 w-5" />
-          )}
-          {isSubmitting ? 'Sending Notification...' : 'I Have Paid'}
-        </button>
-      )}
+          <Download className="h-4 w-4" />
+          Download PDF
+        </a>
+
+        {canNotify && (
+          <button
+            type="button"
+            onClick={onNotifyPaid}
+            disabled={isSubmitting}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSubmitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4" />
+            )}
+            {isSubmitting ? 'Sending...' : 'I Have Paid'}
+          </button>
+        )}
+      </div>
 
       {isNotified && !isPaid && (
         <div
           role="status"
-          className="rounded-lg border border-primary-200 bg-primary-50 p-3.5 text-center"
+          className="rounded-xl border border-primary-200 bg-primary-50 p-3.5 text-center"
         >
           <p className="text-sm font-medium text-primary-900">
-            ✓ Notification sent. Waiting for seller to confirm receipt.
+            Notification sent. Waiting for seller to confirm receipt.
           </p>
         </div>
       )}

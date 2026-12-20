@@ -1,4 +1,4 @@
-import { AlertTriangle, Copy, CreditCard } from 'lucide-react';
+import { AlertTriangle, Copy, Landmark } from 'lucide-react';
 
 import type { PublicPaymentInstructions } from '@/services/publicInvoiceService.ts';
 
@@ -18,46 +18,50 @@ export function PaymentInstructionsCard({
   return (
     <section
       aria-label="Payment instructions"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-900/5 sm:p-7"
     >
-      <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-slate-900">
-        <CreditCard className="h-5 w-5 text-primary-600" />
-        Payment Instructions
+      <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+        <Landmark className="h-5 w-5 text-primary-600" />
+        Pay by bank transfer
       </h2>
 
       {paymentInstructions ? (
-        <div className="space-y-3 rounded-lg border border-primary-200 bg-primary-50 p-4">
-          <div>
-            <p className="text-xs font-medium text-slate-600">Bank</p>
-            <p className="font-semibold text-slate-900">{paymentInstructions.bankName}</p>
+        <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-slate-50/60">
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <dt className="text-sm text-slate-500">Bank</dt>
+            <dd className="text-right text-sm font-semibold text-slate-900">
+              {paymentInstructions.bankName}
+            </dd>
           </div>
-          <div>
-            <p className="text-xs font-medium text-slate-600">Account Number</p>
-            <div className="flex items-center gap-2">
-              <p className="font-mono text-lg font-bold tracking-wide text-slate-900">
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <dt className="text-sm text-slate-500">Account number</dt>
+            <dd className="flex items-center gap-1.5">
+              <span className="font-mono text-base font-bold tracking-wider text-slate-900 tabular-nums">
                 {paymentInstructions.accountNumber}
-              </p>
+              </span>
               <button
                 type="button"
                 onClick={() => onCopyAccountNumber(paymentInstructions.accountNumber)}
-                className="rounded p-1.5 text-primary-700 transition hover:bg-primary-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                className="flex h-11 w-11 items-center justify-center rounded-lg text-primary-700 transition hover:bg-primary-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600"
                 title="Copy account number"
                 aria-label="Copy account number"
               >
                 <Copy className="h-4 w-4" />
               </button>
-            </div>
+            </dd>
           </div>
-          <div>
-            <p className="text-xs font-medium text-slate-600">Account Name</p>
-            <p className="font-semibold text-slate-900">{paymentInstructions.accountName}</p>
+          <div className="flex items-center justify-between gap-4 px-4 py-3">
+            <dt className="text-sm text-slate-500">Account name</dt>
+            <dd className="text-right text-sm font-semibold text-slate-900">
+              {paymentInstructions.accountName}
+            </dd>
           </div>
-        </div>
+        </dl>
       ) : (
-        <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-4">
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <div>
-            <p className="font-medium text-amber-900">Payment instructions will follow</p>
+            <p className="font-semibold text-amber-900">Payment instructions will follow</p>
             <p className="mt-1 text-sm text-amber-800">
               The seller hasn&apos;t configured bank details yet. They&apos;ll send you payment
               info separately.

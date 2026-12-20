@@ -805,6 +805,57 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ── 5c. Approved Resellers ── */}
+      <SectionContainer background='gray' id='resellers'>
+        <SectionHeader
+          eyebrow='Approved Resellers'
+          eyebrowIcon={<ShieldCheck className='h-3.5 w-3.5 text-primary-600' />}
+          title='Buy WallX products from an approved reseller near you.'
+          accentWord='approved reseller'
+          subtitle="These companies are licensed to sell and implement WallX Business Suite, so you get genuine licences, hands-on setup and support in your own market — not a resale of someone else's access."
+        />
+
+        <ScrollReveal>
+          <div className='mx-auto mb-8 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4'>
+            {[
+              'Certified onboarding & training',
+              'Local implementation support',
+              'Official licensing & pricing',
+            ].map((item) => (
+              <div
+                key={item}
+                className='flex items-center gap-2.5 rounded-xl border border-primary-200/70 bg-white px-4 py-3 shadow-xs'
+              >
+                <CheckCircle2 className='h-5 w-5 shrink-0 text-primary-600' />
+                <span className='text-sm font-semibold text-gray-800'>{item}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className='mx-auto grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5'>
+            {[
+              { src: '/newbrand/CBCEMEA.jpg', alt: 'CBCEMEA — approved WallX reseller' },
+              { src: '/newbrand/cbc-netcomms.jpg', alt: 'CBC Netcomms — approved WallX reseller' },
+              { src: '/newbrand/hutchlamservices_limited_logo.jpg', alt: 'Hutchlam Services Limited — approved WallX reseller' },
+              { src: '/newbrand/Moresolutions_logo.png', alt: 'More Solutions — approved WallX reseller' },
+              { src: '/newbrand/TENECE.png', alt: 'TENECE — approved WallX reseller' },
+            ].map((logo) => (
+              <div
+                key={logo.src}
+                className='flex h-24 items-center justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition-transform hover:-translate-y-0.5'
+              >
+                <img
+                  src={logo.src}
+                  alt={logo.alt}
+                  loading='lazy'
+                  className='max-h-14 w-full object-contain'
+                />
+              </div>
+            ))}
+          </div>
+        </ScrollReveal>
+      </SectionContainer>
+
       {/* ── 6. Final CTA ── */}
       <FinalCta
         title='Start tracking your business and staying compliant today.'

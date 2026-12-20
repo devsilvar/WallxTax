@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, Lock } from 'lucide-react';
 import { useParams } from 'react-router-dom';
 
 import { PaymentInstructionsCard } from '@/components/invoices/public/PaymentInstructionsCard.tsx';
@@ -8,8 +8,8 @@ import { usePublicInvoice } from '@/hooks/usePublicInvoice.ts';
 
 /**
  * Customer-facing public invoice page rendered at `/i/:token`.
- * Displays invoice summary, payment instructions, PDF download, and an
- * idempotent "I Have Paid" notification action.
+ * Displays invoice summary, pay-online CTA, payment instructions, PDF download,
+ * and an idempotent "I Have Paid" notification action.
  */
 export function PublicInvoice() {
   const { token } = useParams<{ token: string }>();
@@ -40,7 +40,7 @@ export function PublicInvoice() {
       <main className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
         <section
           aria-label="Invoice error"
-          className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm"
+          className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-lg shadow-slate-900/5"
         >
           <AlertTriangle className="mx-auto mb-4 h-12 w-12 text-red-500" />
           <h1 className="mb-2 text-2xl font-bold text-slate-900">Invoice Unavailable</h1>
@@ -56,20 +56,13 @@ export function PublicInvoice() {
   const canNotify = !isPaid && !isCancelled && !isNotified;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8">
-      <div className="mx-auto max-w-2xl space-y-6">
+    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:py-12">
+      <div className="animate-slide-up mx-auto max-w-xl space-y-4">
         <PublicInvoiceHeader
           invoice={invoice}
           isPaid={isPaid}
           isCancelled={isCancelled}
         />
-
-        {!isPaid && !isCancelled && (
-          <PaymentInstructionsCard
-            paymentInstructions={invoice.paymentInstructions}
-            onCopyAccountNumber={(acct) => void copyAccountNumber(acct)}
-          />
-        )}
 
         <PublicInvoiceActions
           token={token}
@@ -83,6 +76,23 @@ export function PublicInvoice() {
           onNotifyPaid={() => void handleIPaid()}
           onPayOnline={() => void handlePayOnline()}
         />
+
+        {!isPaid && !isCancelled && (
+          <PaymentInstructionsCard
+            paymentInstructions={invoice.paymentInstructions}
+            onCopyAccountNumber={(acct) => void copyAccountNumber(acct)}
+          />
+        )}
+
+        <footer className="flex items-center justify-center gap-1.5 pt-2 pb-4 text-xs text-slate-400">
+          {invoice.canPayOnline && !isPaid && (
+            <>
+              <Lock className="h-3 w-3" />
+              <span>Payments secured by Paystack &middot;</span>
+            </>
+          )}
+          <span>WallX ERP</span>
+        </footer>
       </div>
     </main>
   );
