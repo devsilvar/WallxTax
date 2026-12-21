@@ -194,10 +194,10 @@ export default function Nav() {
               onClick={() => setMobileNavOpen(true)}
               aria-expanded={mobileNavOpen}
               aria-controls='marketing-mobile-drawer'
-              className='lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-gray-100 active:bg-gray-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
+              className='lg:hidden min-h-[48px] min-w-[52px] px-3 flex items-center justify-center rounded-xl border border-gray-200 bg-white hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100 shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500'
               aria-label='Open navigation menu'
             >
-              <Menu className='h-5 w-5 text-gray-700' />
+              <Menu className='h-6 w-6 text-gray-800' strokeWidth={2.2} />
             </button>
           </div>
         </div>
@@ -218,13 +218,14 @@ export default function Nav() {
         aria-modal='true'
         aria-label='Mobile navigation'
         aria-hidden={!mobileNavOpen}
-        className={`fixed inset-y-0 right-0 z-50 w-[300px] max-w-[85vw] bg-white shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 w-[380px] max-w-[92vw] bg-white shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
           mobileNavOpen
             ? 'translate-x-0 visible'
-            : 'translate-x-full invisible pointer-events-none'
+            : '-translate-x-full invisible pointer-events-none'
         }`}
       >
         <div className='flex flex-col h-full overflow-y-auto overscroll-contain'>
+ <div className='h-1 w-full shrink-0 bg-gradient-to-r from-primary-500 via-primary-600 to-purple-600' />
           <div className='flex items-center justify-between px-5 pt-[calc(1rem_+_env(safe-area-inset-top,0px))] pb-4 border-b border-gray-100 shrink-0'>
             <OptimizedLogo size='md' className='h-8 w-auto' />
             <button

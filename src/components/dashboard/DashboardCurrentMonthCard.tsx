@@ -21,12 +21,18 @@ interface DashboardCurrentMonthCardProps {
   currentMonth: TaxReport | null | undefined;
   taxPolicy: BusinessTaxPolicy | null;
   vatChargeableConfig?: boolean;
+  /** Days in the current calendar month. */
+  daysInMonth?: number;
+  /** Day-of-month clamped to the month (1..daysInMonth). */
+  dayOfMonth?: number;
 }
 
 export function DashboardCurrentMonthCard({
   currentMonth,
   taxPolicy,
   vatChargeableConfig,
+  daysInMonth = 30,
+  dayOfMonth = 1,
 }: DashboardCurrentMonthCardProps) {
   useDisplayCurrency();
   const { t } = useTranslation('dashboard');
@@ -37,6 +43,7 @@ export function DashboardCurrentMonthCard({
     currentSalesNum > 0 ? (currentProfitNum / currentSalesNum) * 100 : 0;
   const isOperatingLoss = currentSalesNum > 0 && currentProfitNum < 0;
   const clampedVisualMargin = Math.max(0, Math.min(100, currentMargin));
+  const clampedDay = Math.max(1, Math.min(dayOfMonth, daysInMonth));
 
   return (
     <div className='lg:col-span-2 rounded-t-none rounded-b-xl border border-gray-200/80 bg-white shadow-xs hover:border-gray-300 transition-all duration-200 overflow-hidden'>
@@ -47,7 +54,15 @@ export function DashboardCurrentMonthCard({
             {t('kpis.this_month')}
           </h2>
         </div>
-        {currentMonth && statusDot(currentMonth.paymentStatus, true)}
+        <div className='flex items-center gap-2'>
+          <span
+            className='text-[11px] font-medium text-white/70 tabular-nums'
+            title={`Day ${clampedDay} of ${daysInMonth}`}
+          >
+            Day {clampedDay} of {daysInMonth}
+          </span>
+          {currentMonth && statusDot(currentMonth.paymentStatus, true)}
+        </div>
       </div>
       {currentMonth ? (
         <div className='px-5 py-4 space-y-3'>

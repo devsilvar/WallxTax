@@ -44,7 +44,7 @@ const PLAN_DETAILS: Record<
     term: "60-Day Free Trial",
     badge: "60-Day Free Trial Account",
     highlight:
-      "Full unrestricted access across Starter, Business & Scale-Up. No credit card required.",
+      "Every feature unlocked for 60 days. No credit card required.",
   },
   starter: {
     name: "Monthly PLAN (Starter)",

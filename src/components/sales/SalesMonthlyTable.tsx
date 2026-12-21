@@ -1,5 +1,6 @@
-import { AlertCircle, FileText, Pencil, Receipt } from 'lucide-react';
+import { AlertCircle, FileText, Pencil, Plus, Receipt } from 'lucide-react';
 import Card from '@/components/ui/Card.tsx';
+import Button from '@/components/ui/Button.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
 import ErrorState from '@/components/ui/ErrorState.tsx';
 import { TableSkeleton } from '@/components/ui/Skeleton.tsx';
@@ -18,6 +19,9 @@ interface SalesMonthlyTableProps {
   onSelectSale: (s: SalesTransaction) => void;
   onDownloadReceipt: (s: SalesTransaction) => void;
   onEditSale: (s: SalesTransaction) => void;
+  onAddSale?: () => void;
+  hasActiveFilters?: boolean;
+  onClearFilters?: () => void;
 }
 
 export default function SalesMonthlyTable({
@@ -30,6 +34,9 @@ export default function SalesMonthlyTable({
   onSelectSale,
   onDownloadReceipt,
   onEditSale,
+  onAddSale,
+  hasActiveFilters = false,
+  onClearFilters,
 }: SalesMonthlyTableProps) {
   useDisplayCurrency();
 
@@ -42,7 +49,37 @@ export default function SalesMonthlyTable({
   }
 
   if (sales.length === 0) {
-    return <EmptyState icon={Receipt} message='No sales found.' />;
+    // A filtered zero and a first-run zero need different copy. Telling a user
+    // with active filters to "record your first sale" is wrong.
+    if (hasActiveFilters) {
+      return (
+        <EmptyState
+          icon={Receipt}
+          title='No matching sales'
+          message='No sale in this period matches your filters.'
+        >
+          {onClearFilters && (
+            <Button size='sm' variant='secondary' onClick={onClearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </EmptyState>
+      );
+    }
+
+    return (
+      <EmptyState
+        icon={Receipt}
+        title='No sales yet'
+        message='Record what you sold today. Each sale feeds your profit and tax figures.'
+      >
+        {onAddSale && (
+          <Button size='sm' onClick={onAddSale}>
+            <Plus className='h-3.5 w-3.5' /> Record your first sale
+          </Button>
+        )}
+      </EmptyState>
+    );
   }
 
   return (

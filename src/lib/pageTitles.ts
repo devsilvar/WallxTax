@@ -12,7 +12,6 @@ export const pageTitles: Record<string, string> = {
   '/inventory': 'Inventory & Marketplace',
   '/tax': 'Tax Reports',
   '/payments': 'Payments',
-  '/reminders': 'Reminders',
   '/account': 'Banking & Wallet',
   '/subscription': 'Subscription',
   '/disputes': 'Disputes & Support',

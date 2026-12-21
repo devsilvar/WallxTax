@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { ShoppingBag } from 'lucide-react';
 import Card from '@/components/ui/Card.tsx';
 import EmptyState from '@/components/ui/EmptyState.tsx';
@@ -22,7 +23,18 @@ export default function CustomerSalesTab({
       {salesLoading ? (
         <TableSkeleton rows={5} />
       ) : salesData.length === 0 ? (
-        <EmptyState message="No sales records linked to this customer yet." icon={ShoppingBag} />
+        <EmptyState
+          message="Record a sale from the Sales page and link it to this customer. Their history and balance will build here."
+          title="No sales linked yet"
+          icon={ShoppingBag}
+        >
+          <Link
+            to="/sales?new=true"
+            className="inline-flex min-h-[36px] items-center rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700"
+          >
+            Record a sale
+          </Link>
+        </EmptyState>
       ) : (
         <Card className="divide-y divide-gray-100 border border-gray-200/80 shadow-sm overflow-hidden">
           <div className="bg-gray-50/80 px-4 py-3 text-xs font-semibold uppercase text-gray-500 grid grid-cols-12 gap-4">

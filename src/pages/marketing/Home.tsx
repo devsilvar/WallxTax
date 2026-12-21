@@ -133,7 +133,7 @@ function HeroDashboardPreview() {
           </div>
           <div className='mx-auto hidden sm:flex h-5 sm:h-6 items-center rounded-md bg-gray-100 px-2 sm:px-3'>
             <span className='font-body text-[9px] sm:text-[10px] text-gray-400'>
-              app.paymytax.com/dashboard
+              app.wallxerp.com/dashboard
             </span>
           </div>
         </div>
@@ -147,7 +147,7 @@ function HeroDashboardPreview() {
                 </span>
               </div>
               <span className='text-[10px] sm:text-xs font-semibold text-gray-800'>
-                PayMyTax
+                WallXERP
               </span>
             </div>
             {[
@@ -396,15 +396,15 @@ export default function Home() {
             {/* Subheadline */}
             <ScrollReveal delay={200}>
               <p className='mx-auto mt-4 sm:mt-5 max-w-2xl sm:max-w-3xl font-body text-sm sm:text-base lg:text-lg leading-relaxed text-gray-600 px-2'>
-                Track You Sales, Expenses,Business Profit and Loss, Tax
-                Management, Debtor Management, A.I Powered Virtual CFO and other
-                Business Management tools
+                Track your sales, expenses, profit and loss, and tax. Manage
+                debtors, get answers from an AI virtual CFO, and run your
+                business from one place.
               </p>
             </ScrollReveal>
 
             {/* CTA Buttons - Pill Shaped with Sheen & Glow */}
             <ScrollReveal delay={300}>
-              <div className='mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 px-4 sm:px-0'>
+              <div className='mt-8 sm:mt-10 flex flex-row items-stretch justify-center gap-3 sm:gap-4 px-3 sm:px-0'>
                 <Link
                   to={isAuthenticated ? '/dashboard' : '/register'}
                   onMouseEnter={() =>
@@ -413,9 +413,9 @@ export default function Home() {
                   onFocus={() =>
                     prefetchRoute(isAuthenticated ? '/dashboard' : '/register')
                   }
-                  className='w-full sm:w-auto'
+                  className='flex-1 sm:flex-none'
                 >
-                  <button className='w-full sm:w-auto relative inline-flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r from-primary-600 via-primary-500 to-purple-600 px-6 sm:px-7 py-3 sm:py-3.5 text-sm sm:text-[15px] font-bold text-white shadow-xl shadow-primary-500/30 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-500/50 hover:-translate-y-0.5 active:scale-[0.98] overflow-hidden group'>
+                  <button className='w-full relative inline-flex items-center justify-center gap-1.5 sm:gap-2.5 rounded-full bg-gradient-to-r from-primary-600 via-primary-500 to-purple-600 px-3.5 sm:px-7 py-3 sm:py-3.5 text-[13px] sm:text-[15px] font-bold text-white shadow-xl shadow-primary-500/30 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-500/50 hover:-translate-y-0.5 active:scale-[0.98] overflow-hidden group whitespace-nowrap'>
                     <span className='absolute inset-0 bg-gradient-to-r from-white/0 via-white/25 to-white/0 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-700' />
                     <span className='relative flex items-center gap-2'>
                       {isAuthenticated ? 'Go to Dashboard' : 'Start Free Today'}{' '}
@@ -431,10 +431,11 @@ export default function Home() {
                   onFocus={() =>
                     prefetchRoute(isAuthenticated ? '/tax' : '/login')
                   }
-                  className='w-full sm:w-auto'
+                  className='flex-1 sm:flex-none'
                 >
-                  <button className='w-full sm:w-auto relative inline-flex items-center justify-center gap-2 rounded-full border border-gray-300 bg-white/80 backdrop-blur px-6 sm:px-7 py-3 sm:py-3.5 text-sm sm:text-[15px] font-semibold text-gray-700 shadow-sm transition-all duration-300 hover:bg-white hover:shadow-md hover:text-primary-700 hover:-translate-y-0.5 active:scale-[0.98]'>
-                    <FileText className='h-4 w-4' /> View Tax Reports
+                  <button className='w-full relative inline-flex items-center justify-center gap-1.5 sm:gap-2 rounded-full border border-gray-300 bg-white/80 backdrop-blur px-3.5 sm:px-7 py-3 sm:py-3.5 text-[13px] sm:text-[15px] font-semibold text-gray-700 shadow-sm transition-all duration-300 hover:bg-white hover:shadow-md hover:text-primary-700 hover:-translate-y-0.5 active:scale-[0.98] whitespace-nowrap'>
+                    <FileText className='h-4 w-4' />
+                    {isAuthenticated ? 'View Tax Reports' : 'Sign in'}
                   </button>
                 </Link>
               </div>
@@ -512,6 +513,10 @@ export default function Home() {
               description:
                 'Record daily counter sales, bank transfers, and POS transactions. Instant revenue breakdowns by channel.',
               badge: 'Revenue',
+num: '01',
+accent: 'from-emerald-500 to-teal-600',
+chip: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+tile: 'bg-emerald-50 text-emerald-700 border-emerald-100',
             },
             {
               icon: Receipt,
@@ -519,6 +524,10 @@ export default function Home() {
               description:
                 'Track operating expenses across deductible categories so your gross profit and tax burden are never overstated.',
               badge: 'Deductions',
+num: '02',
+accent: 'from-rose-500 to-orange-500',
+chip: 'bg-rose-50 text-rose-700 border-rose-100',
+tile: 'bg-rose-50 text-rose-700 border-rose-100',
             },
             {
               icon: ShieldCheck,
@@ -526,6 +535,10 @@ export default function Home() {
               description:
                 'VAT at the standard 7.5% plus tax on your chargeable profit — computed in real time from your actual sales and allowable expenses, with month-lock protections and audit logging.',
               badge: 'NRS 2026',
+num: '03',
+accent: 'from-primary-500 to-purple-600',
+chip: 'bg-primary-50 text-primary-700 border-primary-100',
+tile: 'bg-primary-50 text-primary-700 border-primary-100',
             },
             {
               icon: Clock,
@@ -533,6 +546,10 @@ export default function Home() {
               description:
                 'Issue customer credit on an accrual basis, monitor overdue receivables, and send automated WhatsApp reminders.',
               badge: 'Receivables',
+num: '04',
+accent: 'from-amber-500 to-yellow-500',
+chip: 'bg-amber-50 text-amber-700 border-amber-100',
+tile: 'bg-amber-50 text-amber-700 border-amber-100',
             },
             {
               icon: CreditCard,
@@ -540,6 +557,10 @@ export default function Home() {
               description:
                 'Assign customer transfers straight to your business bank account, auto-capturing inflows into verified sales.',
               badge: 'Auto-Capture',
+num: '05',
+accent: 'from-sky-500 to-indigo-600',
+chip: 'bg-sky-50 text-sky-700 border-sky-100',
+tile: 'bg-sky-50 text-sky-700 border-sky-100',
             },
             {
               icon: BarChart3,
@@ -547,16 +568,22 @@ export default function Home() {
               description:
                 'Understand your cash-at-hand, true gross margin, and business performance without hiring a full-time accountant.',
               badge: 'Intelligence',
+num: '06',
+accent: 'from-teal-500 to-cyan-600',
+chip: 'bg-teal-50 text-teal-700 border-teal-100',
+tile: 'bg-teal-50 text-teal-700 border-teal-100',
             },
           ].map((item, i) => (
             <ScrollReveal key={item.title} delay={i * 50}>
-              <div className='h-full flex flex-col justify-between rounded-xl border border-gray-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:shadow-md hover:border-gray-300 transition-all duration-200'>
+              <div className='group relative h-full flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-5 sm:p-6 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-200/60 hover:border-gray-300'>
+<div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${item.accent} opacity-0 transition-opacity duration-500 group-hover:opacity-[0.06]`} />
+<span className='pointer-events-none absolute -top-3 right-3 text-[64px] leading-none font-black tracking-tighter text-gray-900/[0.04] transition-all duration-500 group-hover:text-gray-900/[0.07] select-none'>{item.num}</span>
                 <div>
-                  <div className='flex items-center justify-between mb-4'>
-                    <div className='flex h-11 w-11 items-center justify-center rounded-lg bg-primary-50 text-primary-700 border border-primary-100'>
-                      <item.icon className='h-5 w-5' />
+                  <div className='flex items-center gap-3 mb-4'>
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 ${item.tile}`}>
+                      <item.icon className='h-[22px] w-[22px]' strokeWidth={2} />
                     </div>
-                    <span className='text-xs font-semibold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700'>
+                    <span className={`text-[11px] font-semibold tracking-wide uppercase px-2.5 py-1 rounded-full border ${item.chip} ml-auto`}>
                       {item.badge}
                     </span>
                   </div>
@@ -565,7 +592,11 @@ export default function Home() {
                   </h3>
                   <p className='text-sm text-gray-600 leading-relaxed'>
                     {item.description}
-                  </p>
+</p>
+<div className='mt-4 flex items-center gap-1 text-[13px] font-semibold text-gray-400 transition-colors duration-300 group-hover:text-gray-900'>
+<span>Explore</span>
+<ArrowRight className='h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1' />
+</div>
                 </div>
               </div>
             </ScrollReveal>

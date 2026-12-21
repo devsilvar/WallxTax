@@ -18,6 +18,7 @@ import {
 import { DashboardKpiCards } from '@/components/dashboard/DashboardKpiCards.tsx';
 import { DashboardReceivables } from '@/components/dashboard/DashboardReceivables.tsx';
 import { DashboardCurrentMonthCard } from '@/components/dashboard/DashboardCurrentMonthCard.tsx';
+import { DashboardTodayStrip } from '@/components/dashboard/DashboardTodayStrip.tsx';
 import { DashboardTrendsTable } from '@/components/dashboard/DashboardTrendsTable.tsx';
 import { DashboardRecentLists } from '@/components/dashboard/DashboardRecentLists.tsx';
 import { DashboardRecentDebtors } from '@/components/dashboard/DashboardRecentDebtors.tsx';
@@ -553,6 +554,9 @@ export default function Dashboard() {
         todBucket={todBucket}
       />
 
+      {/* ── Today strip (daily sales/expenses/net) ───────── */}
+      <DashboardTodayStrip business={activeBusiness} />
+
       {/* ── Alert: Unpaid Reports (Compact) ───────── */}
       {(dashboard?.unpaidCount ?? 0) > 0 && (
         <div className='animate-scale-in flex items-center justify-between rounded-xl bg-gradient-to-r from-amber-50 via-orange-50/40 to-amber-50 border border-amber-200/50 px-4 py-2.5 hover:border-amber-300/80 transition-colors duration-200'>
@@ -620,6 +624,8 @@ export default function Dashboard() {
           currentMonth={currentMonth}
           taxPolicy={taxPolicy}
           vatChargeableConfig={dashboard?.taxConfig?.vatChargeable}
+          daysInMonth={new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate()}
+          dayOfMonth={new Date().getDate()}
         />
 
         {/* Monthly Trends */}

@@ -95,7 +95,7 @@ export default function Pricing() {
                     <p className='text-xs sm:text-sm text-gray-800 font-semibold leading-snug'>
                       Personalized 60-Day Trial Active
                       <span className='text-gray-500 font-normal hidden lg:inline ml-1.5'>
-                        • Full unrestricted access across all tiers.
+                        • Every feature unlocked.
                       </span>
                     </p>
                     <div className='w-36 h-1.5 rounded-full bg-gray-200 overflow-hidden mt-1'>
@@ -117,7 +117,7 @@ export default function Pricing() {
                 </div>
               ) : (
                 <p className='text-xs sm:text-sm text-gray-700 font-medium leading-snug'>
-                  Full unrestricted access across Starter, Business & Scale-Up. No credit card required.
+                  Every feature unlocked for 60 days. No credit card required.
                 </p>
               )}
 

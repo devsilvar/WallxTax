@@ -486,6 +486,13 @@ export default function Sales() {
         onRetry={fetchSales}
         onSelectSale={openTransactionDetail}
         onDownloadReceipt={handleDownloadReceipt}
+        onAddSale={() => {
+          if (blockIfNeeded()) return;
+          setEditSale(null);
+          setShowAddModal(true);
+        }}
+        hasActiveFilters={hasActiveFilters}
+        onClearFilters={clearFilters}
         onEditSale={(s) => {
           if (blockIfNeeded()) return;
           openEdit(s);

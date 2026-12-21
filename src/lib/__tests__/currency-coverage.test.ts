@@ -24,8 +24,7 @@ const ALLOWED = new Set([
   'src/data/Subscription.tsx',
   'src/data/marketing.ts',
   'src/pages/Subscription.tsx',
-  'src/pages/Payments.tsx',        // unrouted dead code
-  'src/pages/Reminders.tsx',       // unrouted dead code
+  'src/pages/Payments.tsx',        // tax payments tab; local formatter, no hook
 ]);
 
 const SRC_ROOT = join(__dirname, '../../..');

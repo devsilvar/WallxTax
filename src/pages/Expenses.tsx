@@ -570,7 +570,36 @@ export default function Expenses() {
       {!error && isLoading && <TableSkeleton rows={6} columns={6} />}
 
       {!error && !isLoading && expenses.length === 0 && (
-        <EmptyState icon={Wallet} message="No expenses found." />
+        <EmptyState
+          icon={Wallet}
+          title={hasActiveFilters ? 'No matching expenses' : 'No expenses yet'}
+          message={
+            hasActiveFilters
+              ? 'Try a different category or date range.'
+              : 'Log rent, stock, salaries and fuel. Allowable expenses lower the tax you owe.'
+          }
+        >
+          {hasActiveFilters ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              subscriptionExempt={true}
+              onClick={clearFilters}
+            >
+              Clear filters
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              onClick={() => {
+                setEditExpense(null);
+                setShowAddModal(true);
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" /> Log your first expense
+            </Button>
+          )}
+        </EmptyState>
       )}
 
       {!error && !isLoading && expenses.length > 0 && (

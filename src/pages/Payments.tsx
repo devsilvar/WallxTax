@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   CreditCard,
   ChevronLeft,
@@ -233,7 +233,18 @@ export default function Payments({ embedded = false }: PaymentsProps = {}) {
       {!error && isLoading && <TableSkeleton rows={5} columns={5} />}
 
       {!error && !isLoading && payments.length === 0 && (
-        <EmptyState icon={CreditCard} message='No payments found.' />
+        <EmptyState
+          icon={CreditCard}
+          title='No payments yet'
+          message='Finalize a monthly tax report, then pay it here. Each payment is saved with its reference.'
+        >
+          <Link
+            to='/tax?tab=reports'
+            className='inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-primary-700'
+          >
+            <FileText className='h-3.5 w-3.5' /> Go to tax reports
+          </Link>
+        </EmptyState>
       )}
 
       {!error && !isLoading && payments.length > 0 && (

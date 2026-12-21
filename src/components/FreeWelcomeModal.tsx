@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { X, Check, Crown, ArrowRight } from 'lucide-react';
+import { getPlanLimits, TRIAL_DAYS } from '@/config/subscription.ts';
 
 interface FreeWelcomeModalProps {
   isOpen: boolean;
@@ -24,6 +25,10 @@ export default function FreeWelcomeModal({
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  // Limits come from the shared plan config, so this copy cannot drift away
+  // from the caps the sidebar and the API enforce.
+  const trialLimits = getPlanLimits('free');
 
   return createPortal(
     <div className='fixed inset-0 z-[9999] w-screen h-screen min-h-screen flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-xs overflow-hidden'>
@@ -52,7 +57,8 @@ export default function FreeWelcomeModal({
             Welcome to WallXERP{businessName ? `, ${businessName}` : ''}!
           </h2>
           <p className='mt-1 text-xs sm:text-sm text-gray-500 leading-relaxed'>
-            Your business profile is set up and active on the <strong>Free Plan</strong>. You have complete access to essential compliance tools at zero cost.
+            Your business profile is set up. Every feature is unlocked for{' '}
+            <strong>{TRIAL_DAYS} days</strong> on the free trial, at no cost.
           </p>
         </div>
 
@@ -61,24 +67,24 @@ export default function FreeWelcomeModal({
           {/* What's Included */}
           <div>
             <span className='text-[11px] font-semibold uppercase tracking-wider text-gray-400 block mb-2'>
-              Included in your Free Plan:
+              Included in your trial:
             </span>
             <ul className='grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-600'>
               <li className='flex items-center gap-2 p-2 rounded-lg bg-gray-50/70 border border-gray-100'>
                 <Check className='h-3.5 w-3.5 text-emerald-600 shrink-0' />
-                <span>1 Business Profile</span>
+                <span>Up to {trialLimits.maxBusinesses} business profiles</span>
               </li>
               <li className='flex items-center gap-2 p-2 rounded-lg bg-gray-50/70 border border-gray-100'>
                 <Check className='h-3.5 w-3.5 text-emerald-600 shrink-0' />
-                <span>Up to 3 Team Members</span>
+                <span>Up to {trialLimits.maxTeamMembers} team members</span>
               </li>
               <li className='flex items-center gap-2 p-2 rounded-lg bg-gray-50/70 border border-gray-100'>
                 <Check className='h-3.5 w-3.5 text-emerald-600 shrink-0' />
-                <span>5 Invoices / month</span>
+                <span>{trialLimits.maxMonthlyAiQueries} AI CFO queries a month</span>
               </li>
               <li className='flex items-center gap-2 p-2 rounded-lg bg-gray-50/70 border border-gray-100'>
                 <Check className='h-3.5 w-3.5 text-emerald-600 shrink-0' />
-                <span>Instant NRS Tax Reports</span>
+                <span>Invoices, debtors and NRS tax reports</span>
               </li>
             </ul>
           </div>
@@ -93,7 +99,9 @@ export default function FreeWelcomeModal({
                 Need more features as your business grows?
               </span>
               <p className='text-gray-600 mt-0.5 leading-relaxed'>
-                Upgrade to <strong>Starter</strong> (₦5,000/mo) for unlimited invoices and Excel bulk imports, or <strong>Business</strong> (₦12,000/quarter · Save ₦3,000) for AI CFO queries and customer credit.
+                After the trial, <strong>Starter</strong> (₦5,000/mo) keeps the
+                core tools. <strong>Business</strong> (₦12,000/quarter · save
+                ₦3,000) adds customer credit (BNPL) and automated reminders.
               </p>
             </div>
           </div>
