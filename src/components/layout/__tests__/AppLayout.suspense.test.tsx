@@ -40,6 +40,7 @@ describe('AppLayout Suspense Boundary Integration', () => {
     useBusinessStore.setState({
       activeBusiness: mockBiz as unknown as Business,
       businesses: [mockBiz as unknown as Business],
+      isLoading: false,
     });
     useAuthStore.setState({
       user: mockUser as unknown as User,

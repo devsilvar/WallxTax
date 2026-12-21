@@ -19,6 +19,7 @@ import TrialWelcomeModal from '@/components/TrialWelcomeModal';
 import { resolvePageTitle } from '@/lib/pageTitles.ts';
 import { canonicalTier } from '@/hooks/useSubscriptionStatus.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
+import { useBusinessStore } from '@/stores/business.store.ts';
 import { useCurrencyStore } from '@/stores/currency.store';
 import { useModalQueueStore, currentModal } from '@/stores/modal-queue.store.ts';
 
@@ -45,6 +46,7 @@ export default function AppLayout({
   const [trialWelcomeReady, setTrialWelcomeReady] = useState(false);
   const [welcomeBusinessName, setWelcomeBusinessName] = useState('');
   const user = useAuthStore((s) => s.user);
+  const businessLoading = useBusinessStore((s) => s.isLoading);
   const modalQueueRegistered = useModalQueueStore((s) => s.registered);
   const registerTrial = useModalQueueStore((s) => s.register);
   const notifyTrialClosed = useModalQueueStore((s) => s.notifyClosed);
@@ -168,6 +170,43 @@ export default function AppLayout({
   }, []);
 
   const pageTitle = resolvePageTitle(location.pathname);
+
+  // While the business list is still in flight, activeBusiness is null and
+  // every fail-closed permission check fails — rendering the shell then
+  // flashes a "no business" sidebar + reduced nav before the real data
+  // lands. Hold a neutral loading shell instead so the layout appears
+  // fully-formed in one step.
+  if (businessLoading) {
+    return (
+      <div className='flex h-screen h-dvh bg-gray-100/50' aria-busy='true' data-testid='app-layout-loading'>
+        <aside className='hidden lg:flex h-screen w-[260px] flex-col bg-white border-r border-gray-100 shrink-0 px-5 py-5 gap-4'>
+          <div className='h-8 w-32 rounded-lg bg-gray-100 animate-pulse' />
+          <div className='h-11 w-full rounded-xl bg-gray-100 animate-pulse' />
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className='h-9 w-full rounded-xl bg-gray-50 animate-pulse' />
+          ))}
+        </aside>
+        <div className='flex min-w-0 flex-1 flex-col overflow-hidden'>
+          <header className='shrink-0 flex items-center justify-between border-b border-gray-200 bg-white px-3 sm:px-6 pb-3 pt-header-safe'>
+            <div className='h-6 w-40 rounded-md bg-gray-100 animate-pulse' />
+            <div className='flex items-center gap-2'>
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className='h-9 w-9 rounded-full bg-gray-100 animate-pulse' />
+              ))}
+            </div>
+          </header>
+          <main className='flex-1 p-6'>
+            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className='h-28 rounded-xl bg-white border border-gray-100 animate-pulse' />
+              ))}
+            </div>
+            <div className='mt-4 h-64 rounded-xl bg-white border border-gray-100 animate-pulse' />
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className='flex h-screen h-dvh bg-gray-100/50'>
