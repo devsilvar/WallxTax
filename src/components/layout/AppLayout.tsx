@@ -46,7 +46,12 @@ export default function AppLayout({
   const [trialWelcomeReady, setTrialWelcomeReady] = useState(false);
   const [welcomeBusinessName, setWelcomeBusinessName] = useState('');
   const user = useAuthStore((s) => s.user);
-  const businessLoading = useBusinessStore((s) => s.isLoading);
+  // isLoading alone misses the gap between login and fetchBusinesses firing
+  // (logout's clear() resets isLoading to false), so also treat "never
+  // fetched" as loading — the skeleton then covers the whole cold window.
+  const businessLoading = useBusinessStore(
+    (s) => s.isLoading || (s.businesses.length === 0 && s.lastFetchedAt === null),
+  );
   const modalQueueRegistered = useModalQueueStore((s) => s.registered);
   const registerTrial = useModalQueueStore((s) => s.register);
   const notifyTrialClosed = useModalQueueStore((s) => s.notifyClosed);

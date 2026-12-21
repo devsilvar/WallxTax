@@ -92,6 +92,10 @@ export const useBusinessStore = create<BusinessState>((set, get) => ({
       syncBase(active);
     } catch (err: any) {
       if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
+      // Mark the attempt so consumers gating on "never fetched" (AppLayout's
+      // loading shell) can't strand on a skeleton if the fetch keeps failing.
+      // A cache hit still requires businesses.length > 0, so retries continue.
+      set({ lastFetchedAt: Date.now() });
       throw err;
     } finally {
       // Only settle isLoading if WE are still the active call. Aborted
