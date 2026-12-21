@@ -38,6 +38,7 @@ import Button from '@/components/ui/Button.tsx';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useCreditStore } from '@/stores/credit.store.ts';
+import { useModalQueueStore, currentModal } from '@/stores/modal-queue.store.ts';
 import { canonicalTier, useSubscriptionStatus } from '@/hooks/useSubscriptionStatus';
 import { useSubscriptionWriteGate } from '@/hooks/useSubscriptionWriteGate';
 import api from '@/lib/axios.ts';
@@ -160,16 +161,32 @@ export default function Dashboard() {
     }
   }, [user, paywallTier, paywallHasTrial]);
 
-  // Free Plan Welcome Modal state — suppressed while paywalled
-  const [showFreeWelcomeModal, setShowFreeWelcomeModal] = useState(false);
+  // Free Plan Welcome Modal state — queued, suppressed while paywalled
+  const [freeWelcomeReady, setFreeWelcomeReady] = useState(false);
+  const modalQueueRegistered = useModalQueueStore((s) => s.registered);
+  const registerFreeWelcome = useModalQueueStore((s) => s.register);
+  const notifyFreeWelcomeClosed = useModalQueueStore((s) => s.notifyClosed);
+  const freeWelcomeVisible =
+    freeWelcomeReady && currentModal(modalQueueRegistered) === 'freeWelcome';
 
   useEffect(() => {
     if (showPaywall) return;
     if (activeBusiness && sessionStorage.getItem('justCreatedFirstBiz') === 'true') {
       sessionStorage.removeItem('justCreatedFirstBiz');
-      setShowFreeWelcomeModal(true);
+      setFreeWelcomeReady(true);
+      registerFreeWelcome('freeWelcome');
     }
-  }, [activeBusiness, showPaywall]);
+  }, [activeBusiness, showPaywall, registerFreeWelcome]);
+
+  // Safety net: drop the registration if we unmount while still queued
+  // (not yet shown) — otherwise the entry would block the queue forever.
+  useEffect(() => {
+    return () => {
+      if (useModalQueueStore.getState().registered.freeWelcome) {
+        useModalQueueStore.getState().unregister('freeWelcome');
+      }
+    };
+  }, []);
 
   // Sections the last load was permitted to read but failed to fetch. Drives
   // the error banner and the fatal-error state — see fetchSection().
@@ -670,8 +687,11 @@ export default function Dashboard() {
         <PendingActivationModal isOpen requestedPlan={paywallPendingPlan!} />
       ) : (
         <FreeWelcomeModal
-          isOpen={showFreeWelcomeModal}
-          onClose={() => setShowFreeWelcomeModal(false)}
+          isOpen={freeWelcomeVisible}
+          onClose={() => {
+            setFreeWelcomeReady(false);
+            notifyFreeWelcomeClosed('freeWelcome');
+          }}
           businessName={activeBusiness?.businessName}
         />
       )}

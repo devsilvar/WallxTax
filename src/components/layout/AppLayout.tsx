@@ -20,6 +20,7 @@ import { resolvePageTitle } from '@/lib/pageTitles.ts';
 import { canonicalTier } from '@/hooks/useSubscriptionStatus.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useCurrencyStore } from '@/stores/currency.store';
+import { useModalQueueStore, currentModal } from '@/stores/modal-queue.store.ts';
 
 // Mac users get ⌘K, everyone else gets Ctrl+K. Detected once at module load — the
 // platform doesn't change mid-session.
@@ -41,9 +42,25 @@ export default function AppLayout({
   const quickActionsOpen = quickActionsRoute === currentRouteKey;
   const moreNavOpen = moreNavRoute === currentRouteKey;
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [showTrialWelcome, setShowTrialWelcome] = useState(false);
+  const [trialWelcomeReady, setTrialWelcomeReady] = useState(false);
   const [welcomeBusinessName, setWelcomeBusinessName] = useState('');
   const user = useAuthStore((s) => s.user);
+  const modalQueueRegistered = useModalQueueStore((s) => s.registered);
+  const registerTrial = useModalQueueStore((s) => s.register);
+  const notifyTrialClosed = useModalQueueStore((s) => s.notifyClosed);
+  const trialWelcomeVisible =
+    trialWelcomeReady && currentModal(modalQueueRegistered) === 'trialWelcome';
+
+  // Safety net: if the component unmounts (logout/navigation) while the
+  // modal is queued but not yet shown, drop the registration so it can't
+  // block the queue for the next mount.
+  useEffect(() => {
+    return () => {
+      if (trialWelcomeReady) {
+        useModalQueueStore.getState().unregister('trialWelcome');
+      }
+    };
+  }, [trialWelcomeReady]);
 
   // Check for pending trial welcome modal (1 minute after business creation).
   // Fixed: previous version returned the clearTimeout handle to an inner
@@ -66,7 +83,8 @@ export default function AppLayout({
         // that happened while this effect was waiting to fire.
         if (!useAuthStore.getState().isAuthenticated) return;
         setWelcomeBusinessName(businessName);
-        setShowTrialWelcome(true);
+        setTrialWelcomeReady(true);
+        registerTrial('trialWelcome');
         sessionStorage.removeItem('businessCreatedAt');
         sessionStorage.removeItem('businessCreatedName');
       } else {
@@ -74,7 +92,8 @@ export default function AppLayout({
         timer = setTimeout(() => {
           if (!useAuthStore.getState().isAuthenticated) return;
           setWelcomeBusinessName(businessName);
-          setShowTrialWelcome(true);
+          setTrialWelcomeReady(true);
+          registerTrial('trialWelcome');
           sessionStorage.removeItem('businessCreatedAt');
           sessionStorage.removeItem('businessCreatedName');
         }, remainingTime);
@@ -93,7 +112,8 @@ export default function AppLayout({
         timer = setTimeout(() => {
           if (!useAuthStore.getState().isAuthenticated) return;
           setWelcomeBusinessName('Your Business');
-          setShowTrialWelcome(true);
+          setTrialWelcomeReady(true);
+          registerTrial('trialWelcome');
           localStorage.setItem('hasSeenTrialWelcome', 'true');
         }, 2000);
       }
@@ -102,7 +122,7 @@ export default function AppLayout({
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [user]);
+  }, [user, registerTrial]);
 
   // When pathname or tab changes, reset scroll to top
   const currentTab = new URLSearchParams(location.search).get('tab');
@@ -238,9 +258,10 @@ export default function AppLayout({
       />
       <ReviewPromptModal />
       <TrialWelcomeModal
-        isOpen={showTrialWelcome}
+        isOpen={trialWelcomeVisible}
         onClose={() => {
-          setShowTrialWelcome(false);
+          setTrialWelcomeReady(false);
+          notifyTrialClosed('trialWelcome');
           // Mark as seen so it doesn't show again
           localStorage.setItem('hasSeenTrialWelcome', 'true');
         }}

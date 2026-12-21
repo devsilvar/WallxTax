@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuthStore } from '@/stores/auth.store.ts';
+import { useModalQueueStore, currentModal } from '@/stores/modal-queue.store.ts';
 import api from '@/lib/axios';
 
 const SNOOZE_DURATION_MS = 10 * 24 * 60 * 60 * 1000; // 10 days
@@ -7,8 +8,14 @@ const SNOOZE_DURATION_MS = 10 * 24 * 60 * 60 * 1000; // 10 days
 const KEY_SNOOZED_UNTIL = 'wallx_review_snoozed_until';
 
 export function useReviewPrompt() {
-  const [isOpen, setIsOpen] = useState(false);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const [eligible, setEligible] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const modalQueueRegistered = useModalQueueStore((s) => s.registered);
+  const isOpen =
+    eligible &&
+    !dismissed &&
+    currentModal(modalQueueRegistered) === 'reviewPrompt';
   const [serverEligibility, setServerEligibility] = useState<{
     eligible: boolean;
     delaySeconds: number;
@@ -103,7 +110,7 @@ export function useReviewPrompt() {
     // Evaluate periodically every 10 seconds
     const evaluate = () => {
       if (checkEligibility()) {
-        setIsOpen(true);
+        setEligible(true);
       }
     };
 
@@ -112,9 +119,27 @@ export function useReviewPrompt() {
     return () => clearInterval(interval);
   }, [isAuthenticated, checkEligibility]);
 
+  // Hold a slot in the modal queue while eligible-and-not-dismissed, so the
+  // prompt only renders when no higher-priority modal (paywall, trial
+  // welcome, free welcome) is showing. Released on dismiss/submit/unmount.
+  useEffect(() => {
+    if (!isAuthenticated || !eligible) return;
+    if (dismissed) {
+      useModalQueueStore.getState().unregister('reviewPrompt');
+    } else {
+      useModalQueueStore.getState().register('reviewPrompt');
+    }
+  }, [isAuthenticated, eligible, dismissed]);
+
+  useEffect(() => {
+    return () => {
+      useModalQueueStore.getState().unregister('reviewPrompt');
+    };
+  }, []);
+
   const handleDismiss = useCallback(() => {
-    setIsOpen(false);
-    // Snooze for 7 days
+    setDismissed(true);
+    // Snooze for 10 days
     try {
       localStorage.setItem(
         KEY_SNOOZED_UNTIL,
@@ -126,7 +151,7 @@ export function useReviewPrompt() {
   }, []);
 
   const handleSubmitted = useCallback(() => {
-    setIsOpen(false);
+    setDismissed(true);
     try {
       localStorage.removeItem('wallx_test_review');
     } catch {
