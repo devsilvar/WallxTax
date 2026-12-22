@@ -27,6 +27,14 @@ export const PATH_CHUNKS: Record<string, readonly (() => Promise<unknown>)[]> = 
   '/subscription': [() => import('@/pages/Subscription.tsx')],
   '/disputes': [() => import('@/pages/Disputes.tsx')],
   '/settings': [() => import('@/pages/Settings.tsx')],
+  '/cac': [
+    () => import('@/components/cac/CacShell.tsx'),
+    () => import('@/pages/cac/CacLanding.tsx'),
+    () => import('@/pages/cac/CacNameSearch.tsx'),
+    () => import('@/pages/cac/CacPay.tsx'),
+    () => import('@/pages/cac/CacWizard.tsx'),
+    () => import('@/pages/cac/CacTracking.tsx'),
+  ],
 };
 
 const prefetchCache = new Map<string, Promise<void>>();

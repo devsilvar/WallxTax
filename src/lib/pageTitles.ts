@@ -19,9 +19,12 @@ export const pageTitles: Record<string, string> = {
   '/transactions': 'Transactions',
   '/settlement': 'Settlement',
   '/ai': 'AI Assistant',
+  '/cac': 'Apply for CAC',
+  '/cac/search': 'CAC Name Search',
+  '/cac/track': 'CAC Application Tracker',
 };
 
-const PREFIX_ROUTES = ['/invoices', '/debtors', '/sales', '/customers'] as const;
+const PREFIX_ROUTES = ['/invoices', '/debtors', '/sales', '/customers', '/cac'] as const;
 
 export function resolvePageTitle(pathname: string): string {
   if (pageTitles[pathname]) {

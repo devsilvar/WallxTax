@@ -17,6 +17,7 @@ import { useLedgerStore } from '@/stores/ledger.store.ts';
 import { useSettlementStore } from '@/stores/settlement.store.ts';
 import { useCurrencyStore } from '@/stores/currency.store';
 import { useMessageStore } from '@/stores/message.store.ts';
+import { useCacStore } from '@/stores/cac.store.ts';
 import type { User } from '@/types/index.ts';
 
 function hasTokenAtBoot(): boolean {
@@ -202,6 +203,7 @@ useCurrencyStore.getState().applyCountryHint(user?.countryCode);
     useLedgerStore.getState().clear();
     useSettlementStore.getState().clear();
     useCurrencyStore.getState().clear(); // reset display preference for next user
+    useCacStore.getState().clear();
 
     // Note: The following stores don't need clearing:
     // - dashboard.store (event counter only - stateless)

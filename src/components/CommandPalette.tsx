@@ -19,6 +19,7 @@ import {
   ArrowUp,
   ArrowDown,
   User as UserIcon,
+  Building2,
 } from 'lucide-react';
 import api from '@/lib/axios.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
@@ -226,6 +227,14 @@ export default function CommandPalette({
           label: 'Banking & Wallet',
           icon: Landmark,
           onSelect: close(() => navigate('/account')),
+        },
+        {
+          id: 'nav-cac',
+          kind: 'nav',
+          label: 'Apply for CAC',
+          hint: 'Register your Business Name with CAC',
+          icon: Building2,
+          onSelect: close(() => navigate('/cac')),
         },
         {
           id: 'nav-settings',

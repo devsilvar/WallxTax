@@ -60,6 +60,12 @@ const Settlement = lazy(() => import('@/pages/Settlement.tsx'));
 const Settings = lazy(() => import('@/pages/Settings.tsx'));
 const Account = lazy(() => import('@/pages/Account.tsx'));
 const Subscription = lazy(() => import('@/pages/Subscription.tsx'));
+const CacShell = lazy(() => import('@/components/cac/CacShell.tsx'));
+const CacLanding = lazy(() => import('@/pages/cac/CacLanding.tsx'));
+const CacNameSearch = lazy(() => import('@/pages/cac/CacNameSearch.tsx'));
+const CacPay = lazy(() => import('@/pages/cac/CacPay.tsx'));
+const CacWizard = lazy(() => import('@/pages/cac/CacWizard.tsx'));
+const CacTracking = lazy(() => import('@/pages/cac/CacTracking.tsx'));
 const E2eSmokeTest = lazy(() => import('@/pages/E2eSmokeTest.tsx'));
 const Messages = lazy(() => import('@/pages/Messages.tsx'));
 const Disputes = lazy(() => import('@/pages/Disputes.tsx'));
@@ -246,6 +252,14 @@ function AppRoutes() {
                 <Route path="/disputes" element={<Disputes />} />
                 <Route path="/account" element={<Account />} />
                 <Route path="/settings" element={<Settings />} />
+                <Route path="/cac" element={<CacShell />}>
+                  <Route index element={<CacLanding />} />
+                  <Route path="search" element={<CacNameSearch />} />
+                  <Route path="pay/:id" element={<CacPay />} />
+                  <Route path="apply/:id" element={<CacWizard />} />
+                  <Route path="track" element={<CacTracking />} />
+                  <Route path="track/:id" element={<CacTracking />} />
+                </Route>
               </Route>
             </Route>
 
