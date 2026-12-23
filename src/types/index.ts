@@ -1918,6 +1918,8 @@ export interface CacApplication {
   proprietors: CacProprietorInfo[] | null;
   documents: CacDocuments | null;
   queryReason: string | null;
+  responseMessage?: string | null;
+  certificateKey?: string | null;
   externalId: string | null;
   bnNumber?: string | null;
   approvedAt: string | null;
@@ -1928,7 +1930,7 @@ export interface CacApplication {
 }
 
 export interface CacConfig {
-  provider: 'mock' | 'fastcac';
+  provider: 'mock' | 'fastcac' | 'manual';
   feeAmount: number;
   currency: 'NGN';
   entityType: CacEntityType;

@@ -867,13 +867,13 @@ export function simBuildOfficialSvg(
 
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620">
-  <rect width="900" height="620" fill="#fdfcf9"/>
-  <rect x="28" y="28" width="844" height="564" fill="none" stroke="#0a5c36" stroke-width="2"/>
+  <rect width="900" height="620" fill="#ffffff"/>
+  <rect x="28" y="28" width="844" height="564" fill="none" stroke="#047857" stroke-width="2"/>
   <rect x="38" y="38" width="824" height="544" fill="none" stroke="#0f1115" stroke-width="1"/>
-  <text x="450" y="96" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#0a5c36" letter-spacing="2">FEDERAL REPUBLIC OF NIGERIA · CORPORATE AFFAIRS COMMISSION</text>
+  <text x="450" y="96" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#047857" letter-spacing="2">FEDERAL REPUBLIC OF NIGERIA · CORPORATE AFFAIRS COMMISSION</text>
   <text x="450" y="130" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="bold" fill="#0f1115">${heading}</text>
-  <text x="450" y="196" text-anchor="middle" font-family="Courier New, monospace" font-size="24" font-weight="bold" fill="#0a5c36">${safeBn}</text>
-  <line x1="120" y1="226" x2="780" y2="226" stroke="#e3dfd4" stroke-width="1.5"/>
+  <text x="450" y="196" text-anchor="middle" font-family="Courier New, monospace" font-size="24" font-weight="bold" fill="#047857">${safeBn}</text>
+  <line x1="120" y1="226" x2="780" y2="226" stroke="#e6e8ec" stroke-width="1.5"/>
   <text x="450" y="274" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#525866">THIS IS TO CERTIFY UNDER CAMA 2020 THAT</text>
   <text x="450" y="320" text-anchor="middle" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#0f1115">${safeName}</text>
   <text x="110" y="420" font-family="Arial, sans-serif" font-size="12" fill="#6b7280">SOLE PROPRIETOR</text>

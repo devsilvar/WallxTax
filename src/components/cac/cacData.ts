@@ -192,6 +192,7 @@ export function evaluateClientNamePrecheck(name: string): CacComplianceIssue[] {
 export interface CacStatusMeta {
   label: string;
   shortLabel: string;
+  headline: string;
   summary: string;
   badgeClass: string;
   dotClass: string;
@@ -199,46 +200,52 @@ export interface CacStatusMeta {
 
 export const CAC_STATUS_META: Record<CacStatus, CacStatusMeta> = {
   pending_payment: {
-    label: 'Awaiting Filing Fee',
-    shortLabel: 'Fee Due',
-    summary: 'Complete the statutory registration fee to reserve your AV code and unlock the dossier forms.',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
-    dotClass: 'bg-amber-500',
+    label: 'Waiting for payment',
+    shortLabel: 'Payment due',
+    headline: 'One quick payment before we start',
+    summary: 'Pay your registration fee once to reserve this business name and unlock your simple form.',
+    badgeClass: 'bg-warning-50 text-warning-800 border-warning-200',
+    dotClass: 'bg-warning-500',
   },
   awaiting_details: {
-    label: 'Payment Confirmed · In Draft',
-    shortLabel: 'Paid · Draft',
-    summary: 'Your fee is settled. Complete business details, proprietor KYC, and 3 document uploads to submit.',
+    label: 'Almost done',
+    shortLabel: 'Almost done',
+    headline: 'Your turn — finish your form',
+    summary: 'Your payment is confirmed and your name is held. Fill in your details and upload 3 photos so we can start.',
     badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     dotClass: 'bg-emerald-600',
   },
   submitted: {
-    label: 'Submitted to CAC Registry',
-    shortLabel: 'Under Review',
-    summary: 'Dossier has been transmitted for CAC examiner vetting and BN number issuance.',
+    label: 'With our specialist',
+    shortLabel: 'With specialist',
+    headline: 'With our specialist',
+    summary: 'Our CAC specialist is reviewing your details personally and preparing your registration. Expected time: 1–2 working days. Nothing needed from you right now.',
     badgeClass: 'bg-primary-50 text-primary-800 border-primary-200',
     dotClass: 'bg-primary-600',
   },
   queried: {
-    label: 'Examiner Query Raised',
-    shortLabel: 'Queried',
-    summary: 'An examiner requested clarification or amendment. Update the flagged detail and resubmit inline.',
-    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
-    dotClass: 'bg-rose-600',
+    label: '1 thing to fix',
+    shortLabel: '1 thing to fix',
+    headline: '1 thing to fix',
+    summary: 'Our specialist spotted something to update before sending your filing to CAC. Fix it now — no extra fee.',
+    badgeClass: 'bg-danger-50 text-danger-800 border-danger-200',
+    dotClass: 'bg-danger-600',
   },
   approved: {
-    label: 'Approved · BN Issued',
-    shortLabel: 'Approved',
-    summary: 'Registration approved. Your Certificate of Registration and Official Status Report are ready.',
+    label: 'Approved — certificate ready',
+    shortLabel: 'Certificate ready',
+    headline: 'Approved — certificate ready',
+    summary: 'Your Business Name is officially registered with CAC. Download your certificate and status report below.',
     badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     dotClass: 'bg-emerald-600',
   },
   rejected: {
-    label: 'Application Declined',
-    shortLabel: 'Declined',
-    summary: 'This filing could not proceed under the proposed particulars. Review the audit note or open a fresh filing.',
-    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
-    dotClass: 'bg-rose-600',
+    label: 'Not approved',
+    shortLabel: 'Not approved',
+    headline: 'This application could not proceed',
+    summary: 'Read the specialist note below to see what happened and how to start fresh.',
+    badgeClass: 'bg-danger-50 text-danger-800 border-danger-200',
+    dotClass: 'bg-danger-600',
   },
 };
 
@@ -248,17 +255,17 @@ export function getNextRouteForApplication(app: CacApplication): {
 } {
   switch (app.status) {
     case 'pending_payment':
-      return { to: `/cac/pay/${app.id}`, ctaLabel: 'Pay Filing Fee' };
+      return { to: `/cac/pay/${app.id}`, ctaLabel: 'Complete payment' };
     case 'awaiting_details':
-      return { to: `/cac/apply/${app.id}`, ctaLabel: 'Continue Filing' };
+      return { to: `/cac/apply/${app.id}`, ctaLabel: 'Continue form' };
     case 'queried':
-      return { to: `/cac/track/${app.id}`, ctaLabel: 'Respond to Query' };
+      return { to: `/cac/track/${app.id}`, ctaLabel: 'Fix now' };
     case 'approved':
-      return { to: `/cac/track/${app.id}`, ctaLabel: 'View Certificate' };
+      return { to: `/cac/track/${app.id}`, ctaLabel: 'Open certificate' };
     case 'submitted':
     case 'rejected':
     default:
-      return { to: `/cac/track/${app.id}`, ctaLabel: 'View Status' };
+      return { to: `/cac/track/${app.id}`, ctaLabel: 'View progress' };
   }
 }
 
@@ -339,33 +346,27 @@ export function getCacFaqTopics(feeAmount: number): CacFaqTopic[] {
   const formattedFee = formatNgn(feeAmount);
   return [
     {
+      id: 'how-long',
+      title: 'How long does registration take?',
+      answer:
+        'Every filing is reviewed by a real person, not a bot. Once you submit your details and 3 uploads, our specialist typically finishes review and CAC preparation within 1–2 working days.',
+    },
+    {
       id: 'upfront-fee',
       title: 'Why do I pay after Name Check?',
-      answer: `Settling the all-in ${formattedFee} statutory fee locks your AV Name Availability code and opens your Form CAC-BN1 dossier. If you close the browser halfway, your draft and receipt stay saved so you never pay twice.`,
+      answer: `Settling the all-in ${formattedFee} fee holds your chosen business name and unlocks the registration form. Your progress saves automatically so you never pay twice.`,
     },
     {
       id: 'required-docs',
-      title: 'Which 3 documents are required?',
+      title: 'Which 3 photos are required?',
       answer:
-        'Sole proprietors upload: (1) Valid Government ID (NIN slip, Voter card, Driver’s licence, or International passport — PDF/JPG/PNG, max 5 MB), (2) Clear Passport photograph on plain background, and (3) Specimen signature written neatly on plain white paper.',
-    },
-    {
-      id: 'prohibited-words',
-      title: 'What words fail CAC name screening?',
-      answer:
-        'Business Names cannot use corporate endings like "Ltd", "Limited", or "PLC", nor sovereign or regulated words like "Federal", "Nigeria", "Bank", "Microfinance", or "Insurance" without special regulatory consent.',
+        'Upload: (1) Valid Government ID (NIN slip, voter card, driver’s licence, or passport), (2) Clear passport photo on a plain background, and (3) Your signature on plain white paper.',
     },
     {
       id: 'query-resolution',
-      title: 'How do CAC Examiner Queries work?',
+      title: 'What if something needs to be fixed?',
       answer:
-        'If an examiner asks for a clearer signature, an amended business address, or a name tweak, your application moves to Query Raised. You edit only the flagged section on your tracker page and resubmit without any extra fee.',
-    },
-    {
-      id: 'after-approval',
-      title: 'What happens after BN approval?',
-      answer:
-        'Download your Certificate of Registration and Official Status Report directly from your Tracker. You can use your BN Number immediately to request your FIRS TIN and open a Nigerian corporate bank account.',
+        'If our specialist spots a blurry signature or an address tweak, your status updates to "1 thing to fix" and we notify your email and Messages. Updating it costs nothing extra.',
     },
   ];
 }
@@ -397,7 +398,7 @@ export function resolveCacChatReply(
     if (!targetApp) {
       return {
         title: 'No CAC filing started yet',
-        body: `You do not have an active Business Name application yet. Start with a free name availability check — once clear, the all-in fee is ${formattedFee}.`,
+        body: `You have not started a Business Name filing yet. Check your name for free first — once clear, the all-in fee is ${formattedFee}.`,
         ctaLabel: 'Search Business Name',
         ctaTo: '/cac/search',
       };
@@ -406,8 +407,8 @@ export function resolveCacChatReply(
     const next = getNextRouteForApplication(targetApp);
     if (targetApp.status === 'pending_payment') {
       return {
-        title: `${targetApp.proposedName} · Awaiting Filing Fee`,
-        body: `Your AV reservation code (${targetApp.avCode ?? 'assigned at checkout'}) is staged. Pay ${formatNgn(targetApp.feeAmount)} to unlock the Form CAC-BN1 wizard.`,
+        title: `${targetApp.proposedName} · Waiting for payment`,
+        body: `Your name check cleared (${targetApp.avCode ?? 'reserved at payment'}). Complete the ${formatNgn(targetApp.feeAmount)} fee to unlock your form.`,
         ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };
@@ -416,27 +417,35 @@ export function resolveCacChatReply(
       const done = countCompletedWizardSteps(targetApp);
       const uploaded = countUploadedDocuments(targetApp);
       return {
-        title: `${targetApp.proposedName} · ${done} of 3 sections ready`,
-        body: `Payment is confirmed. You have completed ${done}/3 dossier sections (${uploaded}/3 documents uploaded). Finish the remaining fields to transmit to CAC.`,
+        title: `${targetApp.proposedName} · Almost done (${done}/3 parts)`,
+        body: `Payment is confirmed. You have finished ${done}/3 parts (${uploaded}/3 documents uploaded). Complete the rest so our specialist can begin.`,
+        ctaLabel: next.ctaLabel,
+        ctaTo: next.to,
+      };
+    }
+    if (targetApp.status === 'submitted') {
+      return {
+        title: `${targetApp.proposedName} · With our specialist`,
+        body: 'Nothing is needed from you right now. Our CAC specialist reviews every filing personally (usually 1–2 working days).',
         ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };
     }
     if (targetApp.status === 'queried') {
       return {
-        title: `${targetApp.proposedName} · Query Raised`,
+        title: `${targetApp.proposedName} · 1 thing to fix`,
         body: targetApp.queryReason
-          ? `Examiner note: "${targetApp.queryReason}". Open your tracker to update your particulars and resubmit at no extra charge.`
-          : 'An examiner query needs a quick amendment on your tracker before re-review.',
+          ? `Specialist note: "${targetApp.queryReason}". Update your form or photo right away with no extra fee.`
+          : 'Our specialist asked for a quick update before completing your filing.',
         ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };
     }
     if (targetApp.status === 'approved') {
       return {
-        title: `${targetApp.proposedName} · Approved (${targetApp.bnNumber ?? 'BN Issued'})`,
-        body: 'Your Business Name certificate and Official Status Report are ready for download and bank/TIN onboarding.',
-        ctaLabel: 'Open Certificate',
+        title: `${targetApp.proposedName} · Approved — certificate ready`,
+        body: `Your BN number (${targetApp.bnNumber ?? 'Issued'}) and certificate are ready to download and use for banking or FIRS TIN.`,
+        ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };
     }
@@ -448,17 +457,33 @@ export function resolveCacChatReply(
     };
   }
 
+  if (
+    q.includes('time') ||
+    q.includes('long') ||
+    q.includes('day') ||
+    q.includes('wait') ||
+    q.includes('moved') ||
+    q.includes('slow')
+  ) {
+    return {
+      title: 'Expected timeline: 1–2 working days',
+      body: 'Every filing is reviewed by a real specialist rather than an automated script. We email you and post to Messages in WallXERP the moment your filing is approved or if anything needs a tweak.',
+      ctaLabel: targetApp ? 'Check Messages' : undefined,
+      ctaTo: targetApp ? '/messages' : undefined,
+    };
+  }
+
   if (q.includes('doc') || q.includes('upload') || q.includes('passport') || q.includes('signature') || q.includes('id')) {
     return {
-      title: 'Documents required for Sole Proprietors',
-      body: 'Prepare 3 clear files (max 5 MB each, JPG, PNG, WebP, or PDF): 1) Government ID (NIN slip, Voter card, Driver’s licence, or Passport), 2) Passport photograph on a plain background, and 3) Signature on plain white paper.',
+      title: '3 uploads required before review',
+      body: 'Upload: (1) Valid Government ID (NIN slip, Voter card, Driver’s licence, or Passport), (2) Clear passport photo on a plain background, and (3) Your signature on plain white paper. Photos over 5 MB are shrunk automatically.',
     };
   }
 
   if (q.includes('word') || q.includes('prohibit') || q.includes('reject') || q.includes('name') || q.includes('rule')) {
     return {
-      title: 'CAC Business Name screening rules',
-      body: 'Avoid "Ltd", "Limited", or "PLC" (those belong to Incorporated Companies), as well as "Federal", "Nigeria", "Bank", "Microfinance", or "Insurance". Descriptive local modifiers like "Ventures", "Enterprises", or "Studios" approve fastest.',
+      title: 'Names that clear fastest',
+      body: 'Avoid "Ltd", "Limited", or "PLC" (reserved for limited companies), as well as "Federal", "Nigeria", "Bank", "Microfinance", or "Insurance". Everyday endings like "Ventures", "Enterprises", or "Studios" approve fastest.',
       ctaLabel: 'Check a Name',
       ctaTo: '/cac/search',
     };
@@ -466,8 +491,8 @@ export function resolveCacChatReply(
 
   if (q.includes('query') || q.includes('fix') || q.includes('amend')) {
     return {
-      title: 'Resolving a CAC Examiner Query',
-      body: 'Queries do not forfeit your fee. Open the application tracker, read the exact examiner note, edit the requested field or business name, and click Resubmit.',
+      title: 'Fixing something costs nothing extra',
+      body: 'If our specialist flags something, your tracker shows a red "1 thing to fix" card. Click "Fix now" to update the exact detail or photo with zero extra fee.',
       ctaLabel: targetApp ? 'Open Tracker' : undefined,
       ctaTo: targetApp ? `/cac/track/${targetApp.id}` : undefined,
     };
@@ -476,20 +501,22 @@ export function resolveCacChatReply(
   if (q.includes('fee') || q.includes('price') || q.includes('cost') || q.includes('pay') || q.includes('upfront')) {
     return {
       title: `All-in Business Name Fee: ${formattedFee}`,
-      body: `Covers Name Availability screening (${targetApp?.avCode ? 'already allocated' : 'AV code'}), statutory CAC Business Name filing, Certificate of Registration, and Official Status Report. No hidden agent surcharges.`,
+      body: `Covers Name Availability screening, statutory CAC Business Name filing, Certificate of Registration, and Status Report. No hidden agent surcharges.`,
     };
   }
 
   if (q.includes('tin') || q.includes('tax') || q.includes('bank') || q.includes('certificate')) {
     return {
-      title: 'Using your BN Certificate for Tax & Banking',
-      body: 'Once your BN number is issued, present your downloaded Certificate and Status Report to any Nigerian bank to open a business account, or link the registered business inside WallX ERP for automated VAT/PIT tracking.',
+      title: 'Using your Certificate for Tax & Banking',
+      body: 'Once approved, download your Certificate and Status Report to open a Nigerian business bank account or generate your FIRS Tax ID, or connect your BN inside WallXERP.',
     };
   }
 
   return {
-    title: 'CAC Registration Desk',
-    body: `Business Name registration costs ${formattedFee} all-in and moves in 4 steps: Name Check -> Statutory Fee -> Form CAC-BN1 & KYC Uploads -> CAC Review & Certificate. Ask about documents, name rules, queries, or your current status.`,
+    title: 'WallXERP CAC Support',
+    body: `Registration costs ${formattedFee} all-in and is reviewed personally in 1–2 working days. Ask about documents, review times, or your current status — or reach our team directly in Messages.`,
+    ctaLabel: 'Open Messages',
+    ctaTo: '/messages',
   };
 }
 

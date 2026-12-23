@@ -19,10 +19,10 @@ const WORKFLOW_STAGES: ReadonlyArray<{
   label: string;
   shortLabel: string;
 }> = [
-  { stage: 1, label: 'Name Check', shortLabel: 'Name' },
-  { stage: 2, label: 'Single Fee', shortLabel: 'Fee' },
-  { stage: 3, label: 'Form & KYC', shortLabel: 'Forms' },
-  { stage: 4, label: 'Certificate', shortLabel: 'Track' },
+  { stage: 1, label: 'Name', shortLabel: 'Name' },
+  { stage: 2, label: 'Payment', shortLabel: 'Pay' },
+  { stage: 3, label: 'Your Form', shortLabel: 'Form' },
+  { stage: 4, label: 'Certificate', shortLabel: 'Status' },
 ];
 
 export default function CacDossierHeader({
@@ -37,13 +37,14 @@ export default function CacDossierHeader({
     if (!application) {
       return stage === 1 ? '/cac/search' : null;
     }
-    if (stage === 1 && application.status === 'pending_payment') {
-      return '/cac/search';
-    }
     if (stage === 2 && application.status === 'pending_payment') {
       return `/cac/pay/${application.id}`;
     }
-    if (stage === 3 && application.paymentStatus === 'paid' && application.status === 'awaiting_details') {
+    if (
+      stage === 3 &&
+      application.paymentStatus === 'paid' &&
+      (application.status === 'awaiting_details' || application.status === 'queried')
+    ) {
       return `/cac/apply/${application.id}`;
     }
     if (stage === 4 && application.paymentStatus === 'paid') {
@@ -53,36 +54,36 @@ export default function CacDossierHeader({
   }
 
   return (
-    <header className="mb-6 border-b border-[#e6e8ec] pb-5">
+    <header className="mb-6 border-b border-hairline pb-5 print:hidden">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 space-y-1.5">
           <Link
             to={backTo}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-500 transition-colors hover:text-[#0f1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg pr-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{backLabel}</span>
           </Link>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-heading text-lg font-semibold tracking-[-0.015em] text-[#0f1115] sm:text-[21px]">
+            <h1 className="font-heading text-lg font-semibold tracking-[-0.015em] text-ink sm:text-[21px]">
               {title}
             </h1>
             {application && <CacStatusBadge status={application.status} />}
           </div>
 
           {subtitle && (
-            <p className="max-w-2xl text-[13px] leading-relaxed text-gray-600">{subtitle}</p>
+            <p className="max-w-2xl text-[13.5px] leading-relaxed text-ink-muted">{subtitle}</p>
           )}
 
           {application && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-gray-500">
-              <span className="font-medium text-gray-800">{application.proposedName}</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-ink-subtle">
+              <span className="font-medium text-ink">{application.proposedName}</span>
               {application.avCode && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="font-mono text-[11.5px] tabular-nums text-gray-600">
-                    {application.avCode}
+                  <span className="font-mono text-[11.5px] tabular-nums text-ink-subtle">
+                    Ref {application.avCode}
                   </span>
                 </>
               )}
@@ -99,7 +100,7 @@ export default function CacDossierHeader({
         </div>
 
         <nav aria-label="CAC registration progress" className="shrink-0">
-          <ol className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+          <ol className="flex flex-wrap items-center gap-1.5">
             {WORKFLOW_STAGES.map((item, idx) => {
               const isCompleted = item.stage < currentStage;
               const isActive = item.stage === currentStage;
@@ -107,12 +108,12 @@ export default function CacDossierHeader({
 
               const content = (
                 <span
-                  className={`inline-flex min-h-[34px] items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
                     isActive
                       ? 'border-transparent bg-primary-600 text-white shadow-sm'
                       : isCompleted
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                        : 'border-[#e6e8ec] bg-white text-gray-400'
+                        : 'border-hairline bg-white text-ink-subtle'
                   }`}
                 >
                   <span
@@ -121,7 +122,7 @@ export default function CacDossierHeader({
                         ? 'bg-white/20 text-white'
                         : isCompleted
                           ? 'bg-emerald-600 text-white'
-                          : 'border border-gray-300 text-gray-500'
+                          : 'border border-gray-300 text-ink-muted'
                     }`}
                   >
                     {isCompleted ? <Check className="h-3 w-3" aria-hidden="true" /> : item.stage}
@@ -132,11 +133,11 @@ export default function CacDossierHeader({
               );
 
               return (
-                <li key={item.stage} className="flex items-center gap-1">
+                <li key={item.stage} className="flex items-center gap-1.5">
                   {href && !isActive ? (
                     <Link
                       to={href}
-                      className="rounded-full transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                      className="rounded-full transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     >
                       {content}
                     </Link>
@@ -144,7 +145,7 @@ export default function CacDossierHeader({
                     <div aria-current={isActive ? 'step' : undefined}>{content}</div>
                   )}
                   {idx < WORKFLOW_STAGES.length - 1 && (
-                    <span className="h-px w-4 bg-gray-200" aria-hidden="true" />
+                    <span className="hidden h-px w-3 bg-gray-200 sm:block" aria-hidden="true" />
                   )}
                 </li>
               );

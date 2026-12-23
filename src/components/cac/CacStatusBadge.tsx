@@ -19,9 +19,9 @@ export default function CacStatusBadge({
   if (subtle) {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 ${className}`}
+        className={`inline-flex items-center gap-1.5 text-xs font-medium text-ink ${className}`}
       >
-        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${meta.dotClass}`} aria-hidden="true" />
+        <span className={`h-2 w-2 shrink-0 rounded-full ${meta.dotClass}`} aria-hidden="true" />
         <span>{compact ? meta.shortLabel : meta.label}</span>
       </span>
     );

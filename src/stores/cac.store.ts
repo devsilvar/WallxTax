@@ -45,19 +45,14 @@ function isUnmountedCacApiError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
 
   const candidate = err as {
-    code?: string;
     response?: {
       status?: number;
       data?: { error?: { code?: string }; code?: string } | string;
     };
   };
 
-  if (candidate.code === 'ERR_NETWORK' || candidate.code === 'ECONNABORTED') {
-    return true;
-  }
-
   const status = candidate.response?.status;
-  if (status === 404 || status === 502 || status === 503 || status === 504) {
+  if (status === 404) {
     const data = candidate.response?.data;
     const domainCode =
       typeof data === 'object' && data !== null
@@ -593,8 +588,28 @@ export const useCacStore = create<CacState>((set, get) => ({
         `/cac/applications/${id}/official-documents/${docKind}`,
         { responseType: 'blob' },
       );
-      const blob = new Blob([response.data], { type: 'image/svg+xml' });
-      triggerBlobDownload(blob, targetName);
+      const headerContentType =
+        typeof response.headers?.['content-type'] === 'string'
+          ? response.headers['content-type']
+          : '';
+      const blobType = response.data instanceof Blob ? response.data.type : '';
+      const resolvedMime = (headerContentType || blobType).toLowerCase().includes('pdf')
+        ? 'application/pdf'
+        : 'image/svg+xml';
+      const isPdf = resolvedMime === 'application/pdf';
+      const resolvedFilename = filename?.trim()
+        ? isPdf
+          ? filename.replace(/\.svg$/i, '.pdf')
+          : filename
+        : docKind === 'certificate'
+          ? isPdf
+            ? 'CAC_Certificate.pdf'
+            : 'CAC_Certificate.svg'
+          : isPdf
+            ? 'CAC_Status_Report.pdf'
+            : 'CAC_Status_Report.svg';
+      const blob = new Blob([response.data], { type: resolvedMime });
+      triggerBlobDownload(blob, resolvedFilename);
     } catch (err: unknown) {
       if (isUnmountedCacApiError(err)) {
         const fee = get().config?.feeAmount ?? DEFAULT_FEE_NGN;

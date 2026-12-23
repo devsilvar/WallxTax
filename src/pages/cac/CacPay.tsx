@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   CreditCard,
   Lock,
-  RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
@@ -52,7 +51,7 @@ export default function CacPay() {
         }
       })
       .catch((err: unknown) => {
-        setPayError(getErrorMessage(err, 'Could not verify Paystack callback reference.'));
+        setPayError(getErrorMessage(err, 'Could not confirm your Paystack payment reference.'));
         void fetchApplication(id);
       })
       .finally(() => setPaying(false));
@@ -82,7 +81,7 @@ export default function CacPay() {
         navigate(`/cac/track/${updated.id}`);
       }
     } catch (err: unknown) {
-      setPayError(getErrorMessage(err, 'Unable to settle the statutory fee. Please try again.'));
+      setPayError(getErrorMessage(err, 'Unable to confirm payment right now. Please try again.'));
     } finally {
       setPaying(false);
     }
@@ -91,8 +90,8 @@ export default function CacPay() {
   if ((detailLoading || paying) && !activeApplication) {
     return (
       <div className="space-y-4">
-        <Skeleton className="h-24 w-full rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-24 w-full rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
     );
   }
@@ -123,59 +122,59 @@ export default function CacPay() {
     <div>
       <CacDossierHeader
         currentStage={2}
-        title="Pay the One-Time Filing Fee"
-        subtitle="Your name is reserved with an Availability Code. One payment settles everything — and unlocks Form CAC-BN1."
+        title="One-Time Registration Payment"
+        subtitle="Pay once to hold your business name and unlock your simple registration form."
         application={activeApplication}
       />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <section
-          aria-label="Statutory Payment Breakdown"
-          className="rounded-xl border border-[#e6e8ec] bg-white p-5 sm:p-6 lg:col-span-7"
+          aria-label="Fee Summary"
+          className="rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-7"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f1f3f5] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-4">
             <div>
-              <h2 className="font-heading text-[15px] font-semibold text-[#0f1115]">
-                Filing Fee Summary
+              <h2 className="font-heading text-base font-semibold text-ink">
+                Fee summary
               </h2>
-              <p className="mt-0.5 font-mono text-[11.5px] tabular-nums text-gray-500">
-                Ref: {activeApplication.paystackRef ?? 'Generated on confirmation'}
+              <p className="mt-0.5 font-mono text-[11.5px] tabular-nums text-ink-subtle">
+                Ref: {activeApplication.paystackRef ?? 'Assigned on payment'}
               </p>
             </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-600">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
               <Lock className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
               Paystack Secured
             </span>
           </div>
 
-          <dl className="divide-y divide-[#f1f3f5] text-[13px]">
-            <div className="flex items-center justify-between py-3.5">
-              <dt className="text-gray-500">Proposed Business Name</dt>
-              <dd className="font-medium text-[#0f1115]">{activeApplication.proposedName}</dd>
+          <dl className="divide-y divide-hairline text-xs sm:text-[13px]">
+            <div className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <dt className="text-ink-muted">Business Name</dt>
+              <dd className="font-medium text-ink sm:text-right">{activeApplication.proposedName}</dd>
             </div>
             {activeApplication.alternateName && (
-              <div className="flex items-center justify-between py-3.5">
-                <dt className="text-gray-500">Alternate Backup Name</dt>
-                <dd className="text-gray-700">{activeApplication.alternateName}</dd>
+              <div className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <dt className="text-ink-muted">Backup Name</dt>
+                <dd className="text-ink sm:text-right">{activeApplication.alternateName}</dd>
               </div>
             )}
-            <div className="flex items-center justify-between py-3.5">
-              <dt className="text-gray-500">Availability Reservation Code</dt>
-              <dd className="font-mono text-xs font-medium tabular-nums text-[#0f1115]">
-                {activeApplication.avCode ?? 'Staged'}
+            <div className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <dt className="text-ink-muted">Name Hold Code</dt>
+              <dd className="font-mono text-xs font-medium tabular-nums text-ink sm:text-right">
+                {activeApplication.avCode ?? 'Held after payment'}
               </dd>
             </div>
-            <div className="flex items-center justify-between py-3.5">
-              <dt className="text-gray-500">Nature of Business</dt>
-              <dd className="text-right text-gray-700">
+            <div className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <dt className="text-ink-muted">Business Activity</dt>
+              <dd className="text-ink-muted sm:text-right">
                 {activeApplication.natureOfBusiness ?? 'General Trading'}
               </dd>
             </div>
-            <div className="flex items-center justify-between pt-4 pb-1">
-              <dt className="font-medium text-[#0f1115]">Total Statutory Registration Fee</dt>
+            <div className="flex flex-col gap-1 pt-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
+              <dt className="font-semibold text-ink">Total all-in fee</dt>
               <dd
                 data-testid="cac-checkout-amount"
-                className="font-heading text-lg font-semibold tabular-nums text-[#0f1115] sm:text-[20px]"
+                className="font-heading text-xl font-semibold tabular-nums text-ink"
               >
                 {formatNgn(activeApplication.feeAmount)}
               </dd>
@@ -183,21 +182,21 @@ export default function CacPay() {
           </dl>
 
           {isMockProvider && (
-            <p className="mt-4 rounded-lg border border-[#e6e8ec] bg-[#fafafa] px-3.5 py-2.5 text-[12px] text-gray-600">
-              Sandbox mode active — confirming here settles the statutory receipt immediately so you can test Form CAC-BN1, uploads, and examiner review.
+            <p className="mt-4 rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-xs text-ink-muted">
+              Sandbox mode active — clicking pay confirms your test payment immediately so you can try the form, uploads, and specialist review.
             </p>
           )}
 
           {payError && (
             <div
               role="alert"
-              className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
+              className="mt-4 rounded-lg border border-danger-200 bg-danger-50 px-3.5 py-2.5 text-xs font-medium text-danger-800"
             >
               {payError}
             </div>
           )}
 
-          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+          <div className="mt-5 space-y-2.5">
             <Button
               type="button"
               variant="primary"
@@ -206,63 +205,64 @@ export default function CacPay() {
               isLoading={paying}
               data-testid="cac-pay-confirm-btn"
               onClick={() => void handleConfirmPayment()}
-              className="min-h-[42px] w-full rounded-full text-[13px] font-medium sm:flex-1"
+              className="min-h-[44px] w-full rounded-full text-sm font-medium"
             >
-              <CreditCard className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
+              <CreditCard className="h-4 w-4" aria-hidden="true" />
               <span>Pay {formatNgn(activeApplication.feeAmount)} &amp; Unlock Form</span>
-              <ArrowRight className="ml-2 h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
 
-            <button
-              type="button"
-              disabled={paying}
-              onClick={() => void handleConfirmPayment()}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-[#e6e8ec] bg-white px-5 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Verify Receipt</span>
-            </button>
+            <div className="text-center">
+              <button
+                type="button"
+                disabled={paying}
+                onClick={() => void handleConfirmPayment()}
+                className="inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 text-xs font-medium text-ink-muted transition-colors hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"
+              >
+                Already completed Paystack payment? Check receipt
+              </button>
+            </div>
           </div>
         </section>
 
         <aside
-          aria-label="What Unlocks After Payment"
-          className="space-y-4 rounded-xl border border-[#e6e8ec] bg-white p-5 sm:p-6 lg:col-span-5"
+          aria-label="What happens after payment"
+          className="space-y-4 rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-5"
         >
-          <div className="flex items-center gap-2 border-b border-[#f1f3f5] pb-3.5">
+          <div className="flex items-center gap-2 border-b border-hairline pb-3.5">
             <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-            <h2 className="font-heading text-[14px] font-semibold text-[#0f1115]">
-              What Unlocks After Settlement
+            <h2 className="font-heading text-sm font-semibold text-ink">
+              What unlocks right away
             </h2>
           </div>
 
-          <ul className="space-y-3 text-[12.5px] leading-relaxed text-gray-600">
+          <ul className="space-y-3 text-xs leading-relaxed text-ink-muted">
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <span>
-                <strong className="font-medium text-[#0f1115]">Step-by-step Form CAC-BN1:</strong> Complete Business &amp; Sole Proprietor KYC with automatic draft persistence across browser reloads.
+                <strong className="font-medium text-ink">Simple guided form:</strong> Fill your business and owner details at your pace — progress saves automatically.
               </span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <span>
-                <strong className="font-medium text-[#0f1115]">KYC Document Slots:</strong> Attach Government ID, Passport Photo, and Specimen Signature (max 5 MB each).
+                <strong className="font-medium text-ink">3 quick phone photos:</strong> Government photo ID, clear passport photo, and signature on plain white paper.
               </span>
             </li>
             <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
               <span>
-                <strong className="font-medium text-[#0f1115]">Zero Extra Query Fees:</strong> Amend and resubmit cleanly inside your tracker if an examiner asks for clarity.
+                <strong className="font-medium text-ink">Personal specialist review:</strong> Every filing is reviewed by a real person, not a bot — and fixes cost nothing extra.
               </span>
             </li>
           </ul>
 
-          <div className="border-t border-[#f1f3f5] pt-3">
+          <div className="border-t border-hairline pt-2">
             <Link
               to="/cac/search"
-              className="text-xs font-medium text-primary-700 hover:text-primary-800"
+              className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-medium text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
-              Change Business Name before paying →
+              Use a different business name instead
             </Link>
           </div>
         </aside>

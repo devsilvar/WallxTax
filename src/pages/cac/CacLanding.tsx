@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, Search, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Clock, Search, ShieldCheck } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
 import ErrorState from '@/components/ui/ErrorState.tsx';
 import Skeleton from '@/components/ui/Skeleton.tsx';
@@ -9,6 +9,7 @@ import { useBusinessStore } from '@/stores/business.store.ts';
 import { useCacStore } from '@/stores/cac.store.ts';
 import CacStatusBadge from '@/components/cac/CacStatusBadge.tsx';
 import {
+  CAC_STATUS_META,
   countCompletedWizardSteps,
   getNextRouteForApplication,
 } from '@/components/cac/cacData.ts';
@@ -16,23 +17,23 @@ import {
 const JOURNEY_STEPS = [
   {
     step: '01',
-    title: 'Name Check',
-    detail: 'Free · about 2 minutes',
+    title: 'Free Name Check',
+    detail: 'About 2 minutes — see if your name is clear',
   },
   {
     step: '02',
-    title: 'Single Fee',
-    detail: 'One payment reserves your name',
+    title: 'One-Time Fee',
+    detail: 'Holds your chosen business name safely',
   },
   {
     step: '03',
-    title: 'Form & KYC',
-    detail: 'Details, owner info & 3 uploads',
+    title: 'Simple Form',
+    detail: 'Your details and 3 quick phone photos',
   },
   {
     step: '04',
-    title: 'Certificate',
-    detail: 'Track review & download certificate',
+    title: 'Certificate Ready',
+    detail: 'Specialist check & digital certificate',
   },
 ] as const;
 
@@ -48,58 +49,167 @@ export default function CacLanding() {
 
   const feeAmount = config?.feeAmount ?? 35000;
   const formattedFee = formatNgn(feeAmount);
-  const latestApp = applications[0] ?? null;
+  const hasFilings = applications.length > 0;
 
   useEffect(() => {
     void fetchApplications();
   }, [fetchApplications]);
 
   return (
-    <div className="cac-landing-thesis space-y-12">
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-6 lg:col-span-7">
-          <div className="space-y-2.5">
-            <h1 className="max-w-[24ch] font-heading text-[22px] font-semibold tracking-[-0.02em] leading-[1.25] text-[#0f1115] sm:text-[26px]">
-              Register your Business Name with the Corporate Affairs Commission.
-            </h1>
-            <p className="max-w-[56ch] text-[13.5px] leading-[1.65] text-gray-600 sm:text-[14px]">
-              Check your name for free, reserve it with one payment, then
-              complete the CAC form with us — your draft saves after every step.
-            </p>
+    <div className="cac-landing-calm space-y-10">
+      {/* Returning owners see their calm Status Home cards FIRST */}
+      {(listLoading || listError || hasFilings) && (
+        <section
+          aria-label="Your Business Name Filings"
+          className="overflow-hidden rounded-2xl border border-hairline bg-white"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-4 sm:px-6">
+            <div>
+              <h1 className="font-heading text-lg font-semibold tracking-tight text-ink sm:text-xl">
+                Your Business Name Filings
+              </h1>
+              <p className="mt-0.5 text-xs text-ink-muted">
+                Every filing is reviewed by a real person, not a bot.
+              </p>
+            </div>
+            <Link
+              to="/cac/search"
+              data-testid="cac-start-cta"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary-600 px-5 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              <Search className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Search Business Name</span>
+            </Link>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-[#e6e8ec] bg-white">
-            <div className="divide-y divide-[#f1f3f5] text-[13px]">
+          {listLoading && applications.length === 0 ? (
+            <div className="space-y-3 p-4 sm:p-6">
+              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-xl" />
+            </div>
+          ) : listError && applications.length === 0 ? (
+            <div className="p-4 sm:p-6">
+              <ErrorState
+                message={listError}
+                onRetry={() => void fetchApplications()}
+              />
+            </div>
+          ) : (
+            <div
+              className="divide-y divide-hairline"
+              data-testid="cac-applications-list"
+            >
+              {applications.map((app) => {
+                const next = getNextRouteForApplication(app);
+                const meta = CAC_STATUS_META[app.status];
+                const stepProgress =
+                  app.status === 'awaiting_details'
+                    ? ` · ${countCompletedWizardSteps(app)} of 3 parts done`
+                    : '';
+                return (
+                  <div
+                    key={app.id}
+                    className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-canvas sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                  >
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <p className="text-sm font-semibold text-ink">
+                          {app.proposedName}
+                        </p>
+                        <CacStatusBadge status={app.status} />
+                      </div>
+                      <p className="text-xs leading-relaxed text-ink-muted">
+                        {meta.summary}
+                      </p>
+                      <p className="text-[11.5px] text-ink-subtle">
+                        <span className="font-mono tabular-nums text-ink-muted">
+                          {app.bnNumber ?? app.avCode ?? 'Ref pending'}
+                        </span>
+                        {' · '}
+                        <span className="tabular-nums">
+                          {formatNgn(app.feeAmount)}
+                        </span>
+                        {stepProgress}
+                        {' · '}
+                        {formatDate(app.updatedAt)}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <Link
+                        to={next.to}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-primary-50 px-4 py-2 text-xs font-semibold text-primary-800 transition-colors hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                      >
+                        <span>{next.ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Calm Overview & Fee Schedule */}
+      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+        <div className="space-y-6 lg:col-span-7">
+          {!hasFilings ? (
+            <div className="space-y-2.5">
+              <h1 className="max-w-[24ch] font-heading text-2xl font-semibold tracking-[-0.02em] leading-[1.25] text-ink sm:text-[28px]">
+                Register your Business Name with CAC.
+              </h1>
+              <p className="max-w-[56ch] text-sm leading-relaxed text-ink-muted">
+                Check if your name is free in 2 minutes, pay once to hold it, and
+                finish a short guided form — your progress saves automatically.{' '}
+                <span className="font-medium text-ink">
+                  Every filing is reviewed by a real person, not a bot.
+                </span>
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <h2 className="font-heading text-base font-semibold text-ink">
+                Register another Business Name
+              </h2>
+              <p className="text-xs leading-relaxed text-ink-muted">
+                Same transparent flat fee and personal specialist check for every filing.
+              </p>
+            </div>
+          )}
+
+          <div className="overflow-hidden rounded-2xl border border-hairline bg-white">
+            <div className="divide-y divide-hairline text-[13px]">
               {[
-                'Name availability check & AV reservation code',
-                'Form CAC-BN1 statutory filing & examiner vetting',
-                'Digital BN Certificate & Certified Status Report',
+                'Free name check against existing Nigerian businesses',
+                'Personal specialist check & CAC Business Name registration',
+                'Digital CAC Certificate & Status Report ready for banks & TIN',
               ].map((item) => (
                 <div
                   key={item}
-                  className="flex items-center gap-3 px-4 py-3 sm:px-5"
+                  className="flex items-center gap-3 px-4 py-3.5 sm:px-5"
                 >
                   <Check
-                    className="h-3.5 w-3.5 shrink-0 text-emerald-600"
+                    className="h-4 w-4 shrink-0 text-emerald-600"
                     aria-hidden="true"
                   />
-                  <span className="text-gray-700">{item}</span>
+                  <span className="text-ink">{item}</span>
                 </div>
               ))}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#fafafa] px-4 py-3.5 sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-canvas px-4 py-4 sm:px-5">
                 <div>
-                  <p className="text-[13px] font-medium text-[#0f1115]">
-                    All-in statutory fee (Sole Proprietor)
+                  <p className="text-xs font-semibold text-ink">
+                    All-in registration fee (Sole Proprietor)
                   </p>
-                  <p className="text-[11.5px] text-gray-500">
-                    One-time payment via Paystack after your name clears
-                    screening
+                  <p className="text-[11.5px] text-ink-subtle">
+                    Pay once via Paystack after your free name check clears
                   </p>
                 </div>
                 <p
                   data-testid="cac-fee-display"
-                  className="font-heading text-lg font-semibold tabular-nums text-[#0f1115] sm:text-[20px]"
+                  className="font-heading text-xl font-semibold tabular-nums text-ink"
                 >
                   {formattedFee}
                 </p>
@@ -107,287 +217,108 @@ export default function CacLanding() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <Button
-              type="button"
-              variant="primary"
-              size="md"
-              subscriptionExempt
-              data-testid="cac-start-cta"
-              onClick={() => navigate('/cac/search')}
-              className="min-h-[42px] rounded-full px-6 text-[13px] font-medium"
-            >
-              <Search className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-              <span>Search Business Name</span>
-              <ArrowRight className="ml-2 h-3.5 w-3.5" aria-hidden="true" />
-            </Button>
-
-            {latestApp ? (
-              <Link
-                to={getNextRouteForApplication(latestApp).to}
-                className="inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-medium text-gray-700 transition-colors hover:text-[#0f1115] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded px-1"
+          {!hasFilings && (
+            <div className="flex flex-wrap items-center gap-4">
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                subscriptionExempt
+                data-testid="cac-start-cta"
+                onClick={() => navigate('/cac/search')}
+                className="min-h-[44px] rounded-full px-6 text-sm font-medium"
               >
-                <span>Resume {latestApp.proposedName}</span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 text-gray-400"
-                  aria-hidden="true"
-                />
-              </Link>
-            ) : (
+                <Search className="h-4 w-4" aria-hidden="true" />
+                <span>Search Business Name</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+
               <Link
                 to="/cac/track"
-                className="inline-flex min-h-[40px] items-center gap-1.5 text-[13px] font-medium text-gray-600 transition-colors hover:text-[#0f1115]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
               >
                 <span>Open Tracker</span>
-                <ArrowRight
-                  className="h-3.5 w-3.5 text-gray-400"
-                  aria-hidden="true"
-                />
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
-            )}
-          </div>
+            </div>
+          )}
 
           {!activeBusiness && (
-            <p className="text-[12px] text-gray-500">
-              Available without an active WallX business profile — link your BN
-              number once issued.
+            <p className="text-xs text-ink-subtle">
+              Works even before setting up a full WallXERP business profile — link your BN number whenever ready.
             </p>
           )}
 
-          <ol className="grid grid-cols-1 gap-x-6 gap-y-5 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="grid grid-cols-1 gap-x-6 gap-y-5 pt-2 sm:grid-cols-2 lg:grid-cols-4">
             {JOURNEY_STEPS.map((item) => (
-              <li key={item.step} className="border-t border-[#e6e8ec] pt-4">
-                <Link
-                  to="/cac/search"
-                  className="group block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                  aria-label={`Step ${item.step.replace(/^0/, '')}: ${item.title} — ${item.detail}`}
-                >
-                  <span className="font-mono text-[10.5px] font-medium tabular-nums text-gray-400 transition-colors group-hover:text-primary-600">
-                    {item.step}
-                  </span>
-                  <p className="mt-1 text-[12.5px] font-semibold text-[#0f1115] transition-colors group-hover:text-primary-800">
-                    {item.title}
-                    <ArrowRight
-                      className="ml-1.5 inline h-3 w-3 -translate-x-1 text-primary-600 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100"
-                      aria-hidden="true"
-                    />
-                  </p>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-gray-500">
-                    {item.detail}
-                  </p>
-                </Link>
+              <li key={item.step} className="border-t border-hairline pt-4">
+                <span className="font-mono text-[11px] font-medium tabular-nums text-ink-subtle">
+                  {item.step}
+                </span>
+                <p className="mt-1 text-xs font-semibold text-ink">
+                  {item.title}
+                </p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-ink-muted">
+                  {item.detail}
+                </p>
               </li>
             ))}
           </ol>
         </div>
 
         <aside
-          aria-label="Sample Official CAC Certificate Specimen"
-          className="lg:col-span-5"
+          aria-label="How review and delivery work"
+          className="space-y-4 rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-5"
         >
-          <div className="rounded-xl border border-[#e3dfd4] bg-[#fdfcf9] p-4 sm:p-6">
-            <div className="border border-[#0a5c36]/30 p-4 sm:p-5">
-              <div className="flex flex-col items-center border-b border-[#0a5c36]/15 pb-3.5 text-center">
-                <img
-                  src="/images/nigeria-coat-of-arms.svg"
-                  alt="Coat of Arms of the Federal Republic of Nigeria"
-                  className="h-11 w-auto object-contain"
-                />
-                <p className="mt-2 font-mono text-[9.5px] font-semibold tracking-[0.16em] text-[#0a5c36]">
-                  FEDERAL REPUBLIC OF NIGERIA · CAC
-                </p>
-                <p className="mt-1 font-heading text-xs font-semibold text-[#0f1115]">
-                  Certificate of Registration of Business Name
-                </p>
-              </div>
-
-              <div className="mt-4 space-y-2.5 text-center">
-                <p className="text-[11px] text-gray-500">
-                  The Registrar-General certifies under CAMA 2020
-                </p>
-                <p className="font-heading text-[15px] font-semibold tracking-tight text-[#0f1115]">
-                  ZURI CRAFT &amp; APPAREL STUDIOS
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
-                  <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50/80 px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-emerald-900">
-                    <ShieldCheck
-                      className="h-3 w-3 text-emerald-700"
-                      aria-hidden="true"
-                    />
-                    BN-7842109
-                  </span>
-                  <span className="font-mono text-[11px] tabular-nums text-gray-500">
-                    AV-BN-2026-49C2
-                  </span>
-                </div>
-
-                <dl className="grid grid-cols-2 gap-2 border-t border-[#0a5c36]/15 pt-3 text-left text-[11.5px]">
-                  <div>
-                    <dt className="text-gray-400">Structure</dt>
-                    <dd className="font-medium text-gray-800">
-                      Sole Proprietorship
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-gray-400">Deliverables</dt>
-                    <dd className="font-medium text-emerald-700">
-                      Bank &amp; TIN Ready
-                    </dd>
-                  </div>
-                </dl>
-              </div>
+          <div className="flex items-center justify-between border-b border-hairline pb-3.5">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+              <h2 className="font-heading text-sm font-semibold text-ink">
+                How your filing is handled
+              </h2>
             </div>
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-[11px] font-medium text-primary-800">
+              <Clock className="h-3 w-3" aria-hidden="true" />
+              1–2 working days
+            </span>
           </div>
 
-          <p className="mt-2.5 text-center text-[11.5px] text-gray-500">
-            Sample deliverable · Certificate &amp; Status Report unlock upon
-            approval.
-          </p>
-        </aside>
-      </section>
-
-      <section
-        aria-label="Your Registration Filings"
-        className="overflow-hidden rounded-xl border border-[#e6e8ec] bg-white"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f1f3f5] px-4 py-3.5 sm:px-6">
-          <div>
-            <h2 className="font-heading text-[14.5px] font-semibold text-[#0f1115]">
-              Your Registration Filings
-            </h2>
-            <p className="text-[12px] text-gray-500">
-              Resume an in-progress dossier, respond to examiner queries, or
-              download issued certificates.
-            </p>
-          </div>
-          {applications.length > 0 && (
-            <Link
-              to="/cac/search"
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#e6e8ec] bg-white px-3.5 py-1 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"
-            >
-              <span>New Screening</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-
-        {listLoading && applications.length === 0 ? (
-          <div className="space-y-3 p-4 sm:p-6">
-            <Skeleton className="h-11 w-full rounded-lg" />
-            <Skeleton className="h-11 w-full rounded-lg" />
-          </div>
-        ) : listError && applications.length === 0 ? (
-          <div className="p-4 sm:p-6">
-            <ErrorState
-              message={listError}
-              onRetry={() => void fetchApplications()}
-            />
-          </div>
-        ) : applications.length > 0 ? (
-          <div
-            className="divide-y divide-[#f1f3f5]"
-            data-testid="cac-applications-list"
-          >
-            {applications.map((app) => {
-              const next = getNextRouteForApplication(app);
-              const stepProgress =
-                app.status === 'awaiting_details'
-                  ? ` · ${countCompletedWizardSteps(app)}/3 saved`
-                  : '';
-              return (
-                <div
-                  key={app.id}
-                  className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-[#fafafa] sm:flex-row sm:items-center sm:justify-between sm:px-6"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <p className="text-[13.5px] font-medium text-[#0f1115]">
-                        {app.proposedName}
-                      </p>
-                      <CacStatusBadge status={app.status} compact subtle />
-                    </div>
-                    <p className="text-[12px] text-gray-500">
-                      <span className="font-mono text-[11.5px] tabular-nums text-gray-600">
-                        {app.bnNumber ?? app.avCode ?? 'Pending AV'}
-                      </span>
-                      {' · '}
-                      <span className="tabular-nums">
-                        {formatNgn(app.feeAmount)}
-                      </span>
-                      {app.natureOfBusiness ? ` · ${app.natureOfBusiness}` : ''}
-                      {stepProgress}
-                      {' · '}
-                      {formatDate(app.updatedAt)}
-                    </p>
-                  </div>
-
-                  <div className="shrink-0">
-                    <Link
-                      to={next.to}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-primary-700 transition-colors hover:bg-primary-50 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                    >
-                      <span>{next.ctaLabel}</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="px-4 py-6 sm:px-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-[52ch]">
-                <p className="text-[13.5px] font-medium text-[#0f1115]">
-                  No registrations yet
-                </p>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-gray-500">
-                  Start with the free name check — it takes about 2 minutes, and
-                  you only pay the statutory fee once your name clears
-                  screening.
-                </p>
-              </div>
-              <Link
-                to="/cac/search"
-                className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-full bg-primary-600 px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+          <ol className="space-y-3 text-xs">
+            {[
+              {
+                title: '1. Reviewing',
+                text: 'A real CAC specialist checks your details and uploaded photos personally so avoidable mistakes are caught early.',
+              },
+              {
+                title: '2. Preparing',
+                text: 'If anything needs a quick adjustment, we alert your email and Messages — updates cost nothing extra.',
+              },
+              {
+                title: '3. Certificate',
+                text: 'Your Business Name certificate and status report arrive right inside your tracker and inbox.',
+              },
+            ].map((stage) => (
+              <li
+                key={stage.title}
+                className="rounded-xl border border-hairline bg-canvas p-3.5"
               >
-                <Search className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Check a Business Name</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
+                <p className="font-semibold text-ink">{stage.title}</p>
+                <p className="mt-1 leading-relaxed text-ink-muted">{stage.text}</p>
+              </li>
+            ))}
+          </ol>
 
-            <div className="mt-5 rounded-lg border border-[#f1f3f5] bg-[#fafafa] p-3.5 sm:p-4">
-              <p className="text-[11.5px] font-medium text-gray-700">
-                Before the Forms step, have ready (not needed now):
-              </p>
-              <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 text-[12px] text-gray-600 sm:grid-cols-3">
-                <li className="flex items-start gap-2">
-                  <span className="font-mono text-[11px] tabular-nums text-gray-400">
-                    1
-                  </span>
-                  <span>
-                    Government photo ID — NIN slip, voter card, driver’s
-                    licence, or passport
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="font-mono text-[11px] tabular-nums text-gray-400">
-                    2
-                  </span>
-                  <span>Recent passport photograph (neutral background)</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="font-mono text-[11px] tabular-nums text-gray-400">
-                    3
-                  </span>
-                  <span>Signature on plain white paper</span>
-                </li>
-              </ul>
-            </div>
+          <div className="rounded-xl border border-hairline bg-white p-3.5">
+            <p className="text-xs font-semibold text-ink">
+              3 photos to keep handy for the form:
+            </p>
+            <ul className="mt-2 space-y-1.5 text-xs text-ink-muted">
+              <li>1. Valid Government ID (NIN slip, voter card, driver’s licence, or passport)</li>
+              <li>2. Clear passport photo on a plain background</li>
+              <li>3. Signature written neatly on plain white paper</li>
+            </ul>
           </div>
-        )}
+        </aside>
       </section>
     </div>
   );

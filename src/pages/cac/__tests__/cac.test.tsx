@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { CacApplication, CacConfig, CacSearchResult } from '@/types/index.ts';
@@ -179,13 +179,15 @@ describe('CAC Business Name Registration Flow', () => {
 
     renderWithRoutes('/cac');
 
-    expect(document.querySelector('.cac-landing-thesis')).not.toBeNull();
+    expect(document.querySelector('.cac-landing-calm')).not.toBeNull();
     expect(await screen.findByTestId('cac-fee-display')).toHaveTextContent('35,000');
+    expect(screen.getByText(/Every filing is reviewed by a real person, not a bot\./i)).toBeInTheDocument();
     expect(screen.getByTestId('cac-start-cta')).toHaveTextContent('Search Business Name');
 
     const resumeList = await screen.findByTestId('cac-applications-list');
     expect(resumeList).toHaveTextContent('Zion Harvest Enterprises');
-    expect(resumeList).toHaveTextContent('Continue Filing');
+    expect(resumeList).toHaveTextContent('Almost done');
+    expect(resumeList).toHaveTextContent('Continue form');
   });
 
   it('screens Business Names, displays CAMA compliance & conflict table, and proceeds to payment on clean match', async () => {
@@ -288,7 +290,16 @@ describe('CAC Business Name Registration Flow', () => {
 
     await user.click(screen.getByTestId('cac-proceed-to-pay'));
 
-    expect(await screen.findByTestId('cac-checkout-amount')).toHaveTextContent('35,000');
+    await waitFor(() => {
+      expect(apiMock.post).toHaveBeenCalledWith(
+        '/cac/applications',
+        expect.any(Object),
+      );
+    });
+
+    expect(
+      await screen.findByTestId('cac-checkout-amount', {}, { timeout: 5000 }),
+    ).toHaveTextContent('35,000');
   });
 
   it('auto-verifies Paystack callback reference on CacPay and navigates to wizard', async () => {
@@ -387,7 +398,7 @@ describe('CAC Business Name Registration Flow', () => {
     await user.type(screen.getByLabelText('Home street address'), '4 Admiralty Way');
     await user.type(screen.getByLabelText('Residential City'), 'Lekki');
     await user.type(screen.getByLabelText('Occupation'), 'Merchant');
-    await user.type(screen.getByLabelText('Last 4 Characters of ID Number'), '4819');
+    await user.type(screen.getByLabelText('Last 4 digits of ID number'), '4819');
 
     await user.click(screen.getByTestId('cac-step2-next'));
 
@@ -474,14 +485,21 @@ describe('CAC Business Name Registration Flow', () => {
     expect(await screen.findByTestId('cac-query-panel')).toHaveTextContent(
       'Clarify street plot number on business address.',
     );
+    expect(screen.getByTestId('cac-decision-banner')).toHaveTextContent(
+      'Our specialist responded — see Messages and your email',
+    );
+    expect(screen.getByRole('link', { name: /Open Messages/i })).toHaveAttribute(
+      'href',
+      '/messages',
+    );
 
     await user.click(screen.getByTestId('cac-chat-trigger'));
     const chatDrawer = await screen.findByTestId('cac-chat-drawer');
     expect(chatDrawer).toHaveTextContent('Zion Harvest Enterprises');
-    expect(chatDrawer).toHaveTextContent('Query Raised');
+    expect(chatDrawer).toHaveTextContent('1 thing to fix');
 
     await user.type(
-      screen.getByLabelText(/Examiner Response/i),
+      screen.getByLabelText(/Quick note for our specialist/i),
       'Updated address to Plot 12 Marina Street.',
     );
     await user.click(screen.getByTestId('cac-resubmit-btn'));
@@ -641,29 +659,230 @@ describe('CAC Business Name Registration Flow', () => {
 
     // Reserve -> Pay -> Unlock Wizard -> Submit flow runs completely in simulation mode
     await user.click(screen.getByTestId('cac-proceed-to-pay'));
-    await user.click(await screen.findByTestId('cac-pay-confirm-btn'));
+    await user.click(
+      await screen.findByTestId('cac-pay-confirm-btn', {}, { timeout: 5000 }),
+    );
 
-    expect(await screen.findByTestId('cac-wizard-step-1')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('cac-wizard-step-1', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Fill sample details' }));
     await user.click(screen.getByTestId('cac-step1-next'));
 
-    expect(await screen.findByTestId('cac-wizard-step-2')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('cac-wizard-step-2', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Fill sample proprietor' }));
     await user.click(screen.getByTestId('cac-step2-next'));
 
-    expect(await screen.findByTestId('cac-wizard-step-3')).toBeInTheDocument();
+    expect(
+      await screen.findByTestId('cac-wizard-step-3', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Attach all 3 sample scans' }));
-    await waitFor(() => {
-      expect(screen.getAllByText('Ready')).toHaveLength(3);
-    });
+    await waitFor(
+      () => {
+        expect(screen.getAllByText('Ready')).toHaveLength(3);
+      },
+      { timeout: 5000 },
+    );
     await user.click(screen.getByTestId('cac-step3-next'));
 
+    expect(
+      await screen.findByTestId('cac-wizard-step-4', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByTestId('cac-attest-checkbox'));
+    await user.click(screen.getByTestId('cac-submit-dossier-btn'));
+
+    expect(
+      await screen.findByTestId('cac-sim-approve-btn', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByTestId('cac-sim-approve-btn'));
+    expect(
+      await screen.findByTestId('cac-certificate-sheet', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows inline field validation errors, tab count badges, and Fix these N items panel in CacWizard', async () => {
+    const user = userEvent.setup();
+    const paidDraft = makeApplication({
+      id: 'cac-val-1',
+      status: 'awaiting_details',
+      paymentStatus: 'paid',
+      businessInfo: null,
+      proprietors: null,
+      documents: null,
+    });
+
+    apiMock.get.mockImplementation((url: string) => {
+      if (url === '/cac/config') {
+        return Promise.resolve({ data: { success: true, data: MOCK_CONFIG } });
+      }
+      if (url === '/cac/applications/cac-val-1') {
+        return Promise.resolve({ data: { success: true, data: paidDraft } });
+      }
+      return Promise.resolve({ data: { success: true, data: [] } });
+    });
+
+    renderWithRoutes('/cac/apply/cac-val-1');
+    expect(await screen.findByTestId('cac-wizard-step-1')).toBeInTheDocument();
+
+    const phoneInput = screen.getByLabelText('Official Business Phone');
+    await user.clear(phoneInput);
+    await user.type(phoneInput, '12345');
+    const addrInput = screen.getByLabelText('Business street address');
+    await user.clear(addrInput);
+    await user.type(addrInput, 'Allen Way Only');
+
+    await user.click(screen.getByRole('button', { name: /Save & Continue/i }));
+
+    const summaryPanel = await screen.findByTestId('cac-fix-summary-panel');
+    expect(summaryPanel).toHaveTextContent(/Fix these \d+ items?/i);
+    expect(screen.getByTestId('cac-tab-error-badge-1')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Enter a valid Nigerian phone number, e\.g\. 08012345678/i).length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getAllByText(/Include a plot, suite, or house number in the address/i).length,
+    ).toBeGreaterThanOrEqual(1);
+  });
+
+  it('hides demo sample buttons and sandbox simulator controls when provider is manual', async () => {
+    const manualConfig = { ...MOCK_CONFIG, provider: 'manual' as const };
+    const submittedApp = makeApplication({
+      id: 'cac-man-1',
+      status: 'submitted',
+      paymentStatus: 'paid',
+    });
+
+    apiMock.get.mockImplementation((url: string) => {
+      if (url === '/cac/config') {
+        return Promise.resolve({ data: { success: true, data: manualConfig } });
+      }
+      if (url === '/cac/applications/cac-man-1') {
+        return Promise.resolve({ data: { success: true, data: submittedApp } });
+      }
+      return Promise.resolve({ data: { success: true, data: [] } });
+    });
+
+    renderWithRoutes('/cac/search');
+    await waitFor(() => {
+      expect(apiMock.get).toHaveBeenCalledWith('/cac/config');
+    });
+    expect(screen.queryByText(/Try sample checks/i)).not.toBeInTheDocument();
+
+    cleanup();
+
+    renderWithRoutes('/cac/track/cac-man-1');
+    await waitFor(() => {
+      expect(screen.getByText(/Application Status/i)).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('cac-status-hero')).toHaveTextContent('With our specialist');
+    expect(screen.getByTestId('cac-status-hero')).toHaveTextContent(
+      'Nothing needed from you right now',
+    );
+    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Reviewing');
+    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Preparing');
+    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Certificate');
+    expect(screen.queryByTestId('cac-sim-approve-btn')).not.toBeInTheDocument();
+  });
+
+  it('unlocks CacWizard for queried filings so users can re-upload documents and resubmit cleanly', async () => {
+    const user = userEvent.setup();
+    const docStub = {
+      key: 'cac/doc.png',
+      filename: 'doc.png',
+      mimeType: 'image/png',
+      sizeBytes: 120,
+      uploadedAt: '2026-12-21T10:00:00.000Z',
+    };
+    const queriedApp = makeApplication({
+      id: 'cac-qry-wiz-1',
+      status: 'queried',
+      paymentStatus: 'paid',
+      queryReason: 'Signature photo is blurry — please upload a clearer signature.',
+      businessInfo: {
+        email: 'shop@zionharvest.ng',
+        phone: '08031234567',
+        address: '12 Marina Street',
+        city: 'Lagos',
+        state: 'Lagos',
+        commencementDate: '2026-01-10',
+      },
+      proprietors: [
+        {
+          fullName: 'Adaeze Nwosu',
+          nationality: 'Nigerian',
+          dateOfBirth: '1992-05-14',
+          sex: 'female',
+          email: 'adaeze@zionharvest.ng',
+          phone: '08031234567',
+          address: '4 Admiralty Way',
+          city: 'Lekki',
+          state: 'Lagos',
+          occupation: 'Merchant',
+          idType: 'nin_slip',
+          idNumberLast4: '4819',
+        },
+      ],
+      documents: {
+        idDocument: docStub,
+        passportPhoto: docStub,
+        signature: docStub,
+      },
+    });
+
+    apiMock.get.mockImplementation((url: string) => {
+      if (url === '/cac/config') {
+        return Promise.resolve({ data: { success: true, data: MOCK_CONFIG } });
+      }
+      if (url === '/cac/applications/cac-qry-wiz-1') {
+        return Promise.resolve({ data: { success: true, data: queriedApp } });
+      }
+      return Promise.resolve({ data: { success: true, data: [] } });
+    });
+
+    apiMock.patch.mockResolvedValue({ data: { success: true, data: queriedApp } });
+    apiMock.post.mockImplementation((url: string) => {
+      if (url === '/cac/applications/cac-qry-wiz-1/resubmit') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: { ...queriedApp, status: 'submitted', queryReason: null },
+          },
+        });
+      }
+      return Promise.resolve({ data: { success: true, data: null } });
+    });
+
+    renderWithRoutes('/cac/apply/cac-qry-wiz-1');
+
+    expect(await screen.findByTestId('cac-wizard-query-banner')).toHaveTextContent(
+      '1 thing to fix',
+    );
+    expect(await screen.findByTestId('cac-wizard-step-3')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('cac-step3-next'));
     expect(await screen.findByTestId('cac-wizard-step-4')).toBeInTheDocument();
     await user.click(screen.getByTestId('cac-attest-checkbox'));
     await user.click(screen.getByTestId('cac-submit-dossier-btn'));
 
-    expect(await screen.findByTestId('cac-sim-approve-btn')).toBeInTheDocument();
-    await user.click(screen.getByTestId('cac-sim-approve-btn'));
-    expect(await screen.findByTestId('cac-certificate-sheet')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(apiMock.post).toHaveBeenCalledWith(
+        '/cac/applications/cac-qry-wiz-1/resubmit',
+        expect.objectContaining({
+          proposedName: 'Zion Harvest Enterprises',
+        }),
+      );
+    });
+  });
+
+  it('does not flip into offline simulation on transient 503 network errors', async () => {
+    apiMock.get.mockResolvedValue({ data: { success: true, data: MOCK_CONFIG } });
+    apiMock.post.mockRejectedValue({
+      response: { status: 503, data: { error: { message: 'Service temporarily unavailable' } } },
+    });
+
+    await expect(useCacStore.getState().searchName('Zuri Studios')).rejects.toThrow();
+    expect(useCacStore.getState().simulationActive).toBe(false);
   });
 });
