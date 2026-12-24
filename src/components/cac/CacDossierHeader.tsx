@@ -100,52 +100,66 @@ export default function CacDossierHeader({
         </div>
 
         <nav aria-label="CAC registration progress" className="shrink-0">
-          <ol className="flex flex-wrap items-center gap-1.5">
+          <ol className="flex items-start">
             {WORKFLOW_STAGES.map((item, idx) => {
               const isCompleted = item.stage < currentStage;
               const isActive = item.stage === currentStage;
               const href = resolveStageHref(item.stage);
 
-              const content = (
-                <span
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors ${
-                    isActive
-                      ? 'border-transparent bg-primary-600 text-white shadow-sm'
-                      : isCompleted
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                        : 'border-hairline bg-white text-ink-subtle'
-                  }`}
-                >
+              const node = (
+                <span className="flex w-16 flex-col items-center gap-1.5 sm:w-20">
                   <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors ${
                       isActive
-                        ? 'bg-white/20 text-white'
+                        ? 'bg-primary-600 text-white shadow-[0_1px_3px_rgba(15,17,21,0.18)]'
                         : isCompleted
                           ? 'bg-emerald-600 text-white'
-                          : 'border border-gray-300 text-ink-muted'
+                          : 'border border-hairline-strong bg-white text-ink-subtle'
                     }`}
                   >
-                    {isCompleted ? <Check className="h-3 w-3" aria-hidden="true" /> : item.stage}
+                    {isCompleted ? (
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      item.stage
+                    )}
                   </span>
-                  <span className="hidden sm:inline">{item.label}</span>
-                  <span className="sm:hidden">{item.shortLabel}</span>
+                  <span
+                    className={`text-center text-[11px] leading-tight ${
+                      isActive
+                        ? 'font-semibold text-ink'
+                        : isCompleted
+                          ? 'font-medium text-ink-muted'
+                          : 'text-ink-subtle'
+                    }`}
+                  >
+                    <span className="hidden sm:inline">{item.label}</span>
+                    <span className="sm:hidden">{item.shortLabel}</span>
+                  </span>
                 </span>
               );
 
               return (
-                <li key={item.stage} className="flex items-center gap-1.5">
+                <li key={item.stage} className="flex items-start">
                   {href && !isActive ? (
                     <Link
                       to={href}
-                      className="rounded-full transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                      className="rounded-xl transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                      aria-label={`${item.label} stage`}
                     >
-                      {content}
+                      {node}
                     </Link>
                   ) : (
-                    <div aria-current={isActive ? 'step' : undefined}>{content}</div>
+                    <div aria-current={isActive ? 'step' : undefined}>
+                      {node}
+                    </div>
                   )}
                   {idx < WORKFLOW_STAGES.length - 1 && (
-                    <span className="hidden h-px w-3 bg-gray-200 sm:block" aria-hidden="true" />
+                    <span
+                      className={`mt-4 h-px w-5 sm:w-8 ${
+                        item.stage < currentStage ? 'bg-emerald-500' : 'bg-hairline-strong'
+                      }`}
+                      aria-hidden="true"
+                    />
                   )}
                 </li>
               );

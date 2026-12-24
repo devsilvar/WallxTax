@@ -26,12 +26,9 @@ import { useCacStore } from '@/stores/cac.store.ts';
 import CacDossierHeader from '@/components/cac/CacDossierHeader.tsx';
 import {
   NIGERIAN_STATES,
-  SAMPLE_BUSINESS_INFO,
-  SAMPLE_PROPRIETOR_INFO,
   areDocumentsComplete,
   countCompletedWizardSteps,
   countUploadedDocuments,
-  createSampleKycFile,
   formatTimeClock,
   getResumeWizardStep,
   isBusinessInfoComplete,
@@ -213,7 +210,6 @@ export default function CacWizard() {
   const navigate = useNavigate();
 
   const user = useAuthStore((s) => s.user);
-  const cacConfig = useCacStore((s) => s.config);
   const activeApplication = useCacStore((s) => s.activeApplication);
   const detailLoading = useCacStore((s) => s.detailLoading);
   const detailError = useCacStore((s) => s.detailError);
@@ -475,7 +471,6 @@ export default function CacWizard() {
   const completedSections = countCompletedWizardSteps(activeApplication);
   const stepsRemaining = Math.max(0, 3 - completedSections);
   const uploadedCount = countUploadedDocuments(activeApplication);
-  const isMockProvider = (cacConfig?.provider ?? 'mock') === 'mock';
   const isQueried = activeApplication.status === 'queried';
 
   const step1ValidDone =
@@ -820,25 +815,25 @@ export default function CacWizard() {
       <nav
         aria-label="Registration form steps"
         role="tablist"
-        className="mb-3 flex flex-wrap gap-3 border-b border-hairline"
+        className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4"
       >
         {[
           {
             num: 1 as const,
-            label: '1. Business Info',
+            label: 'Business Info',
             done: step1ValidDone,
           },
           {
             num: 2 as const,
-            label: '2. Owner Details',
+            label: 'Owner Details',
             done: step2ValidDone,
           },
           {
             num: 3 as const,
-            label: `3. Documents (${uploadedCount}/3)`,
+            label: `Documents (${uploadedCount}/3)`,
             done: areDocumentsComplete(activeApplication),
           },
-          { num: 4 as const, label: '4. Review & Send', done: false },
+          { num: 4 as const, label: 'Review & Send', done: false },
         ].map((tab) => {
           const isCurrent = step === tab.num;
           const tabIssueCount = validationIssues.filter(
@@ -853,28 +848,38 @@ export default function CacWizard() {
               aria-selected={isCurrent}
               aria-controls="cac-wizard-panel"
               onClick={() => switchToStep(tab.num)}
-              className={`inline-flex min-h-[44px] items-center gap-2 border-b-2 px-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
+              className={`flex min-h-[48px] items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
                 isCurrent
-                  ? 'border-primary-600 text-ink'
-                  : 'border-transparent text-ink-muted hover:text-ink'
+                  ? 'border-transparent bg-ink text-white shadow-[0_1px_3px_rgba(15,17,21,0.18)]'
+                  : tab.done
+                    ? 'border-emerald-200 bg-emerald-50/70 text-ink hover:bg-emerald-50'
+                    : 'border-hairline bg-white text-ink-muted hover:border-hairline-strong hover:text-ink'
               }`}
             >
-              <span>{tab.label}</span>
-              {tabIssueCount > 0 ? (
+              <span
+                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10.5px] font-semibold tabular-nums ${
+                  isCurrent
+                    ? 'bg-white/15 text-white'
+                    : tab.done
+                      ? 'bg-emerald-600 text-white'
+                      : 'border border-hairline-strong text-ink-subtle'
+                }`}
+              >
+                {tab.done && !isCurrent ? (
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  tab.num
+                )}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{tab.label}</span>
+              {tabIssueCount > 0 && (
                 <span
                   data-testid={`cac-tab-error-badge-${tab.num}`}
-                  className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-danger-600 px-1.5 text-[10px] font-semibold tabular-nums text-white"
+                  className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-danger-600 px-1.5 text-[10px] font-semibold tabular-nums text-white"
                   aria-label={`${tabIssueCount} validation issues`}
                 >
                   {tabIssueCount}
                 </span>
-              ) : (
-                tab.done && (
-                  <Check
-                    className="h-3.5 w-3.5 text-emerald-600"
-                    aria-hidden="true"
-                  />
-                )
               )}
             </button>
           );
@@ -951,19 +956,6 @@ export default function CacWizard() {
                   Where CAC will send official updates and certificates.
                 </p>
               </div>
-              {isMockProvider && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBusinessInfo({ ...SAMPLE_BUSINESS_INFO });
-                    setDirtyStep(1);
-                    applyValidationIssues([], 1);
-                  }}
-                  className="min-h-[44px] px-2 text-xs font-medium text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
-                >
-                  Fill sample details
-                </button>
-              )}
             </div>
 
             <div className="space-y-3">
@@ -1156,19 +1148,6 @@ export default function CacWizard() {
                   Must match the government ID you upload next.
                 </p>
               </div>
-              {isMockProvider && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProprietor({ ...SAMPLE_PROPRIETOR_INFO });
-                    setDirtyStep(2);
-                    applyValidationIssues([], 2);
-                  }}
-                  className="min-h-[44px] px-2 text-xs font-medium text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
-                >
-                  Fill sample proprietor
-                </button>
-              )}
             </div>
 
             <div className="space-y-3">
@@ -1562,27 +1541,6 @@ export default function CacWizard() {
                   Each photo saves as soon as you attach it (up to 5 MB).
                 </p>
               </div>
-              {isMockProvider && (
-                <button
-                  type="button"
-                  disabled={uploadingKind !== null}
-                  onClick={() => {
-                    void (async () => {
-                      for (const slot of DOCUMENT_SLOTS) {
-                        if (!activeApplication.documents?.[slot.kind]) {
-                          const sampleFile = await createSampleKycFile(
-                            slot.kind,
-                          );
-                          await handleFileSelect(slot.kind, sampleFile);
-                        }
-                      }
-                    })();
-                  }}
-                  className="min-h-[44px] px-2 text-xs font-medium text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded disabled:opacity-50"
-                >
-                  Attach all 3 sample scans
-                </button>
-              )}
             </div>
 
             <div className="divide-y divide-hairline rounded-xl border border-hairline">
@@ -1621,22 +1579,6 @@ export default function CacWizard() {
                       </div>
 
                       <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                        {isMockProvider && (
-                          <button
-                            type="button"
-                            disabled={isUploading}
-                            onClick={() => {
-                              void createSampleKycFile(slot.kind).then(
-                                (sampleFile) =>
-                                  handleFileSelect(slot.kind, sampleFile),
-                              );
-                            }}
-                            className="min-h-[44px] px-2 text-xs font-medium text-ink-muted hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded disabled:opacity-50"
-                          >
-                            Use Sample Scan
-                          </button>
-                        )}
-
                         <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-gray-300 bg-white px-5 py-2 text-xs font-medium text-ink transition-colors hover:bg-gray-50 focus-within:ring-2 focus-within:ring-primary-500">
                           <Upload
                             className="h-3.5 w-3.5 text-primary-600"

@@ -14,7 +14,6 @@ import {
   FileText,
   Globe2,
   Bell,
-ExternalLink,
 } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useDocumentTitle } from '@/components/marketing/useDocumentTitle.ts';
@@ -809,32 +808,6 @@ tile: 'bg-teal-50 text-teal-700 border-teal-100',
         </div>
       </section>
 
-      {/* ── 5b. Other WallX services ── */}
-      <section className='bg-white py-10 sm:py-14'>
-        <div className='mx-auto max-w-7xl px-4 sm:px-6'>
-          <ScrollReveal>
-            <div className='rounded-2xl border border-primary-200/70 bg-gradient-to-br from-primary-50/60 via-white to-white p-5 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5'>
-              <div className='max-w-2xl'>
-                <h3 className='text-lg sm:text-xl font-bold text-gray-900'>
-                  Explore more WallX services
-                </h3>
-                <p className='mt-1.5 text-sm text-gray-600 leading-relaxed'>
-                  WallX powers payments, credit, and commerce tools for African businesses. Visit our services hub.
-                </p>
-              </div>
-              <a
-                href='https://externalwallx.vercel.app/'
-                target='_blank'
-                rel='noopener noreferrer'
-                className='w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-primary-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-primary-700 transition-colors active:scale-[0.98] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2'
-              >
-                <span>Visit WallX Services</span>
-                <ExternalLink className='h-4 w-4' />
-              </a>
-            </div>
-          </ScrollReveal>
-        </div>
-      </section>
 
       {/* ── 5c. Approved Resellers ── */}
       <SectionContainer background='gray' id='resellers'>

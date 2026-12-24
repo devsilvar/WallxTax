@@ -19,7 +19,7 @@ import ErrorState from '@/components/ui/ErrorState.tsx';
 import Input from '@/components/ui/Input.tsx';
 import Skeleton from '@/components/ui/Skeleton.tsx';
 import { getErrorMessage } from '@/lib/axios.ts';
-import { formatDate, formatDateTime, formatNgn } from '@/lib/format.ts';
+import { formatDateTime, formatNgn } from '@/lib/format.ts';
 import { useCacStore } from '@/stores/cac.store.ts';
 import CacCertificatePreview from '@/components/cac/CacCertificatePreview.tsx';
 import CacDossierHeader from '@/components/cac/CacDossierHeader.tsx';
@@ -78,53 +78,42 @@ function TrackerOverviewList({
   }
 
   return (
-    <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-white">
+    <ul className="divide-y divide-hairline border-y border-hairline">
       {applications.map((app) => {
         const next = getNextRouteForApplication(app);
-        const meta = CAC_STATUS_META[app.status];
         return (
-          <div
+          <li
             key={app.id}
-            className="flex flex-col gap-3 px-4 py-4 transition-colors hover:bg-canvas sm:flex-row sm:items-center sm:justify-between sm:px-6"
+            className="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between"
           >
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <p className="text-sm font-semibold text-ink">{app.proposedName}</p>
-                <CacStatusBadge status={app.status} />
-              </div>
-              <p className="text-xs leading-relaxed text-ink-muted">{meta.summary}</p>
-              <p className="text-[11.5px] text-ink-subtle">
-                <span className="font-mono tabular-nums">
-                  {app.bnNumber ?? app.avCode ?? 'Ref pending'}
-                </span>
-                {' · '}
-                <span className="tabular-nums">{formatNgn(app.feeAmount)}</span>
-                {' · Updated '}
-                {formatDate(app.updatedAt)}
+            <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+              <p className="truncate text-sm font-medium text-ink">
+                {app.proposedName}
               </p>
+              <CacStatusBadge status={app.status} compact />
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex shrink-0 items-center gap-4">
               <Link
                 to={`/cac/track/${app.id}`}
-                className="inline-flex min-h-[44px] items-center rounded-full border border-hairline bg-white px-4 text-xs font-medium text-ink transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                className="text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
               >
                 Open tracker
               </Link>
               {next.to !== `/cac/track/${app.id}` && (
                 <Link
                   to={next.to}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-primary-600 px-4 text-xs font-medium text-white transition-colors hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-primary-700 transition-colors hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
                 >
                   <span>{next.ctaLabel}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               )}
             </div>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
 
@@ -631,20 +620,6 @@ export default function CacTracking() {
                 <Send className="h-4 w-4" aria-hidden="true" />
                 <span>Send update to specialist</span>
               </Button>
-              {isMockProvider && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAmendedAddress('Plot 28B Awolowo Road, Suite 4, Ikoyi');
-                    setResolutionNote(
-                      'Updated registered business address with exact plot and suite number.',
-                    );
-                  }}
-                  className="min-h-[44px] px-2 text-xs font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
-                >
-                  Fill sample response
-                </button>
-              )}
             </div>
           </form>
         </section>

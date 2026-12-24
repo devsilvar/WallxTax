@@ -18,6 +18,7 @@ import type { MarketplaceReview } from '@/types/index.ts';
 
 interface ReviewsPanelProps {
   businessId: string;
+  products?: Array<{ id: string; name: string }>;
 }
 
 type ReviewFilter = 'all' | 'flagged' | 'hidden';
@@ -59,12 +60,14 @@ function StarsRow({ rating }: { rating: number }) {
   );
 }
 
-export default function ReviewsPanel({ businessId }: ReviewsPanelProps) {
+export default function ReviewsPanel({ businessId, products }: ReviewsPanelProps) {
   const [reviews, setReviews] = useState<MarketplaceReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ReviewFilter>('all');
+  const [productFilter, setProductFilter] = useState<string>('');
   const [page, setPage] = useState(1);
+  const [trackedBusinessId, setTrackedBusinessId] = useState(businessId);
   const [pagination, setPagination] = useState<BusinessReviewsPagination>({
     page: 1,
     limit: 10,
@@ -84,8 +87,30 @@ export default function ReviewsPanel({ businessId }: ReviewsPanelProps) {
   const [flagReason, setFlagReason] = useState('');
   const [submittingFlag, setSubmittingFlag] = useState(false);
 
+  // Reset pagination/filters synchronously when active business switches so we
+  // never fire a fetch against the new business with the previous business's productId or page.
+  if (businessId !== trackedBusinessId) {
+    setTrackedBusinessId(businessId);
+    setFilter('all');
+    setProductFilter('');
+    setPage(1);
+    setReplyingId(null);
+    setReplyDraft('');
+    setFlagTarget(null);
+    setFlagReason('');
+  } else if (productFilter && products && !products.some((p) => p.id === productFilter)) {
+    setProductFilter('');
+    setPage(1);
+  }
+
   const loadReviews = useCallback(
-    async (targetBizId: string, pageNum: number, activeFilter: ReviewFilter, signal?: AbortSignal) => {
+    async (
+      targetBizId: string,
+      pageNum: number,
+      activeFilter: ReviewFilter,
+      activeProductId: string,
+      signal?: AbortSignal
+    ) => {
       setLoading(true);
       setError(null);
       try {
@@ -95,6 +120,7 @@ export default function ReviewsPanel({ businessId }: ReviewsPanelProps) {
         };
         if (activeFilter === 'flagged') params.flagged = true;
         if (activeFilter === 'hidden') params.hidden = true;
+        if (activeProductId) params.productId = activeProductId;
 
         const res = await api.get<{
           data: MarketplaceReview[];
@@ -107,8 +133,9 @@ export default function ReviewsPanel({ businessId }: ReviewsPanelProps) {
         if (res.data.pagination) {
           setPagination(res.data.pagination);
         }
-      } catch (err: any) {
-        if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
+      } catch (err: unknown) {
+        const maybeErr = err as { name?: string; code?: string };
+        if (maybeErr?.name === 'CanceledError' || maybeErr?.code === 'ERR_CANCELED') return;
         setError(getErrorMessage(err, 'Could not load product reviews.'));
       } finally {
         setLoading(false);
@@ -120,11 +147,11 @@ export default function ReviewsPanel({ businessId }: ReviewsPanelProps) {
   useEffect(() => {
     if (!businessId) return;
     const ctrl = new AbortController();
-    void loadReviews(businessId, page, filter, ctrl.signal);
+    void loadReviews(businessId, page, filter, productFilter, ctrl.signal);
     return () => {
       ctrl.abort();
     };
-  }, [businessId, page, filter, loadReviews]);
+  }, [businessId, page, filter, productFilter, loadReviews]);
 
   const handleOpenReply = (rev: MarketplaceReview) => {
     setReplyingId(rev.id);
@@ -226,24 +253,45 @@ export default function ReviewsPanel({ businessId }: ReviewsPanelProps) {
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-lg bg-gray-100 p-1 self-start sm:self-auto">
-          {(['all', 'flagged', 'hidden'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => {
-                setFilter(tab);
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {products && products.length > 0 && (
+            <select
+              aria-label="Filter reviews by product"
+              value={productFilter}
+              onChange={(e) => {
+                setProductFilter(e.target.value);
                 setPage(1);
               }}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
-                filter === tab
-                  ? 'bg-white text-gray-900 shadow-2xs'
-                  : 'text-gray-600 hover:text-gray-900'
-              }`}
+              className="max-w-[220px] rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
             >
-              {tab}
-            </button>
-          ))}
+              <option value="">All products</option>
+              {products.map((prod) => (
+                <option key={prod.id} value={prod.id}>
+                  {prod.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <div className="flex items-center gap-1.5 rounded-lg bg-gray-100 p-1">
+            {(['all', 'flagged', 'hidden'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setFilter(tab);
+                  setPage(1);
+                }}
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                  filter === tab
+                    ? 'bg-white text-gray-900 shadow-2xs'
+                    : 'text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -267,7 +315,7 @@ export default function ReviewsPanel({ businessId }: ReviewsPanelProps) {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => void loadReviews(businessId, page, filter)}
+            onClick={() => void loadReviews(businessId, page, filter, productFilter)}
           >
             Retry
           </Button>
@@ -275,8 +323,12 @@ export default function ReviewsPanel({ businessId }: ReviewsPanelProps) {
       ) : reviews.length === 0 ? (
         <div className="rounded-xl border border-dashed border-gray-200 p-8 text-center text-sm text-gray-500">
           {filter === 'all'
-            ? 'No customer reviews yet for your marketplace products.'
-            : `No ${filter} reviews found.`}
+            ? productFilter
+              ? 'No customer reviews yet for this product.'
+              : 'No customer reviews yet for your marketplace products.'
+            : productFilter
+              ? `No ${filter} reviews found for this product.`
+              : `No ${filter} reviews found.`}
         </div>
       ) : (
         <div className="divide-y divide-gray-100">

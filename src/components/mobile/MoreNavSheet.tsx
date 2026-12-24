@@ -5,7 +5,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  ExternalLink,
+  HelpCircle,
   Plus,
   Search,
 } from 'lucide-react';
@@ -289,20 +289,21 @@ export function MoreNavSheet({
             </div>
           ))}
 
-          {/* External API link */}
-          <a
-            href='https://externalwallx.vercel.app/'
-            target='_blank'
-            rel='noopener noreferrer'
-            onClick={onClose}
+          {/* Help & support */}
+          <button
+            type='button'
+            onClick={() => {
+              onClose();
+              navigate('/messages');
+            }}
             className='flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5 text-sm font-medium text-gray-600 transition-colors hover:border-primary-200 hover:bg-primary-50/40 hover:text-primary-700'
           >
             <span className='flex items-center gap-2.5'>
-              <ExternalLink className='h-[18px] w-[18px] shrink-0' />
-              <span>WallX API Docs</span>
+              <HelpCircle className='h-[18px] w-[18px] shrink-0' />
+              <span>Help &amp; Support</span>
             </span>
             <ChevronRight className='h-4 w-4 shrink-0 text-gray-400' />
-          </a>
+          </button>
         </div>
       </BottomSheet>
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
@@ -90,7 +90,7 @@ interface RatingSummary {
   ratingCount: number;
 }
 
-const REVIEWS_PER_PAGE = 10;
+const REVIEWS_PER_PAGE = 7;
 
 function safeExternalUrl(raw?: string | null): string | null {
   if (!raw || !raw.trim()) return null;
@@ -222,6 +222,7 @@ export function MarketplaceProductDetail() {
   const [reviewsPage, setReviewsPage] = useState(1);
   const [loadingReviews, setLoadingReviews] = useState(false);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const reviewsSectionRef = useRef<HTMLElement | null>(null);
 
   // Create review form state
   const [rating, setRating] = useState<number>(5);
@@ -310,12 +311,22 @@ export function MarketplaceProductDetail() {
           params: { page: pageNum, limit: REVIEWS_PER_PAGE },
           signal,
         });
-        setReviews(res.data.data || []);
+        const nextRows = res.data.data || [];
+        const nextPagination = res.data.pagination;
+        setReviews(nextRows);
         if (res.data.summary) {
           setSummary(res.data.summary);
         }
-        if (res.data.pagination) {
-          setPagination(res.data.pagination);
+        if (nextPagination) {
+          setPagination(nextPagination);
+        }
+        if (
+          nextRows.length === 0 &&
+          pageNum > 1 &&
+          nextPagination &&
+          pageNum > nextPagination.totalPages
+        ) {
+          setReviewsPage(Math.max(1, nextPagination.totalPages));
         }
       } catch (err: any) {
         if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') return;
@@ -421,11 +432,22 @@ export function MarketplaceProductDetail() {
       await api.delete(`/marketplace/reviews/${encodeURIComponent(reviewId)}`);
       toast.success('Review removed.');
       setConfirmDeleteId(null);
-      await fetchReviews(product.id, reviewsPage);
+      if (reviews.length <= 1 && reviewsPage > 1) {
+        setReviewsPage((p) => Math.max(1, p - 1));
+      } else {
+        await fetchReviews(product.id, reviewsPage);
+      }
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to remove review.'));
     } finally {
       setDeletingReviewId(null);
+    }
+  };
+
+  const goToReviewsPage = (nextOrUpdater: number | ((prev: number) => number)) => {
+    setReviewsPage(nextOrUpdater);
+    if (typeof reviewsSectionRef.current?.scrollIntoView === 'function') {
+      reviewsSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -701,7 +723,11 @@ export function MarketplaceProductDetail() {
       </div>
 
       {/* Customer Reviews Section */}
-      <section id="product-reviews" className="rounded-2xl border border-gray-200 bg-white p-6 space-y-6">
+      <section
+        id="product-reviews"
+        ref={reviewsSectionRef}
+        className="rounded-2xl border border-gray-200 bg-white p-6 space-y-6"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-4">
           <div>
             <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
@@ -952,7 +978,7 @@ export function MarketplaceProductDetail() {
                 size="sm"
                 variant="outline"
                 disabled={!pagination.hasPrev || loadingReviews}
-                onClick={() => setReviewsPage((p) => Math.max(1, p - 1))}
+                onClick={() => goToReviewsPage((p) => Math.max(1, p - 1))}
               >
                 <ChevronLeft className="h-4 w-4 mr-1" />
                 Previous
@@ -963,7 +989,7 @@ export function MarketplaceProductDetail() {
                 size="sm"
                 variant="outline"
                 disabled={!pagination.hasNext || loadingReviews}
-                onClick={() => setReviewsPage((p) => p + 1)}
+                onClick={() => goToReviewsPage((p) => p + 1)}
               >
                 Next
                 <ChevronRight className="h-4 w-4 ml-1" />

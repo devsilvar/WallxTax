@@ -170,16 +170,24 @@ export default function CacPay() {
                 {activeApplication.natureOfBusiness ?? 'General Trading'}
               </dd>
             </div>
-            <div className="flex flex-col gap-1 pt-4 pb-1 sm:flex-row sm:items-center sm:justify-between">
-              <dt className="font-semibold text-ink">Total all-in fee</dt>
-              <dd
-                data-testid="cac-checkout-amount"
-                className="font-heading text-xl font-semibold tabular-nums text-ink"
-              >
-                {formatNgn(activeApplication.feeAmount)}
-              </dd>
-            </div>
           </dl>
+
+          <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-ink px-5 py-4 text-white">
+            <div className="space-y-0.5">
+              <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/60">
+                Total all-in fee
+              </p>
+              <p className="text-[11.5px] text-white/60">
+                Covers name check, CAC filing, certificate &amp; status report
+              </p>
+            </div>
+            <p
+              data-testid="cac-checkout-amount"
+              className="font-heading text-[26px] font-semibold leading-tight tabular-nums tracking-[-0.02em] text-white"
+            >
+              {formatNgn(activeApplication.feeAmount)}
+            </p>
+          </div>
 
           {isMockProvider && (
             <p className="mt-4 rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-xs text-ink-muted">

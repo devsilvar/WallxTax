@@ -345,6 +345,10 @@ export default function Inventory() {
         onMarkAsSold={handleMarkAsSold}
         onArchive={handleArchive}
       />
+
+      {/* Seller Customer Reviews & Moderation Panel */}
+      <ReviewsPanel businessId={activeBusiness.id} products={activeProducts} />
+
       {/* Explainer / Onboarding Section */}
       <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-100 rounded-xl p-6">
         <h3 className="text-base font-bold text-gray-900 flex items-center gap-2 mb-2">
@@ -387,9 +391,6 @@ export default function Inventory() {
           </div>
         </div>
       </div>
-
-      {/* Seller Customer Reviews & Moderation Panel */}
-      <ReviewsPanel businessId={activeBusiness.id} />
 
       {/* Archived Products Drawer */}
       <InventoryArchivedDrawer

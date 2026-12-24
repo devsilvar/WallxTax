@@ -105,37 +105,48 @@ export default function CacChat() {
 
   return (
     <div className="print:hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-white px-4 py-3 sm:px-5">
-        <div className="min-w-0">
-          <p className="text-[13px] font-medium text-ink">
-            Questions about your Business Name filing?
-          </p>
-          <p className="text-[12px] text-ink-subtle">
-            Check common answers instantly or message our specialist team in WallXERP.
-          </p>
-        </div>
+      <div className="relative overflow-hidden rounded-2xl bg-ink px-5 py-5 sm:px-6">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-primary-600/25 blur-2xl"
+        />
+        <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 font-heading text-[14px] font-semibold text-white">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+              </span>
+              Stuck or unsure? A real specialist has your back.
+            </p>
+            <p className="mt-1.5 max-w-[46ch] text-[12.5px] leading-relaxed text-gray-300">
+              Get instant answers from the CAC guide, or message the WallXERP
+              team — a human replies, usually within one working day.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/messages"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline bg-white px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          >
-            <span>Message our team</span>
-            <ArrowRight className="h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/messages"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-xs font-medium text-white transition-colors hover:border-white/50 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
+            >
+              <span>Message our team</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
 
-          <button
-            ref={triggerRef}
-            type="button"
-            onClick={() => setOpen((prev) => !prev)}
-            aria-expanded={open}
-            aria-controls="cac-support-dialog"
-            data-testid="cac-chat-trigger"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-primary-200 bg-primary-50/70 px-4 py-2 text-xs font-medium text-primary-800 transition-colors hover:bg-primary-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-          >
-            <MessageSquare className="h-3.5 w-3.5 text-primary-700" aria-hidden="true" />
-            <span>CAC Help</span>
-          </button>
+            <button
+              ref={triggerRef}
+              type="button"
+              onClick={() => setOpen((prev) => !prev)}
+              aria-expanded={open}
+              aria-controls="cac-support-dialog"
+              data-testid="cac-chat-trigger"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-primary-600 px-4 py-2 text-xs font-medium text-white shadow-sm transition-colors hover:bg-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300"
+            >
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>CAC Help</span>
+            </button>
+          </div>
         </div>
       </div>
 

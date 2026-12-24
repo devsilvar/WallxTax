@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import api from '@/lib/axios.ts';
 import MarketplaceProductDetail from '@/pages/public/MarketplaceProductDetail.tsx';
 import MarketplaceProducts from '@/pages/public/MarketplaceProducts.tsx';
@@ -374,5 +374,201 @@ describe('Phase 5 QA Hunter: MarketplaceProductDetail & Feed Rating Badges', () 
     expect(screen.getByText('4.5')).toBeInTheDocument();
     expect(screen.getByText('(12)')).toBeInTheDocument();
     expect(screen.queryByLabelText(/from 0 reviews/)).not.toBeInTheDocument();
+  });
+
+  it('requests limit=7, renders 7 reviews on page 1, and paginates Next/Previous in-place without navigation', async () => {
+    const allEightReviews = Array.from({ length: 8 }, (_, idx) => ({
+      id: `rev-p-${idx + 1}`,
+      productId: 'prod-1',
+      businessId: 'biz-seller-1',
+      reviewerId: `user-${idx + 1}`,
+      rating: 5,
+      comment: `Paginated review comment #${idx + 1}`,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      reviewer: { id: `user-${idx + 1}`, fullName: `Buyer ${idx + 1}` },
+    }));
+
+    vi.mocked(api.get).mockImplementation(async (url: string, cfg?: { params?: { page?: number; limit?: number } }) => {
+      if (url === '/marketplace/products/handcrafted-leather-bag') {
+        return { data: { success: true, data: sampleProduct, relatedProducts: [] } } as Awaited<
+          ReturnType<typeof api.get>
+        >;
+      }
+      if (url === '/marketplace/products/prod-1/reviews') {
+        const page = cfg?.params?.page ?? 1;
+        const limit = cfg?.params?.limit ?? 7;
+        const start = (page - 1) * limit;
+        const slice = allEightReviews.slice(start, start + limit);
+        const totalPages = Math.ceil(allEightReviews.length / limit);
+        return {
+          data: {
+            success: true,
+            data: slice,
+            summary: { ratingAvg: 5, ratingCount: allEightReviews.length },
+            pagination: {
+              page,
+              limit,
+              total: allEightReviews.length,
+              totalPages,
+              hasNext: page < totalPages,
+              hasPrev: page > 1,
+            },
+          },
+        } as Awaited<ReturnType<typeof api.get>>;
+      }
+      throw new Error(`Unexpected GET ${url}`);
+    });
+
+    function LocationProbe() {
+      const loc = useLocation();
+      return <span data-testid="loc-probe">{`${loc.pathname}${loc.search}`}</span>;
+    }
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/marketplace/products/handcrafted-leather-bag']}>
+        <LocationProbe />
+        <Routes>
+          <Route path="/marketplace/products/:slug" element={<MarketplaceProductDetail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Paginated review comment #1')).toBeInTheDocument();
+    });
+
+    expect(api.get).toHaveBeenCalledWith(
+      '/marketplace/products/prod-1/reviews',
+      expect.objectContaining({ params: { page: 1, limit: 7 } })
+    );
+    expect(screen.getAllByText(/Paginated review comment #/)).toHaveLength(7);
+    expect(screen.queryByText('Paginated review comment #8')).not.toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 2 (8 reviews)')).toBeInTheDocument();
+
+    const prevBtn = screen.getByRole('button', { name: /Previous/i });
+    const nextBtn = screen.getByRole('button', { name: /Next/i });
+    expect(prevBtn).toBeDisabled();
+    expect(nextBtn).toBeEnabled();
+
+    await user.click(nextBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText('Paginated review comment #8')).toBeInTheDocument();
+    });
+    expect(api.get).toHaveBeenCalledWith(
+      '/marketplace/products/prod-1/reviews',
+      expect.objectContaining({ params: { page: 2, limit: 7 } })
+    );
+    expect(screen.getAllByText(/Paginated review comment #/)).toHaveLength(1);
+    expect(screen.getByText('Page 2 of 2 (8 reviews)')).toBeInTheDocument();
+    expect(screen.getByTestId('loc-probe')).toHaveTextContent(
+      '/marketplace/products/handcrafted-leather-bag'
+    );
+    expect(screen.getByRole('button', { name: /Next/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Previous/i })).toBeEnabled();
+  });
+
+  it('clamps back to page 1 when deleting the sole review on page 2', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: 'rev-author',
+        email: 'reviewer@e2e.com',
+        fullName: 'Ngozi',
+        role: 'reviewer',
+        isVerified: true,
+        isActive: true,
+        createdAt: new Date().toISOString(),
+      },
+    });
+
+    let deletedLast = false;
+    const baseReviews = Array.from({ length: 7 }, (_, idx) => ({
+      id: `rev-b-${idx + 1}`,
+      productId: 'prod-1',
+      businessId: 'biz-seller-1',
+      reviewerId: `user-b-${idx + 1}`,
+      rating: 5,
+      comment: `First page review ${idx + 1}`,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      reviewer: { id: `user-b-${idx + 1}`, fullName: `Buyer ${idx + 1}` },
+    }));
+    const ownPage2Review = {
+      id: 'rev-own-8',
+      productId: 'prod-1',
+      businessId: 'biz-seller-1',
+      reviewerId: 'rev-author',
+      rating: 4,
+      comment: 'My lone page 2 review',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      reviewer: { id: 'rev-author', fullName: 'Ngozi' },
+    };
+
+    vi.mocked(api.get).mockImplementation(async (url: string, cfg?: { params?: { page?: number; limit?: number } }) => {
+      if (url === '/marketplace/products/handcrafted-leather-bag') {
+        return { data: { success: true, data: sampleProduct, relatedProducts: [] } } as Awaited<
+          ReturnType<typeof api.get>
+        >;
+      }
+      if (url === '/marketplace/products/prod-1/reviews') {
+        const page = cfg?.params?.page ?? 1;
+        const active = deletedLast ? baseReviews : [...baseReviews, ownPage2Review];
+        const limit = cfg?.params?.limit ?? 7;
+        const start = (page - 1) * limit;
+        const totalPages = Math.ceil(active.length / limit) || 1;
+        return {
+          data: {
+            success: true,
+            data: active.slice(start, start + limit),
+            summary: { ratingAvg: 4.9, ratingCount: active.length },
+            pagination: {
+              page,
+              limit,
+              total: active.length,
+              totalPages,
+              hasNext: page < totalPages,
+              hasPrev: page > 1,
+            },
+          },
+        } as Awaited<ReturnType<typeof api.get>>;
+      }
+      throw new Error(`Unexpected GET ${url}`);
+    });
+
+    vi.mocked(api.delete).mockImplementation(async () => {
+      deletedLast = true;
+      return { data: { success: true, data: {} } } as Awaited<ReturnType<typeof api.delete>>;
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/marketplace/products/handcrafted-leather-bag']}>
+        <Routes>
+          <Route path="/marketplace/products/:slug" element={<MarketplaceProductDetail />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('First page review 1')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Next/i }));
+    await waitFor(() => {
+      expect(screen.getByText('My lone page 2 review')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Remove/i }));
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('First page review 1')).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/No customer reviews published yet/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/First page review/)).toHaveLength(7);
   });
 });

@@ -152,4 +152,149 @@ describe('Phase 5 QA Hunter: Seller ReviewsPanel (List, Reply, Flag Modal, Filte
       });
     });
   });
+
+  it('filters by selected productId, resets page to 1, composes with status filter, and omits dropdown when products absent/empty', async () => {
+    const productList = [
+      { id: 'prod-101', name: 'Wireless Keyboard' },
+      { id: 'prod-202', name: 'USB-C Hub' },
+    ];
+
+    vi.mocked(api.get).mockImplementation(async (_url: string, cfg?: { params?: Record<string, unknown> }) => {
+      const p = Number(cfg?.params?.page ?? 1);
+      return {
+        data: {
+          data: [sampleReview],
+          pagination: {
+            page: p,
+            limit: 10,
+            total: 12,
+            totalPages: 2,
+            hasNext: p < 2,
+            hasPrev: p > 1,
+          },
+        },
+      } as Awaited<ReturnType<typeof api.get>>;
+    });
+
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MemoryRouter>
+        <ReviewsPanel businessId="biz-101" products={[]} />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Wireless Keyboard')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('combobox', { name: /Filter reviews by product/i })).not.toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <ReviewsPanel businessId="biz-101" products={productList} />
+      </MemoryRouter>
+    );
+
+    const select = screen.getByRole('combobox', { name: /Filter reviews by product/i });
+    expect(select).toHaveValue('');
+
+    // Advance to page 2 first so we prove selecting a product resets page back to 1
+    await user.click(screen.getByRole('button', { name: /Next/i }));
+    await waitFor(() => {
+      expect(api.get).toHaveBeenLastCalledWith('/marketplace/businesses/biz-101/reviews', {
+        params: { page: 2, limit: 10 },
+        signal: expect.any(AbortSignal),
+      });
+    });
+
+    await user.selectOptions(select, 'prod-202');
+    await waitFor(() => {
+      expect(api.get).toHaveBeenLastCalledWith('/marketplace/businesses/biz-101/reviews', {
+        params: { page: 1, limit: 10, productId: 'prod-202' },
+        signal: expect.any(AbortSignal),
+      });
+    });
+
+    // Composes with flagged tab
+    await user.click(screen.getByRole('button', { name: /flagged/i }));
+    await waitFor(() => {
+      expect(api.get).toHaveBeenLastCalledWith('/marketplace/businesses/biz-101/reviews', {
+        params: { page: 1, limit: 10, flagged: true, productId: 'prod-202' },
+        signal: expect.any(AbortSignal),
+      });
+    });
+
+    // Resetting back to "All products" removes productId param
+    await user.selectOptions(select, '');
+    await waitFor(() => {
+      expect(api.get).toHaveBeenLastCalledWith('/marketplace/businesses/biz-101/reviews', {
+        params: { page: 1, limit: 10, flagged: true },
+        signal: expect.any(AbortSignal),
+      });
+    });
+  });
+
+  it('resets page and filters when switching businessId and surfaces 403 isolation error without leaking reviews', async () => {
+    vi.mocked(api.get).mockImplementation(async (url: string) => {
+      if (url.includes('biz-foreign')) {
+        throw { response: { status: 403, data: { error: { message: 'Access denied to this business' } } } };
+      }
+      return {
+        data: {
+          data: [sampleReview],
+          pagination: { page: 1, limit: 10, total: 12, totalPages: 2, hasNext: true, hasPrev: false },
+        },
+      } as Awaited<ReturnType<typeof api.get>>;
+    });
+
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MemoryRouter>
+        <ReviewsPanel
+          businessId="biz-101"
+          products={[{ id: 'prod-101', name: 'Wireless Keyboard' }]}
+        />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Wireless Keyboard')).toBeInTheDocument();
+    });
+
+    await user.selectOptions(screen.getByRole('combobox', { name: /Filter reviews by product/i }), 'prod-101');
+    await user.click(screen.getByRole('button', { name: /flagged/i }));
+    await waitFor(() => {
+      expect(api.get).toHaveBeenLastCalledWith('/marketplace/businesses/biz-101/reviews', {
+        params: { page: 1, limit: 10, flagged: true, productId: 'prod-101' },
+        signal: expect.any(AbortSignal),
+      });
+    });
+
+    // Switch to Seller's second business -> filter/productFilter/page must reset immediately
+    rerender(
+      <MemoryRouter>
+        <ReviewsPanel
+          businessId="biz-202"
+          products={[{ id: 'prod-999', name: 'Desk Lamp' }]}
+        />
+      </MemoryRouter>
+    );
+    await waitFor(() => {
+      expect(api.get).toHaveBeenLastCalledWith('/marketplace/businesses/biz-202/reviews', {
+        params: { page: 1, limit: 10 },
+        signal: expect.any(AbortSignal),
+      });
+    });
+    expect(screen.getByRole('combobox', { name: /Filter reviews by product/i })).toHaveValue('');
+
+    // Foreign business returns 403 -> alert shown, zero review items rendered
+    rerender(
+      <MemoryRouter>
+        <ReviewsPanel businessId="biz-foreign" />
+      </MemoryRouter>
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('Access denied to this business');
+    });
+    expect(screen.queryByText('Fast shipping, slight dent on box.')).not.toBeInTheDocument();
+  });
 });

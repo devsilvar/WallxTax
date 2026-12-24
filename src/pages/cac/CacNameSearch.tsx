@@ -20,7 +20,6 @@ import { useCacStore } from '@/stores/cac.store.ts';
 import CacDossierHeader from '@/components/cac/CacDossierHeader.tsx';
 import {
   DEFAULT_NATURE_OF_BUSINESS_CATALOG,
-  SAMPLE_SEARCH_PRESETS,
   evaluateClientNamePrecheck,
 } from '@/components/cac/cacData.ts';
 import { validateProposedBusinessName } from '@/components/cac/cacValidation.ts';
@@ -89,7 +88,6 @@ export default function CacNameSearch() {
   );
 
   const feeAmount = config?.feeAmount ?? 35000;
-  const isMockProvider = (config?.provider ?? 'mock') === 'mock';
 
   async function runSearch(targetName: string) {
     setFormError(null);
@@ -254,28 +252,6 @@ export default function CacNameSearch() {
             )}
           </div>
 
-          {isMockProvider && (
-            <div className="space-y-1.5 border-t border-hairline pt-3">
-              <p className="text-[11.5px] text-ink-subtle">Try sample checks:</p>
-              <div className="flex flex-wrap gap-1.5">
-                {SAMPLE_SEARCH_PRESETS.map((preset) => (
-                  <button
-                    key={preset.proposedName}
-                    type="button"
-                    onClick={() => {
-                      setProposedName(preset.proposedName);
-                      void runSearch(preset.proposedName);
-                    }}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-xs text-ink-muted transition-colors hover:border-hairline-strong hover:bg-gray-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                  >
-                    <span>{preset.label}</span>
-                    <span className="text-[11px] text-ink-subtle">· {preset.tag}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {formError && (
             <div
               role="alert"
@@ -338,7 +314,7 @@ export default function CacNameSearch() {
 
               <div className="divide-y divide-hairline rounded-xl border border-hairline text-xs">
                 <div className="flex items-start gap-3 p-4">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                  <CheckCircle2 className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-emerald-100 p-2 text-emerald-700" aria-hidden="true" />
                   <div>
                     <p className="font-semibold text-ink">Clear to Reserve</p>
                     <p className="mt-0.5 text-ink-muted">
@@ -347,7 +323,7 @@ export default function CacNameSearch() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3 p-4">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-600" aria-hidden="true" />
+                  <AlertTriangle className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-warning-100 p-2 text-warning-700" aria-hidden="true" />
                   <div>
                     <p className="font-semibold text-ink">Proceed with Caution</p>
                     <p className="mt-0.5 text-ink-muted">
@@ -356,7 +332,7 @@ export default function CacNameSearch() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3 p-4">
-                  <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-600" aria-hidden="true" />
+                  <XCircle className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-danger-100 p-2 text-danger-700" aria-hidden="true" />
                   <div>
                     <p className="font-semibold text-ink">Unavailable</p>
                     <p className="mt-0.5 text-ink-muted">
@@ -379,11 +355,11 @@ export default function CacNameSearch() {
               >
                 <div className="flex items-start gap-3">
                   {searchResult.verdict === 'available' ? (
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+                    <CheckCircle2 className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-emerald-700" aria-hidden="true" />
                   ) : searchResult.verdict === 'caution' ? (
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-700" aria-hidden="true" />
+                    <AlertTriangle className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-warning-700" aria-hidden="true" />
                   ) : (
-                    <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-700" aria-hidden="true" />
+                    <XCircle className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-danger-700" aria-hidden="true" />
                   )}
 
                   <div className="min-w-0 flex-1">

@@ -166,7 +166,7 @@ export function buildNavSections(t: TFunction<'nav'>): NavSection[] {
         },
         {
           to: '/disputes',
-          label: t('Log An Issue', { defaultValue: 'Disputes' }),
+          label: t('Complaint', { defaultValue: 'Complaint' }),
           icon: LifeBuoy,
         },
         {

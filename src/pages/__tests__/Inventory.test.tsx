@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import api from '@/lib/axios.ts';
 import Inventory from '@/pages/Inventory.tsx';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useMarketplaceStore } from '@/stores/marketplace.store.ts';
@@ -153,6 +155,13 @@ describe('Inventory page in-app dialogs & banners (no blocking alert/confirm)', 
       error: null,
       fetchCategories: vi.fn().mockResolvedValue(DEFAULT_MARKETPLACE_CATEGORIES),
     });
+
+    vi.spyOn(api, 'get').mockResolvedValue({
+      data: {
+        data: [],
+        pagination: { page: 1, limit: 10, total: 0, totalPages: 1, hasNext: false, hasPrev: false },
+      },
+    } as Awaited<ReturnType<typeof api.get>>);
   });
 
   afterEach(() => {
@@ -264,5 +273,40 @@ describe('Inventory page in-app dialogs & banners (no blocking alert/confirm)', 
       expect(submitMock).toHaveBeenCalledTimes(2);
     });
     expect(createMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders Seller ReviewsPanel above the onboarding cards and feeds activeProducts to its product filter', async () => {
+    const archivedListing: MarketplaceProduct = {
+      ...approvedListing,
+      id: 'prod_archived_1',
+      name: 'Archived Vintage Kettle',
+      slug: 'archived-vintage-kettle',
+      status: 'archived',
+    };
+
+    useMarketplaceStore.setState({
+      products: [lowScoreDraft, approvedListing, archivedListing],
+    });
+
+    render(
+      <MemoryRouter>
+        <Inventory />
+      </MemoryRouter>
+    );
+
+    const reviewsHeading = await screen.findByRole('heading', { name: /Customer Product Reviews/i });
+    const onboardingHeading = screen.getByRole('heading', {
+      name: /How WallX Marketplace Syndication Works/i,
+    });
+
+    // ReviewsPanel must appear before the onboarding/"how it works" cards in DOM order
+    expect(
+      reviewsHeading.compareDocumentPosition(onboardingHeading) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).not.toBe(0);
+
+    // Product filter dropdown receives activeProducts (draft + approved), excluding archived
+    const productSelect = screen.getByRole('combobox', { name: /Filter reviews by product/i });
+    const optionLabels = Array.from(productSelect.querySelectorAll('option')).map((o) => o.textContent);
+    expect(optionLabels).toEqual(['All products', 'Minimal Ceramic Mug', 'Handwoven Raffia Basket']);
   });
 });
