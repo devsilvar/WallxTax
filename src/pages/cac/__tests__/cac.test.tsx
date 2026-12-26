@@ -274,7 +274,7 @@ describe('CAC Business Name Registration Flow', () => {
     const nameInput = screen.getByPlaceholderText(/Kolawole Fresh Foods Enterprises/i);
     await user.type(nameInput, 'Zion Holdings Ltd');
 
-    expect(screen.getByRole('status')).toHaveTextContent('Limited / PLC / LLC Suffix');
+    expect(screen.getByRole('status')).toHaveTextContent(/corporate suffixes/i);
 
     await user.click(screen.getByTestId('cac-search-submit'));
 
@@ -455,27 +455,26 @@ describe('CAC Business Name Registration Flow', () => {
       approvedAt: '2026-12-21T12:00:00.000Z',
     });
 
+    let servedApp: typeof queriedApp = queriedApp;
     apiMock.get.mockImplementation((url: string) => {
       if (url === '/cac/config') {
         return Promise.resolve({ data: { success: true, data: MOCK_CONFIG } });
       }
       if (url === '/cac/applications/cac-track-1') {
-        return Promise.resolve({ data: { success: true, data: queriedApp } });
+        return Promise.resolve({ data: { success: true, data: servedApp } });
       }
       return Promise.resolve({ data: { success: true, data: [] } });
     });
 
     apiMock.post.mockImplementation((url: string) => {
       if (url === '/cac/applications/cac-track-1/resubmit') {
+        servedApp = approvedApp;
         return Promise.resolve({
           data: {
             success: true,
-            data: { ...queriedApp, status: 'submitted', queryReason: null },
+            data: approvedApp,
           },
         });
-      }
-      if (url === '/cac/applications/cac-track-1/mock-transition') {
-        return Promise.resolve({ data: { success: true, data: approvedApp } });
       }
       return Promise.resolve({ data: { success: true, data: null } });
     });
@@ -512,8 +511,6 @@ describe('CAC Business Name Registration Flow', () => {
         }),
       );
     });
-
-    await user.click(await screen.findByTestId('cac-sim-approve-btn'));
 
     const certSheet = await screen.findByTestId('cac-certificate-sheet');
     expect(certSheet).toHaveTextContent('BN-7842109');
@@ -599,7 +596,7 @@ describe('CAC Business Name Registration Flow', () => {
       'Nothing needed from you right now',
     );
     expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Reviewing');
-    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Preparing');
+    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Processing');
     expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Certificate');
     expect(screen.queryByTestId('cac-sim-approve-btn')).not.toBeInTheDocument();
   });
@@ -682,7 +679,7 @@ describe('CAC Business Name Registration Flow', () => {
     await user.click(screen.getByTestId('cac-step3-next'));
     expect(await screen.findByTestId('cac-wizard-step-4')).toBeInTheDocument();
     await user.click(screen.getByTestId('cac-attest-checkbox'));
-    await user.click(screen.getByTestId('cac-submit-dossier-btn'));
+    await user.click(screen.getByTestId('cac-submit-button'));
 
     await waitFor(() => {
       expect(apiMock.post).toHaveBeenCalledWith(

@@ -1,19 +1,16 @@
 @import "tailwindcss";
 
 /* ─── Latin-only font subsets (removes Cyrillic/Greek/Vietnamese = 50% fewer files) ─── */
-/* Montserrat: 400 (Regular for subscription body) and 600 (SemiBold) */
+/* Montserrat: single brand typeface across the whole app — 400/500/600/700 */
 @import "@fontsource/montserrat/latin-400.css";
+@import "@fontsource/montserrat/latin-500.css";
 @import "@fontsource/montserrat/latin-600.css";
-
-/* Inter: 400 (Regular), 500 (Medium), 600 (SemiBold) - core UI weights */
-@import "@fontsource/inter/latin-400.css";
-@import "@fontsource/inter/latin-500.css";
-@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/montserrat/latin-700.css";
 
 @theme {
   --font-heading: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-body: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
   --color-primary-50: #faf5ff;
   --color-primary-100: #f3e8ff;
@@ -95,8 +92,34 @@
   }
 
   p, td, th, li, label, input, textarea, select {
-    font-family: var(--font-body);
+    font-family: var(--font-sans);
   }
+}
+
+/* Brand surfaces (CAC flow, sidebar, auth): keep labels, inputs, helper
+   text, and buttons on Montserrat with roomier line-height. :where() keeps
+   specificity at zero so component utilities win. */
+.type-brand,
+.type-brand :where(p, li, label, input, textarea, select, button, span, a, td, th, div, h1, h2, h3, h4) {
+  font-family: var(--font-heading);
+}
+
+.type-brand :where(p) {
+  line-height: 1.65;
+  letter-spacing: 0.006em;
+}
+
+.type-brand :where(label) {
+  letter-spacing: 0.01em;
+}
+
+.type-brand :where(input, textarea, select) {
+  letter-spacing: 0.01em;
+}
+
+/* Reference codes and tabular figures keep their monospace voice */
+.type-brand .font-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 @media print {

@@ -6,6 +6,9 @@ import type {
   CacStatus,
 } from '@/types/index.ts';
 
+export const WALLX_WHATSAPP_URL =
+  'https://wa.me/2348147490832?text=Hello%20WallXERP%2C%20I%20need%20help%20with%20my%20CAC%20Business%20Name%20filing.';
+
 export const NIGERIAN_STATES: readonly string[] = [
   'Abia',
   'Adamawa',
@@ -219,7 +222,7 @@ export const CAC_STATUS_META: Record<CacStatus, CacStatusMeta> = {
     label: 'With our specialist',
     shortLabel: 'With specialist',
     headline: 'With our specialist',
-    summary: 'Our CAC specialist is reviewing your details personally and preparing your registration. Expected time: 1–2 working days. Nothing needed from you right now.',
+    summary: 'Our CAC specialist is reviewing your details personally and preparing your registration. Expected time: 5–7 working days. Nothing needed from you right now.',
     badgeClass: 'bg-primary-50 text-primary-800 border-primary-200',
     dotClass: 'bg-primary-600',
   },
@@ -349,7 +352,7 @@ export function getCacFaqTopics(feeAmount: number): CacFaqTopic[] {
       id: 'how-long',
       title: 'How long does registration take?',
       answer:
-        'Every filing is reviewed by a real person, not a bot. Once you submit your details and 3 uploads, our specialist typically finishes review and CAC preparation within 1–2 working days.',
+        'Every filing is reviewed by a real person, not a bot. Once you submit your details and 3 uploads, our specialist typically finishes review and CAC preparation within 5–7 working days.',
     },
     {
       id: 'upfront-fee',
@@ -426,7 +429,7 @@ export function resolveCacChatReply(
     if (targetApp.status === 'submitted') {
       return {
         title: `${targetApp.proposedName} · With our specialist`,
-        body: 'Nothing is needed from you right now. Our CAC specialist reviews every filing personally (usually 1–2 working days).',
+        body: 'Nothing is needed from you right now. Our CAC specialist reviews every filing personally (usually 5–7 working days).',
         ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };
@@ -466,7 +469,7 @@ export function resolveCacChatReply(
     q.includes('slow')
   ) {
     return {
-      title: 'Expected timeline: 1–2 working days',
+      title: 'Expected timeline: 5–7 working days',
       body: 'Every filing is reviewed by a real specialist rather than an automated script. We email you and post to Messages in WallXERP the moment your filing is approved or if anything needs a tweak.',
       ctaLabel: targetApp ? 'Check Messages' : undefined,
       ctaTo: targetApp ? '/messages' : undefined,
@@ -513,9 +516,62 @@ export function resolveCacChatReply(
   }
 
   return {
-    title: 'WallXERP CAC Support',
-    body: `Registration costs ${formattedFee} all-in and is reviewed personally in 1–2 working days. Ask about documents, review times, or your current status — or reach our team directly in Messages.`,
-    ctaLabel: 'Open Messages',
-    ctaTo: '/messages',
+    title: 'Let us help on WhatsApp',
+    body: `That question is not covered here yet. Registration costs ${formattedFee} all-in and is reviewed personally in 5–7 working days — but for anything else, message our team on WhatsApp and a specialist will reply shortly.`,
+    ctaLabel: 'Message us on WhatsApp',
+    ctaTo: WALLX_WHATSAPP_URL,
   };
 }
+
+export interface CacNameGuideRule {
+  id: string;
+  rule: string;
+  detail: string;
+}
+
+export const CAC_NAME_GUIDE_RULES: readonly CacNameGuideRule[] = [
+  {
+    id: 'unique-word',
+    rule: 'Start with a unique word',
+    detail: 'A coined word, your own name, or an unusual combination — this is what makes a name approvable.',
+  },
+  {
+    id: 'add-what-you-do',
+    rule: 'Add what you do',
+    detail: 'Like "Zumora Foods" or "Adekemi Tailoring Services" — distinctive word first, trade second.',
+  },
+  {
+    id: 'avoid-generic',
+    rule: 'Avoid generic names',
+    detail: 'Names like "Best Business Ventures" blend into thousands already on the register.',
+  },
+  {
+    id: 'no-copying',
+    rule: "Don't copy or tweak an existing name",
+    detail:
+      'Changing a spelling or adding "Nigeria" may not be enough — CAC can reject names that closely resemble an existing one.',
+  },
+  {
+    id: 'restricted-words',
+    rule: 'Avoid restricted words',
+    detail:
+      'Federal, National, Regional, State, Government, Cooperative, Group and Holding need CAC\'s written consent.',
+  },
+  {
+    id: 'no-brand',
+    rule: "Don't use another company's brand",
+    detail: 'Borrowed trademarks get rejected and can carry legal liability.',
+  },
+  {
+    id: 'no-misleading',
+    rule: "Don't mislead",
+    detail:
+      'No words suggesting you are a bank, university, or government body if you are not one.',
+  },
+];
+
+export const CAC_NAME_GUIDE_EXAMPLES: readonly { weak: string; better: string }[] = [
+  { weak: 'Global Ventures', better: 'Tovira Global Ventures' },
+  { weak: 'National Food Hub', better: 'Kemvora Food Hub' },
+  { weak: 'Dangotee Stores', better: 'Your own distinctive word + Stores' },
+];

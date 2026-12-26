@@ -20,7 +20,6 @@ export default function CacPay() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
-  const config = useCacStore((s) => s.config);
   const activeApplication = useCacStore((s) => s.activeApplication);
   const detailLoading = useCacStore((s) => s.detailLoading);
   const detailError = useCacStore((s) => s.detailError);
@@ -116,10 +115,8 @@ export default function CacPay() {
     );
   }
 
-  const isMockProvider = (config?.provider ?? 'mock') === 'mock';
-
   return (
-    <div>
+    <div className="type-brand">
       <CacDossierHeader
         currentStage={2}
         title="One-Time Registration Payment"
@@ -188,12 +185,6 @@ export default function CacPay() {
               {formatNgn(activeApplication.feeAmount)}
             </p>
           </div>
-
-          {isMockProvider && (
-            <p className="mt-4 rounded-xl border border-hairline bg-canvas px-3.5 py-2.5 text-xs text-ink-muted">
-              Sandbox mode active — clicking pay confirms your test payment immediately so you can try the form, uploads, and specialist review.
-            </p>
-          )}
 
           {payError && (
             <div

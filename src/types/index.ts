@@ -1908,6 +1908,7 @@ export interface CacApplication {
   entityType: CacEntityType;
   proposedName: string;
   alternateName?: string | null;
+  alternateName2?: string | null;
   natureOfBusiness: string | null;
   status: CacStatus;
   avCode: string | null;

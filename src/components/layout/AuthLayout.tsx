@@ -14,54 +14,14 @@ import {
 import OptimizedLogo from '@/components/ui/OptimizedLogo.tsx';
 
 const highlights = [
-  {
-    icon: TrendingUp,
-    title: 'Real-Time Business Management',
-    circleStyle:
-      'border-2 border-emerald-400/50 bg-gradient-to-br from-emerald-500/20 to-teal-500/10 text-emerald-300 shadow-[0_0_14px_rgba(52,211,153,0.3)] ring-1 ring-emerald-300/30 group-hover:shadow-[0_0_22px_rgba(52,211,153,0.5)] group-hover:border-emerald-300',
-  },
-  {
-    icon: Zap,
-    title: 'Fast Tax Calculation',
-    circleStyle:
-      'border-2 border-amber-400/50 bg-gradient-to-br from-amber-500/20 to-orange-500/10 text-amber-300 shadow-[0_0_14px_rgba(251,191,36,0.3)] ring-1 ring-amber-300/30 group-hover:shadow-[0_0_22px_rgba(251,191,36,0.5)] group-hover:border-amber-300',
-  },
-  {
-    icon: Receipt,
-    title: 'Sales & Expense Mgt',
-    circleStyle:
-      'border-2 border-rose-400/50 bg-gradient-to-br from-rose-500/20 to-pink-500/10 text-rose-300 shadow-[0_0_14px_rgba(251,113,133,0.3)] ring-1 ring-rose-300/30 group-hover:shadow-[0_0_22px_rgba(251,113,133,0.5)] group-hover:border-rose-300',
-  },
-  {
-    icon: HandCoins,
-    title: 'Debtors Mgt',
-    circleStyle:
-      'border-2 border-sky-400/50 bg-gradient-to-br from-sky-500/20 to-indigo-500/10 text-sky-300 shadow-[0_0_14px_rgba(56,189,248,0.3)] ring-1 ring-sky-300/30 group-hover:shadow-[0_0_22px_rgba(56,189,248,0.5)] group-hover:border-sky-300',
-  },
-  {
-    icon: FileText,
-    title: 'e-Invoice/Receipts',
-    circleStyle:
-      'border-2 border-violet-400/50 bg-gradient-to-br from-violet-500/20 to-purple-500/10 text-violet-300 shadow-[0_0_14px_rgba(167,139,250,0.3)] ring-1 ring-violet-300/30 group-hover:shadow-[0_0_22px_rgba(167,139,250,0.5)] group-hover:border-violet-300',
-  },
-  {
-    icon: BarChart3,
-    title: 'CRM and Business Performance Reporting Tool',
-    circleStyle:
-      'border-2 border-orange-400/50 bg-gradient-to-br from-orange-500/20 to-amber-500/10 text-orange-300 shadow-[0_0_14px_rgba(251,146,60,0.3)] ring-1 ring-orange-300/30 group-hover:shadow-[0_0_22px_rgba(251,146,60,0.5)] group-hover:border-orange-300',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Data Encryption Security',
-    circleStyle:
-      'border-2 border-cyan-400/50 bg-gradient-to-br from-cyan-500/20 to-blue-500/10 text-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.3)] ring-1 ring-cyan-300/30 group-hover:shadow-[0_0_22px_rgba(34,211,238,0.5)] group-hover:border-cyan-300',
-  },
-  {
-    icon: BadgeCheck,
-    title: 'A.I Powered Virtual CFO',
-    circleStyle:
-      'border-2 border-fuchsia-400/50 bg-gradient-to-br from-fuchsia-500/20 to-purple-500/10 text-fuchsia-300 shadow-[0_0_14px_rgba(232,121,249,0.3)] ring-1 ring-fuchsia-300/30 group-hover:shadow-[0_0_22px_rgba(232,121,249,0.5)] group-hover:border-fuchsia-300',
-  },
+  { icon: TrendingUp, title: 'Real-Time Business Management' },
+  { icon: Zap, title: 'Fast Tax Calculation' },
+  { icon: Receipt, title: 'Sales & Expense Mgt' },
+  { icon: HandCoins, title: 'Debtors Mgt' },
+  { icon: FileText, title: 'e-Invoice/Receipts' },
+  { icon: BarChart3, title: 'CRM and Business Performance Reporting Tool' },
+  { icon: ShieldCheck, title: 'Data Encryption Security' },
+  { icon: BadgeCheck, title: 'A.I Powered Virtual CFO' },
 ];
 
 export default function AuthLayout() {
@@ -72,14 +32,17 @@ export default function AuthLayout() {
   }, [location.pathname]);
 
   return (
-    <div className='min-h-screen min-h-dvh w-full flex flex-col lg:flex-row bg-gray-50/70'>
+    <div className='type-brand min-h-screen min-h-dvh w-full flex flex-col lg:flex-row bg-gray-50/70'>
       {/* Left panel — branding & value proposition (strictly 55% width on desktop, joined in whole-page flow) */}
-      <div className='hidden lg:flex lg:w-[55%] min-h-screen min-h-dvh relative overflow-hidden bg-gradient-to-br from-violet-600 via-purple-700 to-indigo-950 flex-col justify-between p-8 xl:p-12 2xl:p-16'>
-        {/* Background ambient accents */}
-        <div className='absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_20%_0%,rgba(168,85,247,0.35),transparent)] pointer-events-none' />
-        <div className='absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_80%_100%,rgba(99,102,241,0.25),transparent)] pointer-events-none' />
-        <div className='absolute top-20 -left-20 w-80 h-80 bg-purple-400/20 rounded-full blur-[110px] pointer-events-none' />
-        <div className='absolute bottom-20 right-0 w-96 h-96 bg-indigo-400/15 rounded-full blur-[120px] pointer-events-none' />
+      <div className='hidden lg:flex lg:w-[55%] min-h-screen min-h-dvh relative overflow-hidden flex-col justify-between p-8 xl:p-12 2xl:p-16' style={{ background: '#31117f', background: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)' }}>
+        {/* Quiet dot-grid texture — single authored surface treatment */}
+        <div
+          className='absolute inset-0 opacity-[0.35] pointer-events-none'
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1px)',
+            backgroundSize: '22px 22px',
+          }}
+        />
 
         {/* Content container */}
         <div className='relative z-10 flex flex-col justify-between h-full w-full max-w-xl xl:max-w-2xl mx-auto'>
@@ -100,7 +63,7 @@ export default function AuthLayout() {
           {/* Center: Hero Messaging & Highlights */}
           <div className='my-auto py-5 xl:py-7'>
             {/* Status indicator badge */}
-            <div className='inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-purple-100 text-xs font-semibold tracking-wide shadow-sm w-fit mb-4 xl:mb-5'>
+            <div className='inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-violet-100/90 text-xs font-semibold tracking-wide w-fit mb-4 xl:mb-5'>
               <span className='h-2 w-2 rounded-full bg-emerald-400 animate-pulse' />
               <span>Endorsed By Various Business Support Groups</span>
             </div>
@@ -108,32 +71,30 @@ export default function AuthLayout() {
             <h2 className='text-3xl sm:text-4xl xl:text-[42px] 2xl:text-5xl font-bold text-white leading-[1.15] tracking-tight'>
               Seamless Business
               <br />
-              <span className='bg-gradient-to-r from-purple-200 via-white to-purple-100 bg-clip-text text-transparent'>
                 Compliance Tools for SMBs.
-              </span>
             </h2>
 
-            <p className='mt-3 xl:mt-4 max-w-lg font-body text-sm xl:text-base text-purple-100/80 leading-relaxed'>
+            <p className='mt-3 xl:mt-4 max-w-lg text-sm xl:text-base text-violet-100/70 leading-relaxed'>
               Join thousands of African SMEs managing sales, computing accurate
               tax liabilities, and staying penalty-free with confidence.
             </p>
 
             {/* Core Features — Clean, boxless, neatly aligned icon + title */}
             <div className='mt-6 xl:mt-8 grid grid-cols-1 sm:grid-cols-2 gap-x-6 xl:gap-x-7 gap-y-3 xl:gap-y-3.5'>
-              {highlights.map(({ icon: Icon, title, circleStyle }) => (
+              {highlights.map(({ icon: Icon, title }) => (
                 <div
                   key={title}
-                  className='group flex items-center gap-3 xl:gap-3.5 py-0.5 cursor-default transition-transform duration-200'
+                  className='flex items-center gap-3 xl:gap-3.5 py-0.5'
                 >
                   <div
-                    className={`flex h-10 w-10 xl:h-11 xl:w-11 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition-all duration-300 group-hover:scale-110 ${circleStyle}`}
+                    className='flex h-10 w-10 xl:h-11 xl:w-11 shrink-0 items-center justify-center rounded-full bg-white/5 ring-1 ring-white/10 text-violet-300'
                   >
                     <Icon
                       className='h-4.5 w-4.5 xl:h-5 xl:w-5'
                       strokeWidth={2.2}
                     />
                   </div>
-                  <span className='font-semibold text-white text-[13px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[15px] tracking-tight group-hover:text-purple-100 transition-colors leading-snug'>
+                  <span className='font-semibold text-white text-[13px] sm:text-[13.5px] xl:text-[14px] 2xl:text-[15px] tracking-tight leading-snug'>
                     {title}
                   </span>
                 </div>
@@ -141,13 +102,11 @@ export default function AuthLayout() {
             </div>
 
             {/* 60-Day Free Trial Callout */}
-            <div className='mt-6 xl:mt-7 relative overflow-hidden rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 px-4 py-3 xl:px-5 xl:py-4 shadow-[0_8px_32px_rgba(0,0,0,0.12)] ring-1 ring-white/10'>
-              <div className='absolute -right-6 -top-6 h-20 w-20 rounded-full bg-fuchsia-400/20 blur-2xl pointer-events-none' />
-              <div className='absolute -bottom-6 -left-6 h-16 w-16 rounded-full bg-violet-400/20 blur-xl pointer-events-none' />
+            <div className='mt-6 xl:mt-7 rounded-2xl bg-white/5 border border-white/10 px-4 py-3 xl:px-5 xl:py-4'>
               <div className='relative flex items-center justify-between gap-3'>
                 <div className='flex items-center gap-2.5'>
-                  <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400 to-orange-500 shadow-[0_0_16px_rgba(251,191,36,0.4)] ring-1 ring-amber-300/40'>
-                    <span className='text-sm font-black text-white leading-none'>
+                  <span className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400/15 ring-1 ring-amber-300/30'>
+                    <span className='text-sm font-black text-amber-300 leading-none'>
                       60
                     </span>
                   </span>
@@ -155,28 +114,28 @@ export default function AuthLayout() {
                     <p className='text-[13px] xl:text-sm font-extrabold text-white tracking-tight leading-snug'>
                       60-Day Free Trial
                     </p>
-                    <p className='text-[11px] text-purple-200/70 font-medium leading-tight mt-0.5'>
+                    <p className='text-[11px] text-violet-100/60 font-medium leading-tight mt-0.5'>
                       Full access · No credit card · Zero risk
                     </p>
                   </div>
                 </div>
-                <span className='shrink-0 rounded-full bg-emerald-400/20 border border-emerald-300/30 px-2.5 py-1 text-[10px] font-bold text-emerald-300 tracking-wide uppercase'>
+                <span className='shrink-0 rounded-full bg-emerald-400/10 border border-emerald-300/30 px-2.5 py-1 text-[10px] font-bold text-emerald-300 tracking-wide uppercase'>
                   FREE
                 </span>
               </div>
             </div>
 
             {/* SME Trust metrics bar */}
-            <div className='mt-5 xl:mt-6 pt-5 xl:pt-6 border-t border-white/10 flex flex-wrap items-center gap-4 sm:gap-6 text-purple-200/80 text-xs sm:text-sm font-medium'>
+            <div className='mt-5 xl:mt-6 pt-5 xl:pt-6 border-t border-white/10 flex flex-wrap items-center gap-4 sm:gap-6 text-violet-100/60 text-xs sm:text-sm font-medium'>
               <span className='flex items-center gap-1.5'>
                 <span className='text-white font-bold'>₦700M+</span> Volume
                 Tracked
               </span>
-              <span className='h-1 w-1 rounded-full bg-purple-300/40 hidden sm:inline-block' />
+              <span className='h-1 w-1 rounded-full bg-white/20 hidden sm:inline-block' />
               <span className='flex items-center gap-1.5'>
                 <span className='text-white font-bold'>100%</span> NRS Compliant
               </span>
-              <span className='h-1 w-1 rounded-full bg-purple-300/40 hidden sm:inline-block' />
+              <span className='h-1 w-1 rounded-full bg-white/20 hidden sm:inline-block' />
               <span className='flex items-center gap-1.5'>
                 <span className='text-white font-bold'>&lt; 5 min</span> Filing
                 Time
@@ -186,12 +145,12 @@ export default function AuthLayout() {
 
           {/* Bottom Footer */}
           <div className='flex items-center justify-between pt-6 border-t border-white/10 shrink-0'>
-            <p className='font-body text-xs text-purple-200/60'>
+            <p className='text-xs text-violet-100/50'>
               &copy; {new Date().getFullYear()} WallXERP by WallX. Built for
               Nigerian businesses.
             </p>
-            <div className='hidden xl:flex items-center gap-2 text-xs text-purple-200/60'>
-              <Lock className='h-3.5 w-3.5 text-purple-300' />
+            <div className='hidden xl:flex items-center gap-2 text-xs text-violet-100/50'>
+              <Lock className='h-3.5 w-3.5 text-violet-200/60' />
               <span>Bank-grade 256-bit encryption</span>
             </div>
           </div>
@@ -212,7 +171,7 @@ export default function AuthLayout() {
               fetchPriority='high'
             />
           </Link>
-          <p className='mt-3 font-body text-sm text-gray-500'>
+          <p className='mt-3 text-sm text-gray-500'>
             Simple tax management for African businesses
           </p>
         </div>
@@ -224,7 +183,7 @@ export default function AuthLayout() {
 
         {/* Mobile footer note */}
         <div className='mt-8 lg:hidden text-center shrink-0'>
-          <p className='text-xs text-gray-400 font-body'>
+          <p className='text-xs text-gray-500'>
             &copy; {new Date().getFullYear()} WallXERP by WallX
           </p>
         </div>

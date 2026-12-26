@@ -13,7 +13,7 @@ const JOURNEY_FLOW = [
   { title: 'Name check', detail: 'free, ~2 minutes' },
   { title: 'One payment', detail: 'holds your name' },
   { title: 'Simple form', detail: 'details + 3 photos' },
-  { title: 'Certificate', detail: '1–2 working days' },
+  { title: 'Certificate', detail: '5–7 working days' },
 ] as const;
 
 export default function CacLanding() {
@@ -143,7 +143,7 @@ export default function CacLanding() {
             />
           </div>
           <figcaption className="mt-3 text-center text-xs leading-relaxed text-ink-subtle">
-            A real CAC certificate — issued to you within 1–2 working days.
+            A real CAC certificate — issued to you within 5–7 working days.
           </figcaption>
         </figure>
       </section>

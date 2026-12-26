@@ -124,8 +124,8 @@ const SPECIALIST_STEPS = [
     detail: 'Checking your details & uploads',
   },
   {
-    key: 'preparing',
-    label: 'Preparing',
+    key: 'processing',
+    label: 'Processing',
     detail: 'Lodging your Business Name with CAC',
   },
   {
@@ -139,7 +139,6 @@ export default function CacTracking() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const config = useCacStore((s) => s.config);
   const applications = useCacStore((s) => s.applications);
   const listLoading = useCacStore((s) => s.listLoading);
   const listError = useCacStore((s) => s.listError);
@@ -150,7 +149,6 @@ export default function CacTracking() {
   const fetchApplications = useCacStore((s) => s.fetchApplications);
   const fetchApplication = useCacStore((s) => s.fetchApplication);
   const resubmitApplication = useCacStore((s) => s.resubmitApplication);
-  const mockTransition = useCacStore((s) => s.mockTransition);
   const downloadOfficialDocument = useCacStore((s) => s.downloadOfficialDocument);
 
   const hydratedQueryRef = useRef<string | null>(null);
@@ -160,10 +158,6 @@ export default function CacTracking() {
   const [amendedState, setAmendedState] = useState('Lagos');
   const [resolutionNote, setResolutionNote] = useState('');
   const [resubmitting, setResubmitting] = useState(false);
-  const [simulating, setSimulating] = useState(false);
-  const [simQueryReason, setSimQueryReason] = useState(
-    'Your signature photo looks faint — upload a darker copy on white paper or add your suite number.',
-  );
   const [actionError, setActionError] = useState<string | null>(null);
   const [downloadingKind, setDownloadingKind] = useState<'certificate' | 'status-report' | null>(
     null,
@@ -298,23 +292,6 @@ export default function CacTracking() {
     }
   }
 
-  async function handleMockTransition(status: 'queried' | 'approved') {
-    if (!activeApplication) return;
-    setActionError(null);
-    setSimulating(true);
-    try {
-      await mockTransition(
-        activeApplication.id,
-        status,
-        status === 'queried' ? simQueryReason.trim() : undefined,
-      );
-    } catch (err: unknown) {
-      setActionError(getErrorMessage(err, 'Sandbox transition failed.'));
-    } finally {
-      setSimulating(false);
-    }
-  }
-
   async function handleDownload(docKind: 'certificate' | 'status-report') {
     if (!activeApplication) return;
     setActionError(null);
@@ -335,7 +312,6 @@ export default function CacTracking() {
     }
   }
 
-  const isMockProvider = (config?.provider ?? 'mock') === 'mock';
   const nextRoute = getNextRouteForApplication(activeApplication);
   const meta = CAC_STATUS_META[activeApplication.status];
   const proprietor = activeApplication.proprietors?.[0];
@@ -375,16 +351,30 @@ export default function CacTracking() {
       <section
         aria-label="Current Filing Status"
         data-testid="cac-status-hero"
-        className={`rounded-2xl border p-5 sm:p-7 print:hidden ${heroSurfaceClass}`}
+        className={`relative overflow-hidden rounded-2xl border p-5 sm:p-7 print:hidden ${heroSurfaceClass}`}
       >
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-primary-600/10 blur-3xl"
+        />
+        <div className="relative">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-hairline/70 pb-4">
+            <h2 className="font-heading text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
+              {activeApplication.proposedName}
+            </h2>
+            <span className="inline-flex items-center rounded-full bg-ink/[0.04] px-3 py-1 font-mono text-[11.5px] font-medium tabular-nums text-ink-muted">
+              Ref {activeApplication.avCode ?? activeApplication.externalId ?? activeApplication.id}
+            </span>
+          </div>
+
+          <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 max-w-2xl space-y-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <CacStatusBadge status={activeApplication.status} />
               {activeApplication.status === 'submitted' && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-3 py-1 text-xs font-medium text-ink-muted">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1 text-xs font-medium text-primary-800">
                   <Clock className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
-                  Expected: 1–2 working days
+                  Expected: 5–7 working days
                 </span>
               )}
               {activeApplication.status === 'approved' && (
@@ -395,9 +385,9 @@ export default function CacTracking() {
               )}
             </div>
 
-            <h2 className="font-heading text-xl font-semibold tracking-tight text-ink sm:text-2xl">
+            <h3 className="font-heading text-xl font-semibold tracking-tight text-ink sm:text-2xl">
               {meta.headline}
-            </h2>
+            </h3>
 
             <p className="text-sm leading-relaxed text-ink-muted">{meta.summary}</p>
 
@@ -458,49 +448,73 @@ export default function CacTracking() {
             )}
           </div>
         </div>
+        </div>
 
         {/* Living 3-stage strip for submitted / active specialist queue */}
         {(activeApplication.status === 'submitted' || activeApplication.status === 'approved') && (
           <div
             data-testid="cac-specialist-stage-strip"
             aria-label="What happens next"
-            className="mt-6 grid grid-cols-1 gap-3 border-t border-hairline pt-5 sm:grid-cols-3"
+            className="mt-7 space-y-3 border-t border-gray-200 pt-6"
           >
-            {SPECIALIST_STEPS.map((stage, idx) => {
-              const isApproved = activeApplication.status === 'approved';
-              const isDone = isApproved || idx === 0;
-              const isCurrent = !isApproved && idx === 1;
-              return (
-                <div
-                  key={stage.key}
-                  className={`flex items-start gap-3 rounded-xl border p-3.5 ${
-                    isCurrent
-                      ? 'border-primary-200 bg-primary-50/50'
-                      : isDone
-                        ? 'border-emerald-200 bg-emerald-50/40'
-                        : 'border-hairline bg-canvas'
-                  }`}
-                >
-                  <span
-                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
-                      isDone
-                        ? 'bg-emerald-600 text-white'
-                        : isCurrent
-                          ? 'bg-primary-600 text-white'
-                          : 'border border-gray-300 bg-white text-ink-subtle'
+            <h4 className="text-[15px] font-bold text-gray-900 mb-4" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+              With our specialist
+            </h4>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+              {SPECIALIST_STEPS.map((stage, idx) => {
+                const isApprovedStatus = activeApplication.status === 'approved';
+                const isDone = isApprovedStatus || idx === 0;
+                const isCurrent = !isApprovedStatus && idx === 1;
+                return (
+                  <div
+                    key={stage.key}
+                    className={`relative flex items-start gap-3.5 rounded-xl border-2 p-4 transition-all ${
+                      isCurrent
+                        ? 'border-blue-400 bg-gradient-to-br from-blue-50 to-blue-50/50 shadow-sm'
+                        : isDone
+                          ? 'border-emerald-300 bg-gradient-to-br from-emerald-50 to-emerald-50/40'
+                          : 'border-gray-200 bg-white/60'
                     }`}
                   >
-                    {isDone ? '✓' : idx + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs font-semibold text-ink">{stage.label}</p>
-                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-muted">
-                      {stage.detail}
-                    </p>
+                    {isCurrent && (
+                      <span className="absolute -top-1 -left-1 flex h-3 w-3">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+                      </span>
+                    )}
+                    <span
+                      className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold transition-all ${
+                        isDone
+                          ? 'bg-emerald-600 text-white shadow-md'
+                          : isCurrent
+                            ? 'bg-blue-600 text-white shadow-md animate-pulse'
+                            : 'border-2 border-gray-300 bg-white text-gray-400'
+                      }`}
+                      style={{ fontFamily: "'Montserrat', sans-serif" }}
+                    >
+                      {isDone ? '✓' : idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={`text-[14px] font-bold mb-1 ${isCurrent ? 'text-blue-900' : isDone ? 'text-emerald-900' : 'text-gray-500'}`} style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                        {stage.label}
+                      </p>
+                      <p className={`text-[12.5px] leading-relaxed ${isCurrent ? 'text-blue-700' : isDone ? 'text-emerald-700' : 'text-gray-500'}`}>
+                        {stage.detail}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
+            {activeApplication.status !== 'approved' && (
+              <div className="flex items-center gap-2.5 rounded-lg bg-blue-50 border border-blue-200 px-4 py-3 mt-4">
+                <Clock className="h-4.5 w-4.5 shrink-0 text-blue-600" aria-hidden="true" />
+                <p className="text-[13px] font-medium text-blue-900">
+                  <span className="font-bold" style={{ fontFamily: "'Montserrat', sans-serif" }}>Expected: 5–7 working days</span>
+                  <span className="text-blue-700 ml-1.5">— Nothing needed from you right now. We'll email you when approved.</span>
+                </p>
+              </div>
+            )}
           </div>
         )}
 
@@ -668,49 +682,55 @@ export default function CacTracking() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start print:hidden">
         <section
           aria-label="Filing Updates Timeline"
-          className="rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-7"
+          className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-7 lg:col-span-7 shadow-sm"
         >
-          <div className="flex items-center justify-between border-b border-hairline pb-3.5">
-            <h2 className="font-heading text-sm font-semibold text-ink">
+          <div className="flex items-center justify-between border-b border-gray-200 pb-4 mb-6">
+            <h2 className="text-[17px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
               Filing updates
             </h2>
             <button
               type="button"
               onClick={() => void fetchApplication(activeApplication.id)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-hairline px-3.5 text-xs font-medium text-ink-muted hover:bg-gray-50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-gray-200 px-3.5 py-2 text-[13px] font-semibold text-gray-700 hover:bg-gray-50 hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 transition-all"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Refresh</span>
             </button>
           </div>
 
-          <ol className="mt-4 space-y-4">
+          <ol className="space-y-5">
             {activeApplication.timeline.map((entry, idx) => (
-              <li key={`${entry.timestamp}-${idx}`} className="relative flex gap-3.5">
+              <li key={`${entry.timestamp}-${idx}`} className="relative flex gap-4">
                 <div className="flex flex-col items-center">
                   <span
-                    className={`mt-1.5 h-2.5 w-2.5 rounded-full ${
+                    className={`flex h-3 w-3 items-center justify-center rounded-full ring-4 ring-white ${
                       entry.status === 'approved'
-                        ? 'bg-emerald-600'
+                        ? 'bg-emerald-500 shadow-sm shadow-emerald-500/50'
                         : entry.status === 'queried' || entry.status === 'rejected'
-                          ? 'bg-danger-600'
-                          : 'bg-primary-600'
+                          ? 'bg-red-500 shadow-sm shadow-red-500/50'
+                          : 'bg-blue-600 shadow-sm shadow-blue-600/50'
                     }`}
                     aria-hidden="true"
-                  />
+                  >
+                    {idx === 0 && entry.status !== 'approved' && entry.status !== 'queried' && entry.status !== 'rejected' && (
+                      <span className="animate-ping absolute h-3 w-3 rounded-full bg-blue-400 opacity-75"></span>
+                    )}
+                  </span>
                   {idx < activeApplication.timeline.length - 1 && (
-                    <span className="mt-1.5 h-full w-px bg-hairline" aria-hidden="true" />
+                    <span className="mt-2 h-full w-0.5 bg-gradient-to-b from-gray-300 to-transparent" aria-hidden="true" />
                   )}
                 </div>
 
                 <div className="min-w-0 flex-1 pb-2">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-[13px] font-medium text-ink">{entry.title}</p>
-                    <time className="font-mono text-[11px] tabular-nums text-ink-subtle">
+                  <div className="flex flex-wrap items-start justify-between gap-2 mb-1.5">
+                    <p className="text-[14px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                      {entry.title}
+                    </p>
+                    <time className="font-mono text-[11.5px] tabular-nums text-gray-500 bg-gray-50 px-2 py-0.5 rounded">
                       {formatDateTime(entry.timestamp)}
                     </time>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-ink-muted">{entry.detail}</p>
+                  <p className="text-[13px] leading-relaxed text-gray-600">{entry.detail}</p>
                 </div>
               </li>
             ))}
@@ -719,52 +739,54 @@ export default function CacTracking() {
 
         <aside
           aria-label="Your Filing Summary"
-          className="rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-5"
+          className="rounded-2xl border border-gray-200 bg-gray-50 p-6 sm:p-7 lg:col-span-5 shadow-sm"
         >
-          <h2 className="border-b border-hairline pb-3.5 font-heading text-sm font-semibold text-ink">
+          <h2 className="border-b border-gray-200 pb-4 text-[17px] font-bold text-gray-900 mb-5" style={{ fontFamily: "'Montserrat', sans-serif" }}>
             Filing summary
           </h2>
 
-          <dl className="mt-2 divide-y divide-hairline text-xs">
-            <div className="py-3">
-              <dt className="text-[11px] text-ink-subtle">Business Name</dt>
-              <dd className="mt-0.5 font-medium text-ink">{activeApplication.proposedName}</dd>
+          <dl className="space-y-4">
+            <div className="rounded-lg bg-white/60 backdrop-blur-sm p-3.5 border border-gray-200/50">
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Business Name</dt>
+              <dd className="text-[14px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>{activeApplication.proposedName}</dd>
             </div>
-            <div className="py-3">
-              <dt className="text-[11px] text-ink-subtle">Name Reservation Code</dt>
-              <dd className="mt-0.5 font-mono tabular-nums text-ink">
+            <div className="rounded-lg bg-white/60 backdrop-blur-sm p-3.5 border border-gray-200/50">
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Name Reservation Code</dt>
+              <dd className="text-[13px] font-mono font-semibold tabular-nums text-gray-900">
                 {activeApplication.avCode ?? 'Pending'}
               </dd>
             </div>
             {activeApplication.bnNumber && (
-              <div className="py-3">
-                <dt className="text-[11px] text-ink-subtle">BN Number</dt>
-                <dd className="mt-0.5 font-mono font-semibold tabular-nums text-emerald-700">
+              <div className="rounded-lg bg-emerald-50 p-3.5 border border-emerald-200">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 mb-1">BN Number</dt>
+                <dd className="text-[14px] font-mono font-bold tabular-nums text-emerald-800" style={{ fontFamily: "'Montserrat', sans-serif" }}>
                   {activeApplication.bnNumber}
                 </dd>
               </div>
             )}
-            <div className="py-3">
-              <dt className="text-[11px] text-ink-subtle">All-in Fee</dt>
-              <dd className="mt-0.5 font-mono tabular-nums text-ink">
-                {formatNgn(activeApplication.feeAmount)} ·{' '}
-                {activeApplication.paymentStatus === 'paid' ? 'Paid' : 'Payment due'}
+            <div className="rounded-lg bg-white/60 backdrop-blur-sm p-3.5 border border-gray-200/50">
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">All-in Fee</dt>
+              <dd className="text-[14px] font-bold tabular-nums text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                {formatNgn(activeApplication.feeAmount)} <span className="text-gray-500 text-[12px] font-normal">·</span>{' '}
+                <span className={`text-[12px] font-semibold ${activeApplication.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>
+                  {activeApplication.paymentStatus === 'paid' ? 'Paid' : 'Payment due'}
+                </span>
               </dd>
             </div>
             {activeApplication.businessInfo && (
-              <div className="py-3">
-                <dt className="text-[11px] text-ink-subtle">Business Address</dt>
-                <dd className="mt-0.5 text-ink-muted">
+              <div className="rounded-lg bg-white/60 backdrop-blur-sm p-3.5 border border-gray-200/50">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Business Address</dt>
+                <dd className="text-[13px] leading-relaxed text-gray-700">
                   {activeApplication.businessInfo.address}, {activeApplication.businessInfo.city},{' '}
                   {activeApplication.businessInfo.state}
                 </dd>
               </div>
             )}
             {proprietor && (
-              <div className="py-3">
-                <dt className="text-[11px] text-ink-subtle">Business Owner</dt>
-                <dd className="mt-0.5 text-ink-muted">
-                  {proprietor.fullName} · ID ****{proprietor.idNumberLast4}
+              <div className="rounded-lg bg-white/60 backdrop-blur-sm p-3.5 border border-gray-200/50">
+                <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Business Owner</dt>
+                <dd className="text-[13px] leading-relaxed text-gray-700">
+                  {proprietor.fullName} <span className="text-gray-400">·</span> <span className="font-mono text-[12px] tabular-nums">ID ****{proprietor.idNumberLast4}</span>
                 </dd>
               </div>
             )}
@@ -772,53 +794,6 @@ export default function CacTracking() {
         </aside>
       </div>
 
-      {isMockProvider &&
-        (activeApplication.status === 'submitted' || activeApplication.status === 'queried') && (
-          <section
-            aria-label="Sandbox Review Simulation"
-            className="rounded-2xl border border-dashed border-gray-300 bg-canvas p-4 sm:p-5 print:hidden"
-          >
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-              <div className="flex-1 space-y-2">
-                <p className="text-xs font-medium text-ink-muted">
-                  Sandbox review controls ({config?.provider ?? 'mock'})
-                </p>
-                <Input
-                  label="Sample query note"
-                  value={simQueryReason}
-                  onChange={(e) => setSimQueryReason(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  subscriptionExempt
-                  isLoading={simulating}
-                  data-testid="cac-sim-query-btn"
-                  onClick={() => void handleMockTransition('queried')}
-                  className="min-h-[44px]"
-                >
-                  Simulate Query
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="md"
-                  subscriptionExempt
-                  isLoading={simulating}
-                  data-testid="cac-sim-approve-btn"
-                  onClick={() => void handleMockTransition('approved')}
-                  className="min-h-[44px]"
-                >
-                  Simulate Approval
-                </Button>
-              </div>
-            </div>
-          </section>
-        )}
     </div>
   );
 }

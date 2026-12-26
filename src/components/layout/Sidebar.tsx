@@ -391,7 +391,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
  return (
  <>
  {/* Desktop sidebar — always visible at lg+ */}
- <aside className='hidden lg:flex h-screen w-[260px] flex-col bg-white border-r border-gray-100 shrink-0'>
+ <aside className='type-brand hidden lg:flex h-screen w-[260px] flex-col bg-white border-r border-gray-100 shrink-0'>
  {sidebarContent}
  </aside>
 
@@ -405,7 +405,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
  />
  {/* Drawer */}
  <aside
- className={`fixed inset-y-0 left-0 z-50 w-[340px] max-w-[90vw] flex flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
+ className={`type-brand fixed inset-y-0 left-0 z-50 w-[340px] max-w-[90vw] flex flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
  aria-label='Navigation sidebar'
  >
  <div className='h-1 w-full shrink-0 bg-gradient-to-r from-primary-500 via-primary-600 to-purple-600' />

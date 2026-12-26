@@ -2,14 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Heart,
-  Plus,
-  FileText,
   Copy,
   BadgeCheck,
   Eye,
   EyeOff,
   Shield,
-  BookOpen,
   Crown,
   ChevronRight,
 } from 'lucide-react';
@@ -96,7 +93,7 @@ export function DashboardWelcomeHeader({
 
   return (
     <>
-      <div className='animate-slide-up relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-900 via-indigo-950 to-purple-950 p-4 sm:p-6 text-white shadow-lg shadow-purple-950/20 border border-white/10'>
+      <div className='animate-slide-up relative overflow-hidden rounded-2xl p-4 sm:p-6 text-white shadow-lg shadow-purple-950/20 border border-white/10' style={{ background: '#31117f', background: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)', fontFamily: "'Montserrat', sans-serif" }}>
         {/* Subtle ambient accent */}
         <div className='pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-purple-400/15 blur-3xl' />
         <div className='pointer-events-none absolute left-1/3 -bottom-12 h-36 w-36 rounded-full bg-indigo-400/15 blur-2xl' />
@@ -276,27 +273,6 @@ export function DashboardWelcomeHeader({
             </div>
           </div>
 
-          {/* Right: Actions (desktop & tablet; small screens use the bottom circle + Quick Actions sheet) */}
-          <div className='hidden sm:flex sm:flex-wrap sm:items-center gap-2 lg:shrink-0'>
-            <Link
-              to='/sales'
-              className='flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.12] backdrop-blur-md border border-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80'
-            >
-              <Plus className='h-3.5 w-3.5 shrink-0' /> Add Sale
-            </Link>
-            <Link
-              to='/debtors'
-              className='flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.12] backdrop-blur-md border border-white/15 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80'
-            >
-              <BookOpen className='h-3.5 w-3.5 shrink-0 text-purple-200' /> Debtors
-            </Link>
-            <Link
-              to='/tax'
-              className='flex items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-purple-950 hover:bg-purple-50 transition-all shadow-sm active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80'
-            >
-              <FileText className='h-3.5 w-3.5 shrink-0 text-purple-700' /> Tax Reports
-            </Link>
-          </div>
         </div>
       </div>
 

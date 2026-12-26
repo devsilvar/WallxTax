@@ -4,14 +4,13 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  Plus,
+  ChevronDown,
+  Lightbulb,
   Search,
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
-import ErrorState from '@/components/ui/ErrorState.tsx';
-import Input from '@/components/ui/Input.tsx';
 import Skeleton from '@/components/ui/Skeleton.tsx';
 import { getErrorMessage } from '@/lib/axios.ts';
 import { formatNgn } from '@/lib/format.ts';
@@ -19,11 +18,37 @@ import { useBusinessStore } from '@/stores/business.store.ts';
 import { useCacStore } from '@/stores/cac.store.ts';
 import CacDossierHeader from '@/components/cac/CacDossierHeader.tsx';
 import {
+  CAC_NAME_GUIDE_EXAMPLES,
+  CAC_NAME_GUIDE_RULES,
   DEFAULT_NATURE_OF_BUSINESS_CATALOG,
   evaluateClientNamePrecheck,
 } from '@/components/cac/cacData.ts';
 import { validateProposedBusinessName } from '@/components/cac/cacValidation.ts';
-import type { CacNatureOfBusinessItem } from '@/types/index.ts';
+import type { CacNatureOfBusinessItem, CacSearchResult } from '@/types/index.ts';
+
+const OPTION_LABELS = ['First choice', 'Second choice', 'Third choice'] as const;
+const OPTION_PLACEHOLDERS = [
+  'e.g. Kolawole Fresh Foods Enterprises',
+  'A clearly different second idea',
+  'A third fallback — the more distinct, the better',
+] as const;
+
+interface CheckedName {
+  name: string;
+  result: CacSearchResult;
+}
+
+function liveNameIssue(name: string): { tone: 'ok' | 'warn' | 'block'; message: string } | null {
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  const formatIssue = validateProposedBusinessName(trimmed);
+  if (formatIssue) return { tone: 'block', message: formatIssue.message };
+  const hints = evaluateClientNamePrecheck(trimmed);
+  const blocker = hints.find((issue) => issue.severity === 'blocker');
+  if (blocker) return { tone: 'block', message: blocker.message };
+  if (hints.length > 0) return { tone: 'warn', message: hints[0].message };
+  return { tone: 'ok', message: 'Looks clear — no restricted words detected.' };
+}
 
 export default function CacNameSearch() {
   const navigate = useNavigate();
@@ -31,8 +56,6 @@ export default function CacNameSearch() {
 
   const config = useCacStore((s) => s.config);
   const searchResult = useCacStore((s) => s.searchResult);
-  const searchLoading = useCacStore((s) => s.searchLoading);
-  const searchError = useCacStore((s) => s.searchError);
   const searchName = useCacStore((s) => s.searchName);
   const createApplication = useCacStore((s) => s.createApplication);
   const activeBusiness = useBusinessStore((s) => s.activeBusiness);
@@ -55,32 +78,19 @@ export default function CacNameSearch() {
     return Array.from(groups.entries());
   }, [catalog]);
 
-  const [proposedName, setProposedName] = useState(searchResult?.query ?? '');
-  const [alternateName, setAlternateName] = useState('');
-  const [showAlternate, setShowAlternate] = useState(false);
+  const [names, setNames] = useState<[string, string, string]>([
+    searchResult?.query ?? '',
+    '',
+    '',
+  ]);
   const [natureOfBusiness, setNatureOfBusiness] = useState(
     catalog[0]?.label ?? 'General Trading & Merchandising',
   );
+  const [checked, setChecked] = useState<CheckedName[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-
-  const clientHints = useMemo(
-    () => evaluateClientNamePrecheck(proposedName),
-    [proposedName],
-  );
-
-  const alternateHints = useMemo(
-    () => (showAlternate && alternateName.trim() ? evaluateClientNamePrecheck(alternateName) : []),
-    [alternateName, showAlternate],
-  );
-
-  const alternateValidationError = useMemo(() => {
-    if (!showAlternate || !alternateName.trim()) return null;
-    const formatIssue = validateProposedBusinessName(alternateName);
-    if (formatIssue) return formatIssue.message;
-    const blocker = alternateHints.find((issue) => issue.severity === 'blocker');
-    return blocker ? blocker.message : null;
-  }, [alternateHints, alternateName, showAlternate]);
 
   const selectedCatalogItem = useMemo(
     () => catalog.find((c) => c.label === natureOfBusiness) ?? catalog[0],
@@ -89,45 +99,88 @@ export default function CacNameSearch() {
 
   const feeAmount = config?.feeAmount ?? 35000;
 
-  async function runSearch(targetName: string) {
+  const filledNames = names.map((n) => n.trim()).filter(Boolean);
+  const hasAvailable = checked.some((c) => c.result.verdict === 'available');
+
+  function setNameAt(index: number, value: string) {
+    setNames((prev) => {
+      const next: [string, string, string] = [...prev];
+      next[index] = value;
+      return next;
+    });
+  }
+
+  async function runChecks(targetNames: string[]) {
     setFormError(null);
-    const trimmed = targetName.trim();
-    const nameErr = validateProposedBusinessName(trimmed);
-    if (nameErr) {
-      setFormError(nameErr.message);
-      return;
+    for (const name of targetNames) {
+      const nameErr = validateProposedBusinessName(name);
+      if (nameErr) {
+        setFormError(nameErr.message);
+        return;
+      }
     }
+
+    setChecking(true);
+    setChecked([]);
+    const results: CheckedName[] = [];
     try {
-      await searchName(trimmed, natureOfBusiness);
+      for (const name of targetNames) {
+        const result = await searchName(name, natureOfBusiness);
+        results.push({ name, result });
+        setChecked([...results]);
+      }
       verdictRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
     } catch {
-      // searchError is captured inside useCacStore
+      setFormError('Could not finish the check. Please try again.');
+    } finally {
+      setChecking(false);
     }
   }
 
   async function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await runSearch(proposedName);
+    if (filledNames.length === 0) {
+      setFormError('Enter at least one name to check.');
+      return;
+    }
+    await runChecks(filledNames);
   }
 
   async function handlePickSuggestion(suggestion: string) {
-    setProposedName(suggestion);
-    await runSearch(suggestion);
+    setNameAt(0, suggestion);
+    await runChecks([suggestion]);
   }
 
   async function handleProceedToCheckout() {
-    if (!searchResult || !searchResult.available) return;
-    if (alternateValidationError) {
-      setFormError(`Fix your backup name first: ${alternateValidationError}`);
+    const available = checked.filter((c) => c.result.verdict === 'available');
+    const primary = available[0];
+    if (!primary) {
+      setFormError(
+        'None of your names cleared the check yet. Adjust one and re-check, or pick a suggestion.',
+      );
       return;
     }
+
+    const seen = new Set(primary.name.trim().toLowerCase());
+    const rest = checked
+      .filter((c) => {
+        const key = c.name.trim().toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => {
+        const rank = (v: string) => (v === 'available' ? 0 : v === 'caution' ? 1 : 2);
+        return rank(a.result.verdict) - rank(b.result.verdict);
+      });
 
     setFormError(null);
     setCreating(true);
     try {
       const checkout = await createApplication({
-        proposedName: searchResult.query,
-        alternateName: showAlternate ? alternateName.trim() || undefined : undefined,
+        proposedName: primary.result.query,
+        alternateName: rest[0]?.result.query || undefined,
+        alternateName2: rest[1]?.result.query || undefined,
         natureOfBusiness,
         businessId: activeBusiness?.id ?? null,
       });
@@ -140,7 +193,7 @@ export default function CacNameSearch() {
   }
 
   return (
-    <div>
+    <div className="type-brand">
       <CacDossierHeader
         currentStage={1}
         title="Check if Your Business Name Is Free"
@@ -150,76 +203,155 @@ export default function CacNameSearch() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         <form
           onSubmit={handleSearchSubmit}
-          className="space-y-4 rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-5"
+          className="space-y-5 rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-5"
         >
+          <div className="overflow-hidden rounded-xl border border-hairline bg-canvas/50">
+            <button
+              type="button"
+              onClick={() => setGuideOpen((v) => !v)}
+              aria-expanded={guideOpen}
+              aria-controls="cac-name-guide"
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              <span className="flex items-center gap-2">
+                <Lightbulb className="h-4 w-4 shrink-0 text-primary-600" aria-hidden="true" />
+                <span className="font-heading text-[13px] font-semibold text-ink">
+                  How to choose a name CAC will approve
+                </span>
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${
+                  guideOpen ? 'rotate-180' : ''
+                }`}
+                aria-hidden="true"
+              />
+            </button>
+            {guideOpen && (
+              <div id="cac-name-guide" className="space-y-4 border-t border-hairline px-4 pt-3 pb-4">
+                <ol className="space-y-2.5">
+                  {CAC_NAME_GUIDE_RULES.map((rule, idx) => (
+                    <li key={rule.id} className="flex items-start gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-600/10 font-heading text-[11px] font-bold text-primary-700"
+                      >
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-ink">{rule.rule}</p>
+                        <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-muted">
+                          {rule.detail}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="rounded-lg border border-hairline bg-white">
+                  <p className="border-b border-hairline px-3 py-2 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
+                    Weak vs. better (examples, not checked for availability)
+                  </p>
+                  <ul className="divide-y divide-hairline">
+                    {CAC_NAME_GUIDE_EXAMPLES.map((example) => (
+                      <li
+                        key={example.weak}
+                        className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 text-[11.5px]"
+                      >
+                        <span className="text-ink-subtle line-through decoration-danger-400/60">
+                          {example.weak}
+                        </span>
+                        <ArrowRight
+                          className="h-3.5 w-3.5 text-ink-subtle"
+                          aria-hidden="true"
+                        />
+                        <span className="font-medium text-emerald-800">{example.better}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="space-y-1">
             <h2 className="font-heading text-sm font-semibold text-ink">
-              What name do you want to register?
+              Your name options — up to 3, in order of preference
             </h2>
             <p className="text-xs text-ink-muted">
-              Business Names skip endings like &ldquo;Ltd&rdquo; or &ldquo;PLC&rdquo;.
+              CAC approves one. We screen every option you fill in, free, before you pay.
             </p>
           </div>
 
-          <Input
-            label="Proposed Business Name"
-            name="proposedName"
-            value={proposedName}
-            onChange={(e) => setProposedName(e.target.value)}
-            placeholder="e.g. Kolawole Fresh Foods Enterprises"
-            required
-          />
-
-          {clientHints.length > 0 && (
-            <div
-              role="status"
-              className="space-y-1.5 rounded-lg border border-warning-200 bg-warning-50 p-3 text-xs text-warning-900"
-            >
-              {clientHints.map((issue) => (
-                <div key={issue.code} className="flex items-start gap-2">
-                  <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning-700" aria-hidden="true" />
-                  <span>
-                    <strong className="font-semibold">{issue.term}:</strong> {issue.message}
-                  </span>
+          <div className="space-y-2.5">
+            {names.map((name, idx) => {
+              const issue = liveNameIssue(name);
+              return (
+                <div
+                  key={idx}
+                  className={`rounded-xl border p-3 transition-colors ${
+                    issue?.tone === 'block'
+                      ? 'border-danger-200 bg-danger-50/40'
+                      : issue?.tone === 'warn'
+                        ? 'border-warning-200 bg-warning-50/30'
+                        : 'border-hairline bg-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink font-heading text-[12px] font-bold text-white"
+                    >
+                      {idx + 1}
+                    </span>
+                    <label
+                      htmlFor={`cac-name-option-${idx + 1}`}
+                      className="sr-only"
+                    >
+                      {OPTION_LABELS[idx]}
+                    </label>
+                    <input
+                      id={`cac-name-option-${idx + 1}`}
+                      name={`nameOption${idx + 1}`}
+                      type="text"
+                      value={name}
+                      onChange={(e) => setNameAt(idx, e.target.value)}
+                      placeholder={OPTION_PLACEHOLDERS[idx]}
+                      required={idx === 0}
+                      className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                    />
+                    {issue && (
+                      <span
+                        className="shrink-0"
+                        title={issue.message}
+                      >
+                        {issue.tone === 'ok' ? (
+                          <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                        ) : issue.tone === 'warn' ? (
+                          <AlertTriangle className="h-4 w-4 text-warning-600" aria-hidden="true" />
+                        ) : (
+                          <XCircle className="h-4 w-4 text-danger-600" aria-hidden="true" />
+                        )}
+                      </span>
+                    )}
+                  </div>
+                  {issue && issue.tone !== 'ok' && (
+                    <p
+                      role={idx === 0 ? 'status' : undefined}
+                      className="mt-1.5 pl-9 text-[11.5px] leading-relaxed text-ink-muted"
+                    >
+                      <ShieldAlert
+                        className={`mr-1 inline h-3 w-3 align-[-2px] ${
+                          issue.tone === 'block' ? 'text-danger-600' : 'text-warning-600'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {issue.message}
+                    </p>
+                  )}
                 </div>
-              ))}
-            </div>
-          )}
-
-          {showAlternate ? (
-            <div className="space-y-1.5">
-              <Input
-                label="Backup name (optional)"
-                name="alternateName"
-                value={alternateName}
-                onChange={(e) => setAlternateName(e.target.value)}
-                error={alternateValidationError ?? undefined}
-                placeholder="Second choice if your first choice needs a change"
-              />
-              {!alternateValidationError && alternateHints.length > 0 && (
-                <p className="text-xs text-warning-800">{alternateHints[0].message}</p>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAlternate(false);
-                  setAlternateName('');
-                }}
-                className="inline-flex min-h-[44px] items-center px-1 text-xs font-medium text-ink-muted hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
-              >
-                Remove backup name
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowAlternate(true)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-full border border-dashed border-gray-300 px-4 text-xs font-medium text-ink-muted transition-colors hover:border-primary-300 hover:bg-primary-50/60 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Add a backup name (optional)</span>
-            </button>
-          )}
+              );
+            })}
+          </div>
 
           <div className="space-y-1.5">
             <label
@@ -266,12 +398,18 @@ export default function CacNameSearch() {
             variant="primary"
             size="md"
             subscriptionExempt
-            isLoading={searchLoading}
+            isLoading={checking}
             data-testid="cac-search-submit"
             className="min-h-[44px] w-full rounded-full text-sm font-medium"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
-            <span>Check Name Availability</span>
+            <span>
+              {checking
+                ? 'Checking your names…'
+                : filledNames.length > 1
+                  ? `Check All ${filledNames.length} Names — Free`
+                  : 'Check Name Availability — Free'}
+            </span>
           </Button>
         </form>
 
@@ -281,40 +419,30 @@ export default function CacNameSearch() {
           aria-live="polite"
           className="rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-7"
         >
-          {searchError && searchResult && (
-            <div className="mb-4">
-              <ErrorState
-                message={searchError}
-                onRetry={() => void runSearch(proposedName)}
-              />
-            </div>
-          )}
-
-          {searchLoading ? (
+          {checking && checked.length === 0 && (
             <div className="space-y-4">
               <Skeleton className="h-20 w-full rounded-xl" />
               <Skeleton className="h-7 w-1/2 rounded-lg" />
               <Skeleton className="h-28 w-full rounded-xl" />
             </div>
-          ) : searchError && !searchResult ? (
-            <ErrorState
-              message={searchError}
-              onRetry={() => void runSearch(proposedName)}
-            />
-          ) : !searchResult ? (
+          )}
+
+          {!checking && checked.length === 0 && (
             <div className="space-y-5">
               <div>
-                <h2 className="font-heading text-sm font-semibold text-ink">
-                  What we check for free
-                </h2>
+                <h2 className="font-heading text-sm font-semibold text-ink">What we check for free</h2>
                 <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  Type your business name on the left to check existing Nigerian registrations and words CAC restricts before you spend a naira.
+                  Type your business names on the left to check existing Nigerian registrations and
+                  words CAC restricts before you spend a naira.
                 </p>
               </div>
 
               <div className="divide-y divide-hairline rounded-xl border border-hairline text-xs">
                 <div className="flex items-start gap-3 p-4">
-                  <CheckCircle2 className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-emerald-100 p-2 text-emerald-700" aria-hidden="true" />
+                  <CheckCircle2
+                    className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-emerald-100 p-2 text-emerald-700"
+                    aria-hidden="true"
+                  />
                   <div>
                     <p className="font-semibold text-ink">Clear to Reserve</p>
                     <p className="mt-0.5 text-ink-muted">
@@ -323,7 +451,10 @@ export default function CacNameSearch() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3 p-4">
-                  <AlertTriangle className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-warning-100 p-2 text-warning-700" aria-hidden="true" />
+                  <AlertTriangle
+                    className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-warning-100 p-2 text-warning-700"
+                    aria-hidden="true"
+                  />
                   <div>
                     <p className="font-semibold text-ink">Proceed with Caution</p>
                     <p className="mt-0.5 text-ink-muted">
@@ -332,7 +463,10 @@ export default function CacNameSearch() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3 p-4">
-                  <XCircle className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-danger-100 p-2 text-danger-700" aria-hidden="true" />
+                  <XCircle
+                    className="mt-0.5 h-9 w-9 shrink-0 rounded-full bg-danger-100 p-2 text-danger-700"
+                    aria-hidden="true"
+                  />
                   <div>
                     <p className="font-semibold text-ink">Unavailable</p>
                     <p className="mt-0.5 text-ink-muted">
@@ -342,139 +476,167 @@ export default function CacNameSearch() {
                 </div>
               </div>
             </div>
-          ) : (
-            <div className="space-y-5" data-testid="cac-search-verdict">
-              <div
-                className={`rounded-xl border p-4 ${
-                  searchResult.verdict === 'available'
-                    ? 'border-emerald-200 bg-emerald-50/70'
-                    : searchResult.verdict === 'caution'
-                      ? 'border-warning-200 bg-warning-50'
-                      : 'border-danger-200 bg-danger-50'
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  {searchResult.verdict === 'available' ? (
-                    <CheckCircle2 className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-emerald-700" aria-hidden="true" />
-                  ) : searchResult.verdict === 'caution' ? (
-                    <AlertTriangle className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-warning-700" aria-hidden="true" />
-                  ) : (
-                    <XCircle className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-danger-700" aria-hidden="true" />
-                  )}
+          )}
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-heading text-[15px] font-semibold text-ink">
-                        {searchResult.query}
-                      </p>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          searchResult.verdict === 'available'
-                            ? 'bg-emerald-100 text-emerald-900'
-                            : searchResult.verdict === 'caution'
-                              ? 'bg-warning-100 text-warning-900'
-                              : 'bg-danger-100 text-danger-900'
-                        }`}
-                      >
-                        {searchResult.verdict === 'available'
-                          ? 'Clear to Reserve'
-                          : searchResult.verdict === 'caution'
-                            ? 'Proceed with Caution'
-                            : 'Unavailable · Adjust Name'}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                      {searchResult.verdict === 'available'
-                        ? 'Looks good — no exact match or restricted words found. Continue to hold this name.'
-                        : searchResult.verdict === 'caution'
-                          ? 'Passed core rules, though similar names exist below. You can still proceed or adjust.'
-                          : 'Matches existing records or blocked words. Pick a clean suggestion below.'}
+          {checked.length > 0 && (
+            <div className="space-y-5">
+              {checked.map((entry, idx) => (
+                <div
+                  key={`${entry.name}-${idx}`}
+                  className="space-y-3"
+                  data-testid={idx === 0 ? 'cac-search-verdict' : undefined}
+                >
+                  {checked.length > 1 && (
+                    <p className="text-[11px] font-semibold tracking-wide text-ink-subtle uppercase">
+                      Option {idx + 1} · {entry.name}
                     </p>
-                  </div>
-                </div>
-              </div>
+                  )}
+                  <div
+                    className={`rounded-xl border p-4 ${
+                      entry.result.verdict === 'available'
+                        ? 'border-emerald-200 bg-emerald-50/70'
+                        : entry.result.verdict === 'caution'
+                          ? 'border-warning-200 bg-warning-50'
+                          : 'border-danger-200 bg-danger-50'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      {entry.result.verdict === 'available' ? (
+                        <CheckCircle2
+                          className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-emerald-700"
+                          aria-hidden="true"
+                        />
+                      ) : entry.result.verdict === 'caution' ? (
+                        <AlertTriangle
+                          className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-warning-700"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <XCircle
+                          className="h-10 w-10 shrink-0 rounded-full bg-white p-2 text-danger-700"
+                          aria-hidden="true"
+                        />
+                      )}
 
-              {searchResult.complianceIssues.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-semibold text-ink">
-                    Name rule notes
-                  </h3>
-                  <div className="divide-y divide-hairline rounded-lg border border-hairline">
-                    {searchResult.complianceIssues.map((issue) => (
-                      <div key={issue.code} className="p-3 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-ink">{issue.term}</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-heading text-[15px] font-semibold text-ink">
+                            {entry.result.query}
+                          </p>
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${
-                              issue.severity === 'blocker'
-                                ? 'bg-danger-50 text-danger-700'
-                                : 'bg-warning-50 text-warning-700'
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              entry.result.verdict === 'available'
+                                ? 'bg-emerald-100 text-emerald-900'
+                                : entry.result.verdict === 'caution'
+                                  ? 'bg-warning-100 text-warning-900'
+                                  : 'bg-danger-100 text-danger-900'
                             }`}
                           >
-                            {issue.severity === 'blocker' ? 'Blocked' : 'Heads up'}
+                            {entry.result.verdict === 'available'
+                              ? 'Clear to Reserve'
+                              : entry.result.verdict === 'caution'
+                                ? 'Proceed with Caution'
+                                : 'Unavailable · Adjust Name'}
                           </span>
                         </div>
-                        <p className="mt-1 text-ink-muted">{issue.message}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                          {entry.result.verdict === 'available'
+                            ? 'Looks good — no exact match or restricted words found.'
+                            : entry.result.verdict === 'caution'
+                              ? 'Passed core rules, though similar names exist below. You can still proceed or adjust.'
+                              : 'Matches existing records or blocked words. Pick a clean suggestion below.'}
+                        </p>
                       </div>
-                    ))}
+                    </div>
                   </div>
-                </div>
-              )}
 
-              {searchResult.matches.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-semibold text-ink">
-                    Existing similar businesses ({searchResult.matches.length})
-                  </h3>
-                  <div className="overflow-x-auto rounded-lg border border-hairline">
-                    <table className="min-w-full divide-y divide-hairline text-left text-xs">
-                      <thead className="bg-canvas text-ink-muted">
-                        <tr>
-                          <th scope="col" className="px-3.5 py-2.5 font-medium">Registered Name</th>
-                          <th scope="col" className="px-3.5 py-2.5 font-medium">CAC Number</th>
-                          <th scope="col" className="px-3.5 py-2.5 font-medium">Closeness</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-hairline bg-white">
-                        {searchResult.matches.map((match) => (
-                          <tr key={`${match.rcNumber}-${match.name}`}>
-                            <td className="px-3.5 py-2.5">
-                              <p className="font-medium text-ink">{match.name}</p>
-                              <p className="mt-0.5 text-ink-subtle">{match.reason}</p>
-                            </td>
-                            <td className="whitespace-nowrap px-3.5 py-2.5 font-mono tabular-nums text-ink-muted">
-                              {match.rcNumber}
-                            </td>
-                            <td className="whitespace-nowrap px-3.5 py-2.5 font-medium text-ink-muted">
-                              {match.similarityScore >= 0.95 ? 'Exact match' : 'Close match'}
-                            </td>
-                          </tr>
+                  {entry.result.complianceIssues.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs font-semibold text-ink">Name rule notes</h3>
+                      <div className="divide-y divide-hairline rounded-lg border border-hairline">
+                        {entry.result.complianceIssues.map((issue) => (
+                          <div key={issue.code} className="p-3 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-ink">{issue.term}</span>
+                              <span
+                                className={`rounded px-1.5 py-0.5 text-[10.5px] font-semibold ${
+                                  issue.severity === 'blocker'
+                                    ? 'bg-danger-50 text-danger-700'
+                                    : 'bg-warning-50 text-warning-700'
+                                }`}
+                              >
+                                {issue.severity === 'blocker' ? 'Blocked' : 'Heads up'}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-ink-muted">{issue.message}</p>
+                          </div>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
+                      </div>
+                    </div>
+                  )}
 
-              {searchResult.suggestions.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-xs font-semibold text-ink">
-                    Try one of these clean alternatives
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {searchResult.suggestions.map((suggestion) => (
-                      <button
-                        key={suggestion}
-                        type="button"
-                        onClick={() => void handlePickSuggestion(suggestion)}
-                        className="min-h-[44px] rounded-full border border-hairline bg-canvas px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                      >
-                        {suggestion}
-                      </button>
-                    ))}
-                  </div>
+                  {entry.result.matches.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs font-semibold text-ink">
+                        Existing similar businesses ({entry.result.matches.length})
+                      </h3>
+                      <div className="overflow-x-auto rounded-lg border border-hairline">
+                        <table className="min-w-full divide-y divide-hairline text-left text-xs">
+                          <thead className="bg-canvas text-ink-muted">
+                            <tr>
+                              <th scope="col" className="px-3.5 py-2.5 font-medium">
+                                Registered Name
+                              </th>
+                              <th scope="col" className="px-3.5 py-2.5 font-medium">
+                                CAC Number
+                              </th>
+                              <th scope="col" className="px-3.5 py-2.5 font-medium">
+                                Closeness
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-hairline bg-white">
+                            {entry.result.matches.map((match) => (
+                              <tr key={`${match.rcNumber}-${match.name}`}>
+                                <td className="px-3.5 py-2.5">
+                                  <p className="font-medium text-ink">{match.name}</p>
+                                  <p className="mt-0.5 text-ink-subtle">{match.reason}</p>
+                                </td>
+                                <td className="whitespace-nowrap px-3.5 py-2.5 font-mono tabular-nums text-ink-muted">
+                                  {match.rcNumber}
+                                </td>
+                                <td className="whitespace-nowrap px-3.5 py-2.5 font-medium text-ink-muted">
+                                  {match.similarityScore >= 0.95 ? 'Exact match' : 'Close match'}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
+                  {entry.result.suggestions.length > 0 && (
+                    <div className="space-y-2">
+                      <h3 className="text-xs font-semibold text-ink">
+                        Try one of these clean alternatives
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {entry.result.suggestions.map((suggestion) => (
+                          <button
+                            key={suggestion}
+                            type="button"
+                            onClick={() => void handlePickSuggestion(suggestion)}
+                            className="min-h-[44px] rounded-full border border-hairline bg-canvas px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-primary-300 hover:bg-primary-50 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                          >
+                            {suggestion}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
+              ))}
 
               <div className="flex flex-col gap-3 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -482,6 +644,11 @@ export default function CacNameSearch() {
                   <p className="font-heading text-[18px] font-semibold tabular-nums text-ink">
                     {formatNgn(feeAmount)}
                   </p>
+                  {hasAvailable && checked.length > 1 && (
+                    <p className="mt-1 text-[11.5px] text-ink-subtle">
+                      We will reserve your first cleared name and carry the others as backups.
+                    </p>
+                  )}
                 </div>
 
                 <Button
@@ -489,7 +656,7 @@ export default function CacNameSearch() {
                   variant="primary"
                   size="md"
                   subscriptionExempt
-                  disabled={!searchResult.available || creating || Boolean(alternateValidationError)}
+                  disabled={!hasAvailable || creating || checking}
                   isLoading={creating}
                   data-testid="cac-proceed-to-pay"
                   onClick={() => void handleProceedToCheckout()}

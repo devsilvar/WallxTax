@@ -350,7 +350,7 @@ export default function Home() {
               <h1 className='relative text-2xl sm:text-3xl md:text-4xl lg:text-4xl xl:text-5xl font-bold tracking-tight text-gray-900 leading-[1.2] sm:leading-[1.15] max-w-4xl mx-auto'>
                 The Toolkit for African{' '}
                 <span className='relative inline-block mt-1 sm:mt-0 group'>
-                  <span className='bg-gradient-to-r from-primary-700 via-primary-500 to-purple-500 bg-clip-text text-transparent animate-gradient'>
+                  <span className='bg-gradient-to-r from-[#7c3aed] via-[#31117f] to-[#230e49] bg-clip-text text-transparent animate-gradient'>
                     Business Owners
                   </span>
                   <svg
@@ -414,7 +414,7 @@ export default function Home() {
                   }
                   className='flex-1 sm:flex-none'
                 >
-                  <button className='w-full relative inline-flex items-center justify-center gap-1.5 sm:gap-2.5 rounded-full bg-gradient-to-r from-primary-600 via-primary-500 to-purple-600 px-3.5 sm:px-7 py-3 sm:py-3.5 text-[13px] sm:text-[15px] font-bold text-white shadow-xl shadow-primary-500/30 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-500/50 hover:-translate-y-0.5 active:scale-[0.98] overflow-hidden group whitespace-nowrap'>
+                  <button style={{ background: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)' }} className='w-full relative inline-flex items-center justify-center gap-1.5 sm:gap-2.5 rounded-full px-3.5 sm:px-7 py-3 sm:py-3.5 text-[13px] sm:text-[15px] font-bold text-white shadow-xl shadow-primary-500/30 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-500/50 hover:-translate-y-0.5 active:scale-[0.98] overflow-hidden group whitespace-nowrap'>
                     <span className='absolute inset-0 bg-gradient-to-r from-white/0 via-white/25 to-white/0 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-700' />
                     <span className='relative flex items-center gap-2'>
                       {isAuthenticated ? 'Go to Dashboard' : 'Start Free Today'}{' '}
@@ -679,7 +679,7 @@ tile: 'bg-teal-50 text-teal-700 border-teal-100',
             </span>
             <h2 className='text-2xl sm:text-3xl md:text-3xl lg:text-4xl font-bold text-gray-900 leading-snug'>
               Trusted by{' '}
-              <span className='bg-gradient-to-r from-primary-600 via-purple-500 to-fuchsia-500 bg-clip-text text-transparent'>
+              <span className='bg-gradient-to-r from-[#7c3aed] via-[#31117f] to-[#230e49] bg-clip-text text-transparent'>
                 growing businesses
               </span>
             </h2>
@@ -795,7 +795,7 @@ tile: 'bg-teal-50 text-teal-700 border-teal-100',
                 prefetchRoute(isAuthenticated ? '/dashboard' : '/register')
               }
             >
-              <button className='group px-6 sm:px-7 py-3 sm:py-3.5 min-h-[44px] rounded-full bg-gradient-to-r from-primary-600 to-purple-600 text-white text-sm sm:text-base font-semibold shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/40 transition-all duration-300 hover:-translate-y-0.5'>
+              <button style={{ background: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)' }} className='group px-6 sm:px-7 py-3 sm:py-3.5 min-h-[44px] rounded-full text-white text-sm sm:text-base font-semibold shadow-lg shadow-primary-500/25 hover:shadow-xl hover:shadow-primary-500/40 transition-all duration-300 hover:-translate-y-0.5'>
                 <span className='flex items-center gap-2'>
                   {isAuthenticated
                     ? 'Go to Dashboard'

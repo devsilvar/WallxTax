@@ -630,6 +630,15 @@ export default function CacWizard() {
 
   async function handleFileSelect(kind: CacDocumentKind, file: File | null) {
     if (!file || !activeApplication) return;
+    // The sr-only file input gets disabled mid-upload and focus bounces, which
+    // makes the browser's scroll anchoring yank the view. Pin the scroll
+    // position across the whole upload cycle.
+    const scroller = document.querySelector('main');
+    const prevScrollTop = scroller ? scroller.scrollTop : window.scrollY;
+    const restoreScroll = () => {
+      if (scroller) scroller.scrollTop = prevScrollTop;
+      window.scrollTo({ top: prevScrollTop, left: 0, behavior: 'instant' });
+    };
     setUploadErrors((prev) => ({ ...prev, [kind]: undefined }));
     setStepError(null);
 
@@ -664,6 +673,7 @@ export default function CacWizard() {
       }));
     } finally {
       setUploadingKind(null);
+      requestAnimationFrame(restoreScroll);
     }
   }
 
@@ -756,7 +766,7 @@ export default function CacWizard() {
   );
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="type-brand mx-auto max-w-3xl">
       <CacDossierHeader
         currentStage={3}
         title={isQueried ? 'Fix Your Registration Form' : 'Complete Your Registration Form'}
@@ -1692,86 +1702,133 @@ export default function CacWizard() {
         )}
 
         {step === 4 && (
-          <div className="space-y-5" data-testid="cac-wizard-step-4">
-            <div className="border-b border-hairline pb-3.5">
-              <h2 className="font-heading text-base font-semibold text-ink">
-                Review &amp; send
+          <div className="space-y-6" data-testid="cac-wizard-step-4">
+            <div className="border-b border-gray-200 pb-4">
+              <h2 className="text-[22px] font-bold tracking-tight text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                Review & send
               </h2>
-              <p className="mt-0.5 text-xs text-ink-muted">
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-gray-600">
                 Check your details below before sending them to our specialist.
               </p>
             </div>
 
-            <div className="divide-y divide-hairline rounded-xl border border-hairline text-xs">
-              <div className="p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-ink">
-                    1. Business Information
-                  </span>
+            <div className="space-y-3">
+              {/* Business Information Card */}
+              <div className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                        1
+                      </span>
+                      <h3 className="text-[15px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                        Business Information
+                      </h3>
+                    </div>
+                    <div className="space-y-2 text-[13px] leading-relaxed text-gray-700">
+                      <p className="flex items-start gap-2">
+                        <span className="font-semibold text-gray-500 min-w-[70px]">Address:</span>
+                        <span className="flex-1">{businessInfo.address}, {businessInfo.city}, {businessInfo.state}</span>
+                      </p>
+                      <p className="flex items-start gap-2">
+                        <span className="font-semibold text-gray-500 min-w-[70px]">Email:</span>
+                        <span className="flex-1">{businessInfo.email}</span>
+                      </p>
+                      <p className="flex items-start gap-2">
+                        <span className="font-semibold text-gray-500 min-w-[70px]">Phone:</span>
+                        <span className="flex-1">{businessInfo.phone}</span>
+                      </p>
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={() => switchToStep(1)}
-                    className="inline-flex min-h-[44px] items-center px-3 font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
+                    className="inline-flex min-h-[40px] shrink-0 items-center px-3.5 text-[13px] font-semibold text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg transition-colors"
                   >
                     Edit
                   </button>
                 </div>
-                <p className="mt-1 text-ink-muted">
-                  {businessInfo.address}, {businessInfo.city},{' '}
-                  {businessInfo.state} · {businessInfo.email} ·{' '}
-                  {businessInfo.phone}
-                </p>
               </div>
 
-              <div className="p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-ink">
-                    2. Owner Details
-                  </span>
+              {/* Owner Details Card */}
+              <div className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                        2
+                      </span>
+                      <h3 className="text-[15px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                        Owner Details
+                      </h3>
+                    </div>
+                    <div className="space-y-2 text-[13px] leading-relaxed text-gray-700">
+                      <p className="flex items-start gap-2">
+                        <span className="font-semibold text-gray-500 min-w-[90px]">Full Name:</span>
+                        <span className="flex-1">{proprietor.fullName}</span>
+                      </p>
+                      <p className="flex items-start gap-2">
+                        <span className="font-semibold text-gray-500 min-w-[90px]">Nationality:</span>
+                        <span className="flex-1">{proprietor.nationality}</span>
+                      </p>
+                      <p className="flex items-start gap-2">
+                        <span className="font-semibold text-gray-500 min-w-[90px]">Occupation:</span>
+                        <span className="flex-1">{proprietor.occupation}</span>
+                      </p>
+                      <p className="flex items-start gap-2">
+                        <span className="font-semibold text-gray-500 min-w-[90px]">ID Number:</span>
+                        <span className="flex-1 font-mono text-[12px] tabular-nums tracking-wider">****{proprietor.idNumberLast4}</span>
+                      </p>
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={() => switchToStep(2)}
-                    className="inline-flex min-h-[44px] items-center px-3 font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
+                    className="inline-flex min-h-[40px] shrink-0 items-center px-3.5 text-[13px] font-semibold text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg transition-colors"
                   >
                     Edit
                   </button>
                 </div>
-                <p className="mt-1 text-ink-muted">
-                  {proprietor.fullName} ({proprietor.nationality},{' '}
-                  {proprietor.occupation}) · ID{' '}
-                  <span className="font-mono tabular-nums">
-                    ****{proprietor.idNumberLast4}
-                  </span>
-                </p>
               </div>
 
-              <div className="p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-ink">
-                    3. Uploaded Documents
-                  </span>
+              {/* Uploaded Documents Card */}
+              <div className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                        3
+                      </span>
+                      <h3 className="text-[15px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                        Uploaded Documents
+                      </h3>
+                    </div>
+                    <div className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 border border-emerald-200">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                      <span className="text-[13px] font-semibold text-emerald-800" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                        {uploadedCount} of 3 files verified and attached
+                      </span>
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={() => switchToStep(3)}
-                    className="inline-flex min-h-[44px] items-center px-3 font-medium text-primary-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
+                    className="inline-flex min-h-[40px] shrink-0 items-center px-3.5 text-[13px] font-semibold text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg transition-colors"
                   >
                     Edit
                   </button>
                 </div>
-                <p className="mt-1 font-medium text-emerald-700">
-                  {uploadedCount} of 3 files verified and attached
-                </p>
               </div>
             </div>
 
             <div
-              className={`rounded-xl border p-4 ${
+              className={`rounded-xl border-2 p-5 transition-all ${
                 attestError
-                  ? 'border-danger-400 bg-danger-50/50'
-                  : 'border-hairline bg-canvas'
+                  ? 'border-red-400 bg-red-50/60'
+                  : 'border-gray-200 bg-gray-50'
               }`}
             >
-              <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-xs leading-relaxed text-ink-muted">
+              <label className="flex cursor-pointer items-start gap-3.5">
                 <input
                   type="checkbox"
                   checked={attested}
@@ -1782,9 +1839,9 @@ export default function CacWizard() {
                     if (e.target.checked) setAttestError(null);
                   }}
                   data-testid="cac-attest-checkbox"
-                  className="h-5 w-5 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                  className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 cursor-pointer"
                 />
-                <span>
+                <span className="text-[13.5px] leading-relaxed text-gray-700 select-none">
                   I confirm that the business details and uploaded documents belong truthfully to the owner named above.
                 </span>
               </label>
@@ -1792,40 +1849,36 @@ export default function CacWizard() {
                 <p
                   id="cac-attest-error"
                   role="alert"
-                  className="mt-2 pl-8 text-xs font-medium text-danger-700"
+                  className="mt-3 pl-8 text-[13px] font-semibold text-red-700"
                 >
                   {attestError}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-              <Button
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 pt-5">
+              <button
                 type="button"
-                variant="secondary"
-                size="md"
-                subscriptionExempt
                 onClick={() => switchToStep(3)}
-                className="min-h-[44px]"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-gray-300 bg-white px-6 text-[14px] font-semibold text-gray-700 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 transition-all active:scale-[0.98]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Back</span>
-              </Button>
-
+                <span>Back to Documents</span>
+              </button>
               <Button
                 type="button"
                 variant="primary"
-                size="md"
+                size="lg"
                 subscriptionExempt
                 isLoading={submitting}
-                data-testid="cac-submit-dossier-btn"
+                disabled={!attested}
+                data-testid="cac-submit-button"
                 onClick={() => void handleSubmitDossier()}
-                className="min-h-[44px] rounded-full px-6 text-sm font-medium"
+                className="min-h-[48px] rounded-full px-8 text-[15px] font-bold shadow-lg shadow-primary-600/25 hover:shadow-xl hover:shadow-primary-600/30 transition-all active:scale-[0.98]"
+                style={{ fontFamily: "'Montserrat', sans-serif" }}
               >
-                <Send className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {isQueried ? 'Send Update to Specialist' : 'Submit Application'}
-                </span>
+                <Send className="h-4.5 w-4.5" aria-hidden="true" />
+                <span>{isQueried ? 'Resend to Specialist' : 'Send to Specialist'}</span>
               </Button>
             </div>
           </div>

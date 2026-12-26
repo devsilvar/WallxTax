@@ -55,6 +55,7 @@ interface CacState {
  createApplication: (payload: {
  proposedName: string;
  alternateName?: string;
+ alternateName2?: string;
  natureOfBusiness: string;
  businessId?: string | null;
  }) => Promise<CacCheckoutInit>;
