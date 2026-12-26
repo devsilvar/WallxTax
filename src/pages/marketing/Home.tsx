@@ -496,110 +496,253 @@ export default function Home() {
 
       {/* ── 3. Top Core Features ── */}
       <SectionContainer background='white' id='features'>
-        <SectionHeader
-          eyebrow='Core Capabilities'
-          eyebrowIcon={<Zap className='h-3.5 w-3.5 text-primary-600' />}
-          title='Everything needed to operate cleanly and stay compliant.'
-          accentWord='compliant.'
-          subtitle='Built specifically for the everyday financial workflow of African sole proprietors and registered companies.'
-        />
+        <div className='mb-10 sm:mb-14 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between'>
+          <div className='max-w-2xl'>
+            <span className='inline-flex items-center gap-2 rounded-full border border-primary-200 bg-primary-50/70 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-primary-700'>
+              <Zap className='h-3.5 w-3.5' />
+              Built for how you actually trade
+            </span>
+            <h2 className='mt-5 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-gray-900 leading-[1.08]'>
+              Sales in. Expenses sorted.{' '}
+              <span
+                className='bg-clip-text text-transparent'
+                style={{
+                  backgroundImage:
+                    'linear-gradient(90deg, #7c3aed 0%, #31117f 55%, #230e49 100%)',
+                }}
+              >
+                Tax-ready, always.
+              </span>
+            </h2>
+          </div>
+          <p className='max-w-sm font-body text-sm sm:text-[15px] leading-relaxed text-gray-600 lg:text-right lg:pb-1.5'>
+            Six tools that replace the exercise book, the scattered spreadsheets, and
+            the panic before every filing window.
+          </p>
+        </div>
 
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-7'>
-          {[
-            {
-              icon: TrendingUp,
-              title: 'Real-Time Sales Tracking',
-              description:
-                'Record daily counter sales, bank transfers, and POS transactions. Instant revenue breakdowns by channel.',
-              badge: 'Revenue',
-num: '01',
-accent: 'from-emerald-500 to-teal-600',
-chip: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-tile: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-            },
-            {
-              icon: Receipt,
-              title: 'Allowable Expense Management',
-              description:
-                'Track operating expenses across deductible categories so your gross profit and tax burden are never overstated.',
-              badge: 'Deductions',
-num: '02',
-accent: 'from-rose-500 to-orange-500',
-chip: 'bg-rose-50 text-rose-700 border-rose-100',
-tile: 'bg-rose-50 text-rose-700 border-rose-100',
-            },
-            {
-              icon: ShieldCheck,
-              title: 'Automated Tax Engine',
-              description:
-                'VAT at the standard 7.5% plus tax on your chargeable profit — computed in real time from your actual sales and allowable expenses, with month-lock protections and audit logging.',
-              badge: 'NRS 2026',
-num: '03',
-accent: 'from-primary-500 to-purple-600',
-chip: 'bg-primary-50 text-primary-700 border-primary-100',
-tile: 'bg-primary-50 text-primary-700 border-primary-100',
-            },
-            {
-              icon: Clock,
-              title: 'Debtors & Credit Sales (BNPL)',
-              description:
-                'Issue customer credit on an accrual basis, monitor overdue receivables, and send automated WhatsApp reminders.',
-              badge: 'Receivables',
-num: '04',
-accent: 'from-amber-500 to-yellow-500',
-chip: 'bg-amber-50 text-amber-700 border-amber-100',
-tile: 'bg-amber-50 text-amber-700 border-amber-100',
-            },
-            {
-              icon: CreditCard,
-              title: 'Dedicated Virtual Account (DVA)',
-              description:
-                'Assign customer transfers straight to your business bank account, auto-capturing inflows into verified sales.',
-              badge: 'Auto-Capture',
-num: '05',
-accent: 'from-sky-500 to-indigo-600',
-chip: 'bg-sky-50 text-sky-700 border-sky-100',
-tile: 'bg-sky-50 text-sky-700 border-sky-100',
-            },
-            {
+        <div className='flex flex-col gap-4 sm:gap-6'>
+          {(() => {
+            const tools = [
+              {
+                icon: ShieldCheck,
+                title: 'Automated Tax Engine',
+                description:
+                  'VAT at the standard 7.5% plus tax on your chargeable profit — computed in real time from your actual sales and allowable expenses, with month-lock protections and audit logging.',
+                badge: 'NRS 2026',
+                num: '01',
+                iconClass: 'text-primary-300',
+              },
+              {
+                icon: TrendingUp,
+                title: 'Real-Time Sales Tracking',
+                description:
+                  'Record daily counter sales, bank transfers, and POS transactions. Instant revenue breakdowns by channel.',
+                badge: 'Revenue',
+                num: '02',
+                iconClass: 'text-emerald-500',
+                accent: 'from-emerald-500 to-teal-600',
+                chip: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+                tile: 'bg-emerald-50 text-emerald-700 border-emerald-100',
+              },
+              {
+                icon: Receipt,
+                title: 'Allowable Expense Management',
+                description:
+                  'Track operating expenses across deductible categories so your gross profit and tax burden are never overstated.',
+                badge: 'Deductions',
+                num: '03',
+                iconClass: 'text-rose-500',
+                accent: 'from-rose-500 to-orange-500',
+                chip: 'bg-rose-50 text-rose-700 border-rose-100',
+                tile: 'bg-rose-50 text-rose-700 border-rose-100',
+              },
+              {
+                icon: Clock,
+                title: 'Debtors & Credit Sales (BNPL)',
+                description:
+                  'Issue customer credit on an accrual basis, monitor overdue receivables, and send automated WhatsApp reminders.',
+                badge: 'Receivables',
+                num: '04',
+                iconClass: 'text-amber-500',
+                accent: 'from-amber-500 to-yellow-500',
+                chip: 'bg-amber-50 text-amber-700 border-amber-100',
+                tile: 'bg-amber-50 text-amber-700 border-amber-100',
+              },
+              {
+                icon: CreditCard,
+                title: 'Dedicated Virtual Account (DVA)',
+                description:
+                  'Assign customer transfers straight to your business bank account, auto-capturing inflows into verified sales.',
+                badge: 'Auto-Capture',
+                num: '05',
+                iconClass: 'text-sky-500',
+                accent: 'from-sky-500 to-indigo-600',
+                chip: 'bg-sky-50 text-sky-700 border-sky-100',
+                tile: 'bg-sky-50 text-sky-700 border-sky-100',
+              },
+            ];
+            const hero = tools[0];
+            const kpi = {
               icon: BarChart3,
               title: 'Executive Financial KPIs',
               description:
                 'Understand your cash-at-hand, true gross margin, and business performance without hiring a full-time accountant.',
-              badge: 'Intelligence',
-num: '06',
-accent: 'from-teal-500 to-cyan-600',
-chip: 'bg-teal-50 text-teal-700 border-teal-100',
-tile: 'bg-teal-50 text-teal-700 border-teal-100',
-            },
-          ].map((item, i) => (
-            <ScrollReveal key={item.title} delay={i * 50}>
-              <div className='group relative h-full flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200/80 bg-white p-5 sm:p-6 shadow-2xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-200/60 hover:border-gray-300'>
-<div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${item.accent} opacity-0 transition-opacity duration-500 group-hover:opacity-[0.06]`} />
-<span className='pointer-events-none absolute -top-3 right-3 text-[64px] leading-none font-black tracking-tighter text-gray-900/[0.04] transition-all duration-500 group-hover:text-gray-900/[0.07] select-none'>{item.num}</span>
-                <div>
-                  <div className='flex items-center gap-3 mb-4'>
-                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-transform duration-300 group-hover:scale-110 ${item.tile}`}>
-                      <item.icon className='h-[22px] w-[22px]' strokeWidth={2} />
+            };
+            return (
+              <>
+                {/* Statement banner — the tax engine as the headline act */}
+                <div
+                  className='group relative overflow-hidden rounded-2xl border border-white/10 p-6 sm:p-8 text-white shadow-xl shadow-primary-950/30'
+                  style={{
+                    background:
+                      'linear-gradient(120deg, #7c3aed 0%, #31117f 55%, #230e49 100%)',
+                  }}
+                >
+                  <span className='pointer-events-none absolute -top-5 right-2 sm:right-6 text-[110px] sm:text-[150px] leading-none font-black tracking-tighter text-white/[0.08] select-none'>
+                    {hero.num}
+                  </span>
+                  <span className='pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full bg-purple-400/20 blur-3xl' />
+                  <div className='relative flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between'>
+                    <div className='min-w-0 max-w-2xl'>
+                      <div className='flex items-center gap-3.5'>
+                        <span className='inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-purple-100'>
+                          {hero.badge}
+                        </span>
+                      </div>
+                      <h3 className='mt-4 text-2xl sm:text-3xl font-bold text-white tracking-tight'>
+                        {hero.title}
+                      </h3>
+                      <p className='mt-2.5 text-sm sm:text-[15px] leading-relaxed text-purple-100/90'>
+                        {hero.description}
+                      </p>
                     </div>
-                    <span className={`text-[11px] font-semibold tracking-wide uppercase px-2.5 py-1 rounded-full border ${item.chip} ml-auto`}>
-                      {item.badge}
+                    <div className='flex shrink-0 flex-wrap gap-2 lg:flex-col lg:items-start'>
+                      {[
+                        '7.5% VAT auto-computed',
+                        'Month-lock protection',
+                        'FIRS-ready audit trail',
+                      ].map((tag) => (
+                        <span
+                          key={tag}
+                          className='rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white'
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* The ledger — features as invoice line items */}
+                <div className='overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.05),inset_0_1px_0_#ffffff]'>
+                  <div className='flex items-center justify-between border-b border-gray-200/70 bg-gray-50/70 px-5 sm:px-6 py-2.5'>
+                    <span className='text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400'>
+                      The everyday ledger
+                    </span>
+                    <span className='font-mono text-[10px] font-semibold tabular-nums text-gray-300'>
+                      WallXERP · entries 02–05
                     </span>
                   </div>
-                  <h3 className='text-lg font-bold text-gray-900 mb-2'>
-                    {item.title}
-                  </h3>
-                  <p className='text-sm text-gray-600 leading-relaxed'>
-                    {item.description}
-</p>
-<div className='mt-4 flex items-center gap-1 text-[13px] font-semibold text-gray-400 transition-colors duration-300 group-hover:text-gray-900'>
-<span>Explore</span>
-<ArrowRight className='h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1' />
-</div>
+                  {tools.slice(1).map((item) => (
+                    <div
+                      key={item.title}
+                      className='group relative flex items-center gap-4 sm:gap-5 px-4 sm:px-6 py-4 sm:py-5'
+                    >
+                      <span
+                        className={`pointer-events-none absolute inset-0 bg-gradient-to-r ${item.accent} opacity-0 group-hover:opacity-[0.06] transition-opacity duration-300`}
+                      />
+                      <span
+                        className='relative hidden sm:block w-9 shrink-0 text-[22px] font-black tabular-nums tracking-tight text-transparent bg-clip-text transition-transform duration-300 group-hover:translate-x-0.5'
+                        style={{
+                          backgroundImage:
+                            'linear-gradient(135deg, #7c3aed 0%, #230e49 100%)',
+                        }}
+                      >
+                        {item.num}
+                      </span>
+                      <item.icon
+                        className={`relative h-5 w-5 shrink-0 transition-transform duration-300 group-hover:scale-110 ${item.iconClass}`}
+                        strokeWidth={1.75}
+                      />
+                      <div className='relative min-w-0 flex-1'>
+                        <h3 className='text-[15px] font-bold text-gray-900'>
+                          {item.title}
+                        </h3>
+                        <p className='mt-0.5 text-[13px] leading-snug text-gray-500'>
+                          {item.description}
+                        </p>
+                      </div>
+                      <span
+                        className={`relative hidden md:inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${item.chip}`}
+                      >
+                        {item.badge}
+                      </span>
+                      <ArrowRight className='relative h-4 w-4 shrink-0 text-gray-300 transition-all duration-300 group-hover:translate-x-1 group-hover:text-gray-900' />
+                    </div>
+                  ))}
                 </div>
-              </div>
-            </ScrollReveal>
-          ))}
+
+                {/* KPI wide strip */}
+                <div className='group relative overflow-hidden rounded-2xl border border-gray-200/80 bg-gradient-to-b from-white via-white to-gray-50/80 p-5 sm:p-6 shadow-[0_1px_2px_rgba(16,24,40,0.05),inset_0_1px_0_#ffffff] transition-all duration-300 hover:shadow-[0_16px_40px_-12px_rgba(16,24,40,0.18)]'>
+                  <span className='pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-gradient-to-br from-teal-500 to-cyan-600 opacity-[0.07] blur-2xl transition-all duration-500 group-hover:opacity-[0.2]' />
+                  <div className='relative flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8'>
+                    <div className='flex items-center gap-3.5 lg:w-72 shrink-0'>
+                      <span
+                        className='shrink-0 text-[22px] font-black tabular-nums tracking-tight text-transparent bg-clip-text'
+                        style={{
+                          backgroundImage:
+                            'linear-gradient(135deg, #14b8a6 0%, #0f766e 100%)',
+                        }}
+                      >
+                        06
+                      </span>
+                      <kpi.icon
+                        className='h-5 w-5 shrink-0 text-teal-600 transition-transform duration-300 group-hover:scale-110'
+                        strokeWidth={1.75}
+                      />
+                      <div className='min-w-0'>
+                        <h3 className='text-lg font-bold text-gray-900'>
+                          {kpi.title}
+                        </h3>
+                        <p className='text-[13px] leading-snug text-gray-500'>
+                          {kpi.description}
+                        </p>
+                      </div>
+                    </div>
+                    <div className='grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-3'>
+                      {[
+                        {
+                          label: 'Cash-at-hand',
+                          hint: 'What you can actually spend today',
+                        },
+                        {
+                          label: 'True gross margin',
+                          hint: 'After allowable expenses',
+                        },
+                        {
+                          label: 'Month-over-month',
+                          hint: 'Trends without a spreadsheet',
+                        },
+                      ].map((entry) => (
+                        <div
+                          key={entry.label}
+                          className='rounded-xl border border-teal-100 bg-teal-50/60 px-3.5 py-2.5'
+                        >
+                          <p className='text-[13px] font-bold text-gray-900'>
+                            {entry.label}
+                          </p>
+                          <p className='mt-0.5 text-[11px] text-gray-600'>
+                            {entry.hint}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         <div className='mt-8 sm:mt-10 text-center'>
@@ -811,51 +954,85 @@ tile: 'bg-teal-50 text-teal-700 border-teal-100',
 
       {/* ── 5c. Approved Resellers ── */}
       <SectionContainer background='gray' id='resellers'>
-        <SectionHeader
-          eyebrow='Approved Resellers'
-          eyebrowIcon={<ShieldCheck className='h-3.5 w-3.5 text-primary-600' />}
-          title='Buy WallX products from an approved reseller near you.'
-          accentWord='approved reseller'
-          subtitle="These companies are licensed to sell and implement WallX Business Suite, so you get genuine licences, hands-on setup and support in your own market — not a resale of someone else's access."
-        />
-
         <ScrollReveal>
-          <div className='mx-auto mb-8 grid max-w-3xl grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4'>
-            {[
-              'Certified onboarding & training',
-              'Local implementation support',
-              'Official licensing & pricing',
-            ].map((item) => (
-              <div
-                key={item}
-                className='flex items-center gap-2.5 rounded-xl border border-primary-200/70 bg-white px-4 py-3 shadow-xs'
-              >
-                <CheckCircle2 className='h-5 w-5 shrink-0 text-primary-600' />
-                <span className='text-sm font-semibold text-gray-800'>{item}</span>
+          <div
+            className='relative overflow-hidden rounded-3xl border border-white/10 p-6 sm:p-10 text-white shadow-xl shadow-primary-950/25'
+            style={{
+              background:
+                'linear-gradient(120deg, #7c3aed 0%, #31117f 55%, #230e49 100%)',
+            }}
+          >
+            <span className='pointer-events-none absolute -top-20 -right-16 h-56 w-56 rounded-full bg-purple-400/20 blur-3xl' />
+            <span className='pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-indigo-400/15 blur-3xl' />
+            <div className='relative flex flex-col gap-8 lg:flex-row lg:items-center lg:gap-12'>
+              <div className='lg:w-[380px] shrink-0'>
+                <span className='inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-purple-100'>
+                  <ShieldCheck className='h-3.5 w-3.5' />
+                  Approved Resellers
+                </span>
+                <h2 className='mt-4 text-2xl sm:text-3xl font-bold tracking-tight leading-[1.15]'>
+                  Buy WallX from an{' '}
+                  <span className='underline decoration-amber-300/80 decoration-4 underline-offset-4'>
+                    approved reseller
+                  </span>{' '}
+                  near you.
+                </h2>
+                <p className='mt-3 text-sm leading-relaxed text-purple-100/85'>
+                  Licensed to sell and implement WallX Business Suite — genuine
+                  licences, hands-on setup, and support in your own market. Not a
+                  resale of someone else's access.
+                </p>
+                <ul className='mt-5 space-y-2.5'>
+                  {[
+                    'Certified onboarding & training',
+                    'Local implementation support',
+                    'Official licensing & pricing',
+                  ].map((item) => (
+                    <li
+                      key={item}
+                      className='flex items-center gap-2.5 text-sm font-semibold text-white'
+                    >
+                      <CheckCircle2 className='h-4 w-4 shrink-0 text-emerald-300' />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ))}
-          </div>
-
-          <div className='mx-auto grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5'>
-            {[
-              { src: '/newbrand/CBCEMEA.jpg', alt: 'CBCEMEA — approved WallX reseller' },
-              { src: '/newbrand/cbc-netcomms.jpg', alt: 'CBC Netcomms — approved WallX reseller' },
-              { src: '/newbrand/hutchlamservices_limited_logo.jpg', alt: 'Hutchlam Services Limited — approved WallX reseller' },
-              { src: '/newbrand/Moresolutions_logo.png', alt: 'More Solutions — approved WallX reseller' },
-              { src: '/newbrand/TENECE.png', alt: 'TENECE — approved WallX reseller' },
-            ].map((logo) => (
-              <div
-                key={logo.src}
-                className='flex h-24 items-center justify-center rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition-transform hover:-translate-y-0.5'
-              >
-                <img
-                  src={logo.src}
-                  alt={logo.alt}
-                  loading='lazy'
-                  className='max-h-14 w-full object-contain'
-                />
+              <div className='flex-1 min-w-0'>
+                <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
+                  {[
+                    { src: '/newbrand/CBCEMEA.jpg', alt: 'CBCEMEA — approved WallX reseller' },
+                    { src: '/newbrand/cbc-netcomms.jpg', alt: 'CBC Netcomms — approved WallX reseller' },
+                    { src: '/newbrand/hutchlamservices_limited_logo.jpg', alt: 'Hutchlam Services Limited — approved WallX reseller' },
+                    { src: '/newbrand/Moresolutions_logo.png', alt: 'More Solutions — approved WallX reseller' },
+                    { src: '/newbrand/TENECE.png', alt: 'TENECE — approved WallX reseller' },
+                  ].map((logo) => (
+                    <div
+                      key={logo.src}
+                      className='group flex h-24 items-center justify-center rounded-2xl border border-white/15 bg-white/95 p-4 transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-lg hover:shadow-purple-950/30'
+                    >
+                      <img
+                        src={logo.src}
+                        alt={logo.alt}
+                        loading='lazy'
+                        className='max-h-14 w-full object-contain transition-transform duration-300 group-hover:scale-105'
+                      />
+                    </div>
+                  ))}
+                  <div className='flex h-24 flex-col items-center justify-center rounded-2xl border border-dashed border-white/25 bg-white/[0.06] p-3 text-center'>
+                    <p className='text-[11px] font-semibold text-purple-100'>
+                      Your brand here?
+                    </p>
+                    <Link
+                      to='/contact'
+                      className='mt-0.5 text-[10px] font-medium text-purple-200/80 underline underline-offset-2 hover:text-white'
+                    >
+                      Become a WallX reseller
+                    </Link>
+                  </div>
+                </div>
               </div>
-            ))}
+            </div>
           </div>
         </ScrollReveal>
       </SectionContainer>

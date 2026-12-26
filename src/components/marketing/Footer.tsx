@@ -41,11 +41,17 @@ const SOCIAL_LINKS = [
 ];
 
 const LINK_STYLE =
-  'text-sm text-gray-400 hover:text-white transition-colors duration-200 flex w-full min-h-[44px] items-center sm:min-h-0 sm:block sm:py-1';
+  'text-sm text-purple-200/75 hover:text-white transition-colors duration-200 flex w-full min-h-[44px] items-center sm:min-h-0 sm:block sm:py-1';
 
 export default function Footer() {
   return (
-    <footer className='bg-gray-950 text-gray-400 border-t border-gray-900'>
+    <footer
+ className='text-gray-400 border-t border-white/10'
+ style={{
+ background: '#31117f',
+ background: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)',
+ }}
+>
       <div className='mx-auto max-w-7xl px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20 pb-[max(2rem,env(safe-area-inset-bottom))] sm:pb-10 lg:pb-12'>
         <div className='grid grid-cols-1 gap-8 sm:gap-10 md:grid-cols-2 lg:grid-cols-5'>
           {/* Brand block */}
@@ -61,7 +67,7 @@ export default function Footer() {
                 loading='lazy'
               />
             </Link>
-            <p className='mt-4 sm:mt-5 max-w-sm text-sm sm:text-base leading-relaxed text-gray-400'>
+            <p className='mt-4 sm:mt-5 max-w-sm text-sm sm:text-base leading-relaxed text-purple-200/85'>
               The dedicated financial engine and tax calculation platform for
               Nigerian SMEs. Real-time sales tracking, automated debtor
               management, and verified NRS compliance.
@@ -76,7 +82,7 @@ export default function Footer() {
                   target='_blank'
                   rel='noopener noreferrer'
                   aria-label={s.label}
-                  className='flex h-10 w-10 items-center justify-center rounded-lg border border-gray-800 text-gray-400 transition-all duration-200 hover:border-gray-700 hover:bg-gray-900 hover:text-white'
+                  className='flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 text-purple-200/80 transition-all duration-200 hover:border-white/35 hover:bg-white/10 hover:text-white'
                 >
                   <svg
                     className='h-4 w-4'
@@ -93,7 +99,7 @@ export default function Footer() {
 
           {/* Product links */}
           <div>
-            <h3 className='text-xs sm:text-sm font-semibold uppercase tracking-wider text-gray-200 mb-4 sm:mb-5'>
+            <h3 className='text-xs sm:text-sm font-semibold uppercase tracking-wider text-purple-100 mb-4 sm:mb-5'>
               Pages
             </h3>
             <div className='space-y-1.5'>
@@ -107,7 +113,7 @@ export default function Footer() {
 
           {/* Account links */}
           <div>
-            <h3 className='text-xs sm:text-sm font-semibold uppercase tracking-wider text-gray-200 mb-4 sm:mb-5'>
+            <h3 className='text-xs sm:text-sm font-semibold uppercase tracking-wider text-purple-100 mb-4 sm:mb-5'>
               Account
             </h3>
             <div className='space-y-1.5'>
@@ -121,7 +127,7 @@ export default function Footer() {
 
           {/* Support / Legal */}
           <div>
-            <h3 className='text-xs sm:text-sm font-semibold uppercase tracking-wider text-gray-200 mb-4 sm:mb-5'>
+            <h3 className='text-xs sm:text-sm font-semibold uppercase tracking-wider text-purple-100 mb-4 sm:mb-5'>
               Support & Trust
             </h3>
             <div className='space-y-1.5'>
@@ -135,11 +141,11 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className='mt-10 sm:mt-16 pt-6 sm:pt-8 border-t border-gray-800 flex flex-col items-center gap-3 sm:gap-4 sm:flex-row sm:justify-between'>
-          <p className='text-xs sm:text-sm text-gray-400 text-center sm:text-left'>
+        <div className='mt-10 sm:mt-16 pt-6 sm:pt-8 border-t border-white/15 flex flex-col items-center gap-3 sm:gap-4 sm:flex-row sm:justify-between'>
+          <p className='text-xs sm:text-sm text-purple-200/70 text-center sm:text-left'>
             © {new Date().getFullYear()} WallXERP by WallX. All rights reserved.
           </p>
-          <p className='flex items-center gap-1.5 text-xs sm:text-sm text-gray-400'>
+          <p className='flex items-center gap-1.5 text-xs sm:text-sm text-purple-200/70'>
             <span>Built for Nigerian SMEs in Lagos, Nigeria</span>
           </p>
         </div>

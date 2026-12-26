@@ -214,7 +214,7 @@ const [fullName, setFullName] = useState("");
           return (
             <div className="mt-4">
               {isFree ? (
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-pink-500 p-4 sm:p-5 text-white shadow-lg shadow-fuchsia-500/20 ring-1 ring-white/20">
+                <div className="relative overflow-hidden rounded-2xl border border-white/10 p-4 sm:p-5 text-white shadow-xl shadow-primary-950/25 ring-1 ring-white/10" style={{ background: "linear-gradient(120deg, #7c3aed 0%, #31117f 55%, #230e49 100%)" }}>
                   <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/15 blur-2xl" />
                   <div className="pointer-events-none absolute -bottom-12 -left-12 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
                   <div className="relative flex items-start justify-between gap-4 sm:items-center">
@@ -230,11 +230,11 @@ const [fullName, setFullName] = useState("");
                           <span className="text-base font-extrabold tracking-tight">
                             {currentPlan.name}
                           </span>
-                          <span className="rounded-full border border-white/30 bg-white/20 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur">
+                          <span className="rounded-full border border-amber-300/40 bg-amber-300/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-200 backdrop-blur">
                             60-Day Free Trial Account
                           </span>
                         </div>
-                        <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-white/90">
+                        <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-purple-100/90">
                           {currentPlan.highlight}
                         </p>
                       </div>
@@ -243,12 +243,12 @@ const [fullName, setFullName] = useState("");
                       <span className="text-2xl font-extrabold leading-none tabular-nums">
                         ₦0
                       </span>
-                      <span className="mt-1 block text-[10px] leading-tight text-white/80">
+                      <span className="mt-1 block text-[10px] leading-tight text-purple-200/80">
                         for 60 days
                       </span>
                     </div>
                   </div>
-                  <div className="relative mt-3 flex items-center gap-2 text-[11px] text-white/85">
+                  <div className="relative mt-3 flex items-center gap-2 text-[11px] text-purple-100/85">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_2px_rgba(110,231,183,0.6)]" />
                     No credit card required — full access from day one
                   </div>
