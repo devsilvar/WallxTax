@@ -48,8 +48,8 @@ export default function Footer() {
     <footer
  className='text-gray-400 border-t border-white/10'
  style={{
- background: '#31117f',
- background: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)',
+ backgroundColor: '#31117f',
+ backgroundImage: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)',
  }}
 >
       <div className='mx-auto max-w-7xl px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20 pb-[max(2rem,env(safe-area-inset-bottom))] sm:pb-10 lg:pb-12'>

@@ -34,7 +34,7 @@ export default function AuthLayout() {
   return (
     <div className='type-brand min-h-screen min-h-dvh w-full flex flex-col lg:flex-row bg-gray-50/70'>
       {/* Left panel — branding & value proposition (strictly 55% width on desktop, joined in whole-page flow) */}
-      <div className='hidden lg:flex lg:w-[55%] min-h-screen min-h-dvh relative overflow-hidden flex-col justify-between p-8 xl:p-12 2xl:p-16' style={{ background: '#31117f', background: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)' }}>
+      <div className='hidden lg:flex lg:w-[55%] min-h-screen min-h-dvh relative overflow-hidden flex-col justify-between p-8 xl:p-12 2xl:p-16' style={{ backgroundColor: '#31117f', backgroundImage: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)' }}>
         {/* Quiet dot-grid texture — single authored surface treatment */}
         <div
           className='absolute inset-0 opacity-[0.35] pointer-events-none'

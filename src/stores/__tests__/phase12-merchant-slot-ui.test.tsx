@@ -301,11 +301,13 @@ describe('Phase 12: Merchant Slot UI & Upsell Suite', () => {
 
   describe('Inventory Page Dynamic Slot Allowance & Edge Cases', () => {
     it('renders 3 of 3 used slots, locked 4th slot with price ₦2,500, and dash fallback for missing analytics', async () => {
-      vi.spyOn(api, 'get').mockResolvedValueOnce({
-        data: {
-          success: true,
-          data: sampleProducts,
-        },
+      // Inventory fires several GETs (products, analytics, categories, reviews),
+      // so route by URL instead of a single once-mock that the wrong request consumes.
+      vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+        if (url.includes('/marketplace') && !url.endsWith('/analytics')) {
+          return { data: { success: true, data: sampleProducts } };
+        }
+        return { data: { success: true, data: null, pagination: { page: 1, limit: 10, total: 0, totalPages: 0, hasNext: false, hasPrev: false } } };
       });
 
       render(
@@ -334,11 +336,12 @@ describe('Phase 12: Merchant Slot UI & Upsell Suite', () => {
     });
 
     it('handles business with 0 listings: shows allowance, empty slots, seed stage on slot 4, and no views theatre', async () => {
-      vi.spyOn(api, 'get').mockResolvedValueOnce({
-        data: {
-          success: true,
-          data: [],
-        },
+      // Route by URL: Inventory fires multiple GETs; only the product list returns [].
+      vi.spyOn(api, 'get').mockImplementation(async (url: string) => {
+        if (url.includes('/marketplace') && !url.endsWith('/analytics')) {
+          return { data: { success: true, data: [] } };
+        }
+        return { data: { success: true, data: null, pagination: { page: 1, limit: 10, total: 0, totalPages: 0, hasNext: false, hasPrev: false } } };
       });
 
       render(

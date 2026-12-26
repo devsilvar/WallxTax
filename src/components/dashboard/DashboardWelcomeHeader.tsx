@@ -93,7 +93,7 @@ export function DashboardWelcomeHeader({
 
   return (
     <>
-      <div className='animate-slide-up relative overflow-hidden rounded-2xl p-4 sm:p-6 text-white shadow-lg shadow-purple-950/20 border border-white/10' style={{ background: '#31117f', background: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)', fontFamily: "'Montserrat', sans-serif" }}>
+      <div className='animate-slide-up relative overflow-hidden rounded-2xl p-4 sm:p-6 text-white shadow-lg shadow-purple-950/20 border border-white/10' style={{ backgroundColor: '#31117f', backgroundImage: 'linear-gradient(90deg, #7c3aed 0%, #31117f 50%, #230e49 100%)', fontFamily: "'Montserrat', sans-serif" }}>
         {/* Subtle ambient accent */}
         <div className='pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-purple-400/15 blur-3xl' />
         <div className='pointer-events-none absolute left-1/3 -bottom-12 h-36 w-36 rounded-full bg-indigo-400/15 blur-2xl' />

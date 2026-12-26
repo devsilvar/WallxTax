@@ -240,9 +240,14 @@ useCurrencyStore.getState().applyCountryHint(user?.countryCode);
     try {
       const { data } = await api.get('/auth/me', { signal: ctrl.signal });
       if (ctrl.signal.aborted) return;
-      const currentToken = localStorage.getItem('accessToken');
-      if (currentToken !== tokenAtStart || !currentToken) return;
-      if (!get().isAuthenticated && !currentToken) return;
+      // Do NOT compare against tokenAtStart: the axios interceptor rotates
+      // accessToken in place when it 401s-and-refreshes mid-request, and the
+      // replayed response still belongs to this session. Comparing tokens here
+      // discarded a valid /auth/me after every silent refresh, leaving
+      // isAuthenticated=true with user=null — stranding the app on the loading
+      // skeleton (fetchBusinesses never fires without a user). The only
+      // invalidation to honor is session destruction: token gone.
+      if (!localStorage.getItem('accessToken')) return;
       touchActivity();
       set({ user: data.data, isAuthenticated: true });
       useCurrencyStore.getState().applyCountryHint(data.data?.countryCode);

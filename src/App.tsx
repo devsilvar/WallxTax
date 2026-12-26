@@ -154,10 +154,12 @@ function AppRoutes() {
       hasCheckedAuth &&
       isAuthenticated &&
       !isBootstrapping &&
-      user &&
-      user.role !== 'reviewer' &&
-      user.role !== 'admin'
+      (!user || (user.role !== 'reviewer' && user.role !== 'admin'))
     ) {
+      // Fire even when user is null: the business store starts with
+      // isLoading=true and ProtectedRoute renders its skeleton until that
+      // clears — gating on `user` would strand the app on the skeleton if
+      // the auth bootstrap ever leaves user unset.
       fetchBusinesses();
     }
   }, [hasCheckedAuth, isAuthenticated, isBootstrapping, user, fetchBusinesses]);
