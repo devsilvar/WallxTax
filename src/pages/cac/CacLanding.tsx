@@ -10,7 +10,7 @@ import CacStatusBadge from '@/components/cac/CacStatusBadge.tsx';
 import { getNextRouteForApplication } from '@/components/cac/cacData.ts';
 
 const JOURNEY_FLOW = [
-  { title: 'Name check', detail: 'free, ~2 minutes' },
+  { title: 'Register name', detail: 'we verify manually' },
   { title: 'One payment', detail: 'holds your name' },
   { title: 'Simple form', detail: 'details + 3 photos' },
   { title: 'Certificate', detail: '5–7 working days' },
@@ -48,7 +48,7 @@ export default function CacLanding() {
               to="/cac/search"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
             >
-              <span>New name check</span>
+              <span>Register new name</span>
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -103,7 +103,7 @@ export default function CacLanding() {
             Register your business name with CAC.
           </h1>
           <p className="mt-5 max-w-[52ch] text-[15px] leading-relaxed text-ink-muted">
-            A free name check, one payment, and a short guided form — your
+            Register your name, one payment, and a short guided form — your
             progress saves as you go.{' '}
             <span className="text-ink">
               Every filing is reviewed by a real person, not a bot.
@@ -120,7 +120,7 @@ export default function CacLanding() {
               onClick={() => navigate('/cac/search')}
               className="min-h-[48px] rounded-full px-7 text-sm font-medium"
             >
-              <span>Search Business Name</span>
+              <span>Register Business Name</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
             <Link
@@ -153,11 +153,11 @@ export default function CacLanding() {
         <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
           <div>
             <p className="text-[13px] text-ink-muted">
-              All-in fee, sole proprietor — name check, CAC filing,
+              All-in fee, sole proprietor — name registration, CAC filing,
               certificate &amp; status report.
             </p>
             <p className="mt-0.5 text-xs text-ink-subtle">
-              One payment via Paystack, after your free name check clears.
+              One payment, recorded manually while online checkout is being set up.
             </p>
           </div>
           <p

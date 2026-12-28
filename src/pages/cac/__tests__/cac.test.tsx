@@ -156,7 +156,7 @@ describe('CAC Business Name Registration Flow', () => {
     expect(cacItem?.label).toBe('Apply for CAC');
     expect(cacItem?.permission).toBeUndefined();
     expect(resolvePageTitle('/cac')).toBe('Apply for CAC');
-    expect(resolvePageTitle('/cac/search')).toBe('CAC Name Search');
+    expect(resolvePageTitle('/cac/search')).toBe('Register Business Name');
     expect(PATH_CHUNKS['/cac']?.length).toBeGreaterThan(0);
   });
 
@@ -182,7 +182,7 @@ describe('CAC Business Name Registration Flow', () => {
     expect(document.querySelector('.cac-landing-calm')).not.toBeNull();
     expect(await screen.findByTestId('cac-fee-display')).toHaveTextContent('35,000');
     expect(screen.getByText(/Every filing is reviewed by a real person, not a bot\./i)).toBeInTheDocument();
-    expect(screen.getByTestId('cac-start-cta')).toHaveTextContent('Search Business Name');
+    expect(screen.getByTestId('cac-start-cta')).toHaveTextContent('Register Business Name');
 
     const resumeList = await screen.findByTestId('cac-applications-list');
     expect(resumeList).toHaveTextContent('Zion Harvest Enterprises');
@@ -190,54 +190,12 @@ describe('CAC Business Name Registration Flow', () => {
     expect(resumeList).toHaveTextContent('Continue form');
   });
 
-  it('screens Business Names, displays CAMA compliance & conflict table, and proceeds to payment on clean match', async () => {
+  it('registers the business name via the CAC route and proceeds to payment', async () => {
     const user = userEvent.setup();
-    const conflictResult: CacSearchResult = {
-      query: 'Zion Holdings Ltd',
-      normalizedQuery: 'zion holdings ltd',
-      available: false,
-      verdict: 'unavailable',
-      matches: [
-        {
-          name: 'ZION FOODS LOGISTICS',
-          rcNumber: 'BN-310482',
-          severity: 'close',
-          similarityScore: 0.84,
-          reason: 'Similar prefix registered under commerce.',
-        },
-      ],
-      complianceIssues: [
-        {
-          code: 'ENTITY_SUFFIX_MISMATCH',
-          severity: 'blocker',
-          term: 'Limited / PLC / LLC Suffix',
-          message: 'Business Names cannot include "Ltd".',
-        },
-      ],
-      suggestions: ['Zion Harvest Ventures'],
-      checkedAt: '2026-12-21T10:00:00.000Z',
-    };
-
-    const cleanResult: CacSearchResult = {
-      query: 'Zion Harvest Ventures',
-      normalizedQuery: 'zion harvest ventures',
-      available: true,
-      verdict: 'available',
-      matches: [],
-      complianceIssues: [],
-      suggestions: [],
-      checkedAt: '2026-12-21T10:01:00.000Z',
-    };
 
     const stagedApp = makeApplication({ id: 'cac-new-9', proposedName: 'Zion Harvest Ventures' });
 
-    apiMock.post.mockImplementation((url: string, body: { proposedName?: string }) => {
-      if (url === '/cac/search') {
-        if (body.proposedName === 'Zion Harvest Ventures') {
-          return Promise.resolve({ data: { success: true, data: cleanResult } });
-        }
-        return Promise.resolve({ data: { success: true, data: conflictResult } });
-      }
+    apiMock.post.mockImplementation((url: string) => {
       if (url === '/cac/applications') {
         return Promise.resolve({
           data: {
@@ -272,28 +230,14 @@ describe('CAC Business Name Registration Flow', () => {
     renderWithRoutes('/cac/search');
 
     const nameInput = screen.getByPlaceholderText(/Kolawole Fresh Foods Enterprises/i);
-    await user.type(nameInput, 'Zion Holdings Ltd');
-
-    expect(screen.getByRole('status')).toHaveTextContent(/corporate suffixes/i);
+    await user.type(nameInput, 'Zion Harvest Ventures');
 
     await user.click(screen.getByTestId('cac-search-submit'));
-
-    const verdict = await screen.findByTestId('cac-search-verdict');
-    expect(verdict).toHaveTextContent('BN-310482');
-    expect(screen.getByTestId('cac-proceed-to-pay')).toBeDisabled();
-
-    await user.click(screen.getByRole('button', { name: 'Zion Harvest Ventures' }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('cac-proceed-to-pay')).not.toBeDisabled();
-    });
-
-    await user.click(screen.getByTestId('cac-proceed-to-pay'));
 
     await waitFor(() => {
       expect(apiMock.post).toHaveBeenCalledWith(
         '/cac/applications',
-        expect.any(Object),
+        expect.objectContaining({ proposedName: 'Zion Harvest Ventures' }),
       );
     });
 
@@ -302,13 +246,16 @@ describe('CAC Business Name Registration Flow', () => {
     ).toHaveTextContent('35,000');
   });
 
-  it('auto-verifies Paystack callback reference on CacPay and navigates to wizard', async () => {
-    let currentApp = makeApplication({ id: 'cac-pay-1', status: 'pending_payment' });
+  it('confirms payment on CacPay and records it as paid', async () => {
+    const user = userEvent.setup();
+    const pendingApp = makeApplication({ id: 'cac-pay-1', status: 'pending_payment' });
     const paidApp = makeApplication({
       id: 'cac-pay-1',
       status: 'awaiting_details',
       paymentStatus: 'paid',
     });
+
+    let currentApp = pendingApp;
 
     apiMock.get.mockImplementation((url: string) => {
       if (url === '/cac/config') {
@@ -330,16 +277,18 @@ describe('CAC Business Name Registration Flow', () => {
       return Promise.resolve({ data: { success: true, data: null } });
     });
 
-    renderWithRoutes('/cac/pay/cac-pay-1?reference=CACPAY-CB-1');
+    renderWithRoutes('/cac/pay/cac-pay-1');
 
-    expect(await screen.findByTestId('cac-wizard-progress-banner')).toHaveTextContent('35,000');
-    expect(apiMock.post).toHaveBeenCalledWith(
-      '/cac/applications/cac-pay-1/verify-payment',
-      { reference: 'CACPAY-CB-1' },
-    );
-  });
+    const confirmBtn = await screen.findByTestId('cac-pay-confirm-btn');
+    await user.click(confirmBtn);
 
-  it('resumes CacWizard at Proprietor KYC when Business Info was previously saved and enforces upload limit', async () => {
+    await waitFor(() => {
+      expect(apiMock.post).toHaveBeenCalledWith(
+        '/cac/applications/cac-pay-1/verify-payment',
+        expect.anything(),
+      );
+    });
+  });  it('resumes CacWizard at Proprietor KYC when Business Info was previously saved and enforces upload limit', async () => {
     const user = userEvent.setup();
     const partialApp = makeApplication({
       id: 'cac-wiz-1',

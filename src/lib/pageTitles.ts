@@ -20,7 +20,7 @@ export const pageTitles: Record<string, string> = {
   '/settlement': 'Settlement',
   '/ai': 'AI Assistant',
   '/cac': 'Apply for CAC',
-  '/cac/search': 'CAC Name Search',
+  '/cac/search': 'Register Business Name',
   '/cac/track': 'CAC Application Tracker',
 };
 
