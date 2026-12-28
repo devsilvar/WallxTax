@@ -23,24 +23,20 @@ export default function LogoUploadCard({
   }, [logoUrl]);
 
   const handleFile = (f: File) => {
-    const validExtensions = ['jpg', 'jpeg', 'png', 'webp', 'svg', 'jfif'];
+    // SVG is rejected server-side (scripts in SVG); match that policy client-side.
+    const validExtensions = ['jpg', 'jpeg', 'png', 'webp', 'jfif'];
+    const validMimes = ['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/jfif', 'image/png', 'image/x-png', 'image/webp'];
     const ext = f.name.split('.').pop()?.toLowerCase() || '';
-    const isMimeValid =
-      f.type.startsWith('image/') || f.type === 'image/svg+xml';
+    const isMimeValid = validMimes.includes(f.type.toLowerCase());
     const isExtValid = validExtensions.includes(ext);
 
     if (!isMimeValid && !isExtValid) {
-      toast.error('Only JPEG, PNG, WebP or SVG images accepted');
+      toast.error('Only JPEG, PNG or WebP images accepted');
       return;
     }
     if (f.size > 5 * 1024 * 1024) {
       toast.error('Image must be 5 MB or smaller');
       return;
-    }
-    if (f.type === 'image/svg+xml' || ext === 'svg') {
-      toast('SVG detected — will be optimized for invoices and statements', {
-        icon: '✨',
-      });
     }
     onUpload(f);
   };
@@ -97,7 +93,7 @@ export default function LogoUploadCard({
           <input
             ref={inputRef}
             type='file'
-            accept='image/*,.png,.jpg,.jpeg,.webp,.svg'
+            accept='image/jpeg,image/png,image/webp,.png,.jpg,.jpeg,.webp'
             className='hidden'
             onChange={(e) => {
               const f = e.target.files?.[0];
