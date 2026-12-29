@@ -4,6 +4,7 @@ import type {
   CacApplication,
   CacComplianceIssue,
   CacNatureOfBusinessItem,
+  CacProprietorInfo,
   CacStatus,
 } from '@/types/index.ts';
 
@@ -132,18 +133,18 @@ export interface CacStatusMeta {
 
 export const CAC_STATUS_META: Record<CacStatus, CacStatusMeta> = {
   pending_payment: {
-    label: 'Waiting for payment',
-    shortLabel: 'Payment due',
-    headline: 'One quick payment before we start',
-    summary: 'Pay your registration fee once to reserve this business name and unlock your simple form.',
+    label: 'In progress',
+    shortLabel: 'In progress',
+    headline: 'Finish your form, then confirm payment',
+    summary: 'Complete your company details, owner information, and 3 document uploads, then settle the registration fee at the final step.',
     badgeClass: 'bg-warning-50 text-warning-800 border-warning-200',
     dotClass: 'bg-warning-500',
   },
   awaiting_details: {
     label: 'Almost done',
     shortLabel: 'Almost done',
-    headline: 'Your turn — finish your form',
-    summary: 'Your payment is confirmed and your name is held. Fill in your details and upload 3 photos so we can start.',
+    headline: 'Ready to send to our specialist',
+    summary: 'Your filing fee is confirmed. Finish any final check below and send your application to our specialist desk.',
     badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     dotClass: 'bg-emerald-600',
   },
@@ -190,8 +191,14 @@ export function getNextRouteForApplication(app: CacApplication): {
       if (!app.natureOfBusiness || !isBusinessInfoComplete(app)) {
         return { to: `/cac/info/${app.id}`, ctaLabel: 'Complete company info' };
       }
+      if (!isProprietorInfoComplete(app) || !areDocumentsComplete(app)) {
+        return { to: `/cac/apply/${app.id}`, ctaLabel: 'Continue form' };
+      }
       return { to: `/cac/pay/${app.id}`, ctaLabel: 'Complete payment' };
     case 'awaiting_details':
+      if (isProprietorInfoComplete(app) && areDocumentsComplete(app)) {
+        return { to: `/cac/apply/${app.id}`, ctaLabel: 'Review & send' };
+      }
       return { to: `/cac/apply/${app.id}`, ctaLabel: 'Continue form' };
     case 'queried':
       return { to: `/cac/track/${app.id}`, ctaLabel: 'Fix now' };
@@ -217,23 +224,36 @@ export function isBusinessInfoComplete(app: CacApplication | null): boolean {
   );
 }
 
-export function isProprietorInfoComplete(app: CacApplication | null): boolean {
-  const p = app?.proprietors?.[0];
+export function isSingleProprietorComplete(
+  p: CacProprietorInfo | null | undefined,
+): boolean {
   if (!p) return false;
+  const hasName = Boolean(
+    p.fullName?.trim() || (p.surname?.trim() && p.firstName?.trim()),
+  );
+  const hasStreet = Boolean(
+    (p.streetNumber?.trim() && p.address?.trim()) || p.address?.trim(),
+  );
   return Boolean(
-    p.fullName?.trim() &&
+    hasName &&
       p.nationality?.trim() &&
       p.dateOfBirth?.trim() &&
       p.sex &&
       p.email?.trim() &&
       p.phone?.trim() &&
-      p.address?.trim() &&
+      hasStreet &&
       p.city?.trim() &&
       p.state?.trim() &&
       p.occupation?.trim() &&
-      p.idType &&
       p.idNumberLast4?.trim().length === 4,
   );
+}
+
+export function isProprietorInfoComplete(app: CacApplication | null): boolean {
+  const list = app?.proprietors ?? [];
+  const minCount = app?.entityType === 'partnership' ? 2 : 1;
+  if (list.length < minCount) return false;
+  return list.every((p) => isSingleProprietorComplete(p));
 }
 
 export function countUploadedDocuments(app: CacApplication | null): number {
@@ -287,14 +307,14 @@ export function getCacFaqTopics(feeAmount: number): CacFaqTopic[] {
     },
     {
       id: 'upfront-fee',
-      title: 'Why do I pay after Name Check?',
-      answer: `Settling the all-in ${formattedFee} fee holds your chosen business name and unlocks the registration form. Your progress saves automatically so you never pay twice.`,
+      title: 'When do I pay the registration fee?',
+      answer: `You enter your names, company info, owner details, and 3 photos first — then settle the all-in ${formattedFee} fee on the final step right before submitting to our CAC specialist.`,
     },
     {
       id: 'required-docs',
       title: 'Which 3 photos are required?',
       answer:
-        'Upload: (1) Valid Government ID (NIN slip, voter card, driver’s licence, or passport), (2) Clear passport photo on a plain background, and (3) Your signature on plain white paper.',
+        'Upload: (1) Clear scan or photo of your NIN slip, (2) Clear passport photo on a plain background, and (3) Your signature on plain white paper.',
     },
     {
       id: 'query-resolution',
@@ -332,7 +352,7 @@ export function resolveCacChatReply(
     if (!targetApp) {
       return {
         title: 'No CAC filing started yet',
-        body: `You have not started a Business Name filing yet. Check your name for free first — once clear, the all-in fee is ${formattedFee}.`,
+        body: `You have not started a Business Name filing yet. Check your name for free, fill your form & upload your 3 documents first, and settle the all-in ${formattedFee} fee at the final step.`,
         ctaLabel: 'Search Business Name',
         ctaTo: '/cac/search',
       };
@@ -340,9 +360,11 @@ export function resolveCacChatReply(
 
     const next = getNextRouteForApplication(targetApp);
     if (targetApp.status === 'pending_payment') {
+      const done = countCompletedWizardSteps(targetApp);
+      const uploaded = countUploadedDocuments(targetApp);
       return {
-        title: `${targetApp.proposedName} · Waiting for payment`,
-        body: `Your name check cleared (${targetApp.avCode ?? 'reserved at payment'}). Complete the ${formatNgn(targetApp.feeAmount)} fee to unlock your form.`,
+        title: `${targetApp.proposedName} · ${done}/3 sections ready`,
+        body: `Your name check cleared. Complete your form & 3 uploads (${uploaded}/3 attached), then settle ${formatNgn(targetApp.feeAmount)} on the final payment step before filing.`,
         ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };
@@ -410,7 +432,7 @@ export function resolveCacChatReply(
   if (q.includes('doc') || q.includes('upload') || q.includes('passport') || q.includes('signature') || q.includes('id')) {
     return {
       title: '3 uploads required before review',
-      body: 'Upload: (1) Valid Government ID (NIN slip, Voter card, Driver’s licence, or Passport), (2) Clear passport photo on a plain background, and (3) Your signature on plain white paper. Photos over 5 MB are shrunk automatically.',
+      body: 'Upload: (1) Clear scan or photo of your NIN slip, (2) Clear passport photo on a plain background, and (3) Your signature on plain white paper. Photos over 5 MB are shrunk automatically.',
     };
   }
 
@@ -517,6 +539,38 @@ export const CAC_NAME_GUIDE_RULES: readonly CacNameGuideRule[] = [
       'No words suggesting you are a bank, university, or government body if you are not one.',
   },
 ];
+
+export const CAC_LINE_OF_BUSINESS_OPTIONS: ReadonlyArray<{
+  label: string;
+  value: string;
+}> = Array.from(
+  new Map(
+    CAC_CATALOG_ENTRIES.map((entry) => [
+      entry.category,
+      { label: entry.category, value: entry.cacLineOfBusiness || entry.category },
+    ]),
+  ).values(),
+).sort((a, b) => a.label.localeCompare(b.label));
+
+/** Remembers a chosen Stage 1 Line of Business category so Stage 2 Company Info pre-selects it cleanly. */
+export function saveSelectedLineOfBusinessCategory(appId: string, category: string): void {
+  if (!appId || !category.trim()) return;
+  try {
+    sessionStorage.setItem(`cac_lob_cat_${appId}`, category.trim());
+  } catch {
+    // Ignore storage quota or sandbox restrictions
+  }
+}
+
+/** Reads a previously chosen Stage 1 Line of Business category for Stage 2 prefill. */
+export function readSelectedLineOfBusinessCategory(appId: string): string {
+  if (!appId) return '';
+  try {
+    return sessionStorage.getItem(`cac_lob_cat_${appId}`) || '';
+  } catch {
+    return '';
+  }
+}
 
 export const CAC_NAME_GUIDE_EXAMPLES: readonly { weak: string; better: string }[] = [
   { weak: 'Global Ventures', better: 'Tovira Global Ventures' },

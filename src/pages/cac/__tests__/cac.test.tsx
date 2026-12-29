@@ -232,6 +232,10 @@ describe('CAC Business Name Registration Flow', () => {
     expect(resumeList).toHaveTextContent('Zion Harvest Enterprises');
     expect(resumeList).toHaveTextContent('Almost done');
     expect(resumeList).toHaveTextContent('Continue form');
+
+    const landingText = document.body.textContent ?? '';
+    expect(landingText.indexOf('Form & Certificate')).toBeGreaterThan(-1);
+    expect(landingText.indexOf('Form & Certificate')).toBeLessThan(landingText.indexOf('Final payment'));
   });
 
   it('registers the business name via the CAC route without nature selection and proceeds to Company Info stage', async () => {
@@ -298,13 +302,62 @@ describe('CAC Business Name Registration Flow', () => {
     ).toHaveTextContent('Zion Harvest Ventures');
   });
 
-  it('confirms payment on CacPay and records it as paid', async () => {
+  it('confirms payment at final Stage 4 CacPay after form & docs are complete, submits automatically, and redirects incomplete visits to Stage 3', async () => {
     const user = userEvent.setup();
-    const pendingApp = makeApplication({ id: 'cac-pay-1', status: 'pending_payment' });
-    const paidApp = makeApplication({
+    const docStub = {
+      key: 'cac/doc.png',
+      filename: 'doc.png',
+      mimeType: 'image/png',
+      sizeBytes: 120,
+      uploadedAt: '2026-12-21T10:00:00.000Z',
+    };
+    const pendingApp = makeApplication({
       id: 'cac-pay-1',
+      entityType: 'sole_proprietorship',
+      status: 'pending_payment',
+      businessInfo: {
+        email: 'shop@zionharvest.ng',
+        phone: '08031234567',
+        streetNumber: '12',
+        address: 'Marina Street',
+        city: 'Lagos Island',
+        state: 'Lagos',
+        commencementDate: recentIsoDate(5),
+      },
+      proprietors: [
+        {
+          fullName: 'Nwosu Adaeze',
+          surname: 'Nwosu',
+          firstName: 'Adaeze',
+          nationality: 'Nigerian',
+          dateOfBirth: '1992-05-14',
+          sex: 'female',
+          email: 'adaeze@zionharvest.ng',
+          phone: '08031234567',
+          lga: 'Eti-Osa',
+          streetNumber: '4',
+          address: 'Admiralty Way',
+          city: 'Lekki',
+          state: 'Lagos',
+          occupation: 'Merchant',
+          idType: 'nin_slip',
+          idNumberLast4: '4819',
+        },
+      ],
+      documents: {
+        idDocument: docStub,
+        passportPhoto: docStub,
+        signature: docStub,
+      },
+    });
+    const paidApp = makeApplication({
+      ...pendingApp,
       status: 'awaiting_details',
       paymentStatus: 'paid',
+    });
+    const submittedApp = makeApplication({
+      ...paidApp,
+      status: 'submitted',
     });
 
     let currentApp = pendingApp;
@@ -326,6 +379,12 @@ describe('CAC Business Name Registration Flow', () => {
           data: { success: true, data: { alreadyPaid: false, application: paidApp } },
         });
       }
+      if (url === '/cac/applications/cac-pay-1/submit') {
+        currentApp = submittedApp;
+        return Promise.resolve({
+          data: { success: true, data: submittedApp },
+        });
+      }
       return Promise.resolve({ data: { success: true, data: null } });
     });
 
@@ -339,7 +398,12 @@ describe('CAC Business Name Registration Flow', () => {
         '/cac/applications/cac-pay-1/verify-payment',
         expect.anything(),
       );
+      expect(apiMock.post).toHaveBeenCalledWith(
+        '/cac/applications/cac-pay-1/submit',
+        expect.anything(),
+      );
     });
+    expect(await screen.findByTestId('cac-status-hero')).toHaveTextContent('With our specialist');
   });  it('resumes CacWizard at Proprietor KYC when Business Info was previously saved and enforces upload limit', async () => {
     const user = userEvent.setup();
     const partialApp = makeApplication({
@@ -362,13 +426,17 @@ describe('CAC Business Name Registration Flow', () => {
       ...partialApp,
       proprietors: [
         {
-          fullName: 'Adaeze Nwosu',
+          fullName: 'Nwosu Adaeze',
+          surname: 'Nwosu',
+          firstName: 'Adaeze',
           nationality: 'Nigerian',
           dateOfBirth: '1992-05-14',
           sex: 'female',
           email: 'adaeze@zionharvest.ng',
           phone: '08031234567',
-          address: '4 Admiralty Way',
+          lga: 'Eti-Osa',
+          streetNumber: '4',
+          address: 'Admiralty Way',
           city: 'Lekki',
           state: 'Lagos',
           occupation: 'Merchant',
@@ -394,21 +462,35 @@ describe('CAC Business Name Registration Flow', () => {
 
     expect(await screen.findByTestId('cac-wizard-step-1')).toBeInTheDocument();
     expect(screen.getByTestId('cac-wizard-progress-banner')).toHaveTextContent('2 sections remaining');
+    expect(screen.queryByLabelText(/Government ID Type/i)).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText('Date of Birth'), '1992-05-14');
-    await user.type(screen.getByLabelText('Home street address'), '4 Admiralty Way');
-    await user.type(screen.getByLabelText('Residential City'), 'Lekki');
-    await user.type(screen.getByLabelText('Occupation'), 'Merchant');
-    await user.type(screen.getByLabelText('Last 4 digits of ID number'), '4819');
+    await user.type(screen.getByLabelText(/Date of Birth/i), '1992-05-14');
+    await user.type(screen.getByLabelText(/Local Government Area/i), 'Eti-Osa');
+    await user.type(screen.getByLabelText(/Home street number/i), '4');
+    await user.type(screen.getByLabelText(/Home street address/i), 'Admiralty Way');
+    await user.type(screen.getByLabelText(/Residential City/i), 'Lekki');
+    await user.type(screen.getByLabelText(/Occupation/i), 'Merchant');
+    await user.type(screen.getByLabelText(/Last 4 digits of NIN/i), '4819');
 
     await user.click(screen.getByTestId('cac-step1-next'));
 
     expect(await screen.findByTestId('cac-wizard-step-2')).toBeInTheDocument();
+    expect(screen.getByText('NIN Slip')).toBeInTheDocument();
+    expect(screen.getByText(/Clear scan or photo of your NIN slip/i)).toBeInTheDocument();
+
+    const heicFile = new File([new Uint8Array(64)], 'IMG_4211.heic', {
+      type: 'image/heic',
+    });
+    const fileInput = screen.getByTestId('cac-upload-idDocument') as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [heicFile] } });
+    expect(
+      await screen.findByText(/iPhone photos must be saved as JPEG/i),
+    ).toBeInTheDocument();
+    expect(apiMock.post).not.toHaveBeenCalled();
 
     const oversizedFile = new File([new Uint8Array(6 * 1024 * 1024)], 'big-id.jpg', {
       type: 'image/jpeg',
     });
-    const fileInput = screen.getByTestId('cac-upload-idDocument') as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [oversizedFile] } });
 
     expect(await screen.findByText(/exceeds 5 MB/i)).toBeInTheDocument();
@@ -432,13 +514,17 @@ describe('CAC Business Name Registration Flow', () => {
       },
       proprietors: [
         {
-          fullName: 'Adaeze Nwosu',
+          fullName: 'Nwosu Adaeze',
+          surname: 'Nwosu',
+          firstName: 'Adaeze',
           nationality: 'Nigerian',
           dateOfBirth: '1992-05-14',
           sex: 'female',
           email: 'adaeze@zionharvest.ng',
           phone: '08031234567',
-          address: '4 Admiralty Way',
+          lga: 'Eti-Osa',
+          streetNumber: '4',
+          address: 'Admiralty Way',
           city: 'Lekki',
           state: 'Lagos',
           occupation: 'Merchant',
@@ -542,10 +628,10 @@ describe('CAC Business Name Registration Flow', () => {
     renderWithRoutes('/cac/apply/cac-val-1');
     expect(await screen.findByTestId('cac-wizard-step-1')).toBeInTheDocument();
 
-    const phoneInput = screen.getByLabelText('Owner phone');
+    const phoneInput = screen.getByLabelText(/Owner phone/i);
     await user.clear(phoneInput);
     await user.type(phoneInput, '12345');
-    const addrInput = screen.getByLabelText('Home street address');
+    const addrInput = screen.getByLabelText(/Home street address/i);
     await user.clear(addrInput);
     await user.type(addrInput, 'Allen Way Only');
 
@@ -626,13 +712,17 @@ describe('CAC Business Name Registration Flow', () => {
       },
       proprietors: [
         {
-          fullName: 'Adaeze Nwosu',
+          fullName: 'Nwosu Adaeze',
+          surname: 'Nwosu',
+          firstName: 'Adaeze',
           nationality: 'Nigerian',
           dateOfBirth: '1992-05-14',
           sex: 'female',
           email: 'adaeze@zionharvest.ng',
           phone: '08031234567',
-          address: '4 Admiralty Way',
+          lga: 'Eti-Osa',
+          streetNumber: '4',
+          address: 'Admiralty Way',
           city: 'Lekki',
           state: 'Lagos',
           occupation: 'Merchant',
@@ -891,15 +981,43 @@ describe('CAC Business Name Registration Flow', () => {
 
     renderWithRoutes('/cac/search');
 
+    // Stepper brings Form & Certificate forward (Stage 3) and places Payment last (Stage 4)
+    const stepLabels = screen.getByLabelText('CAC registration progress').textContent ?? '';
+    expect(stepLabels.indexOf('Form & Certificate')).toBeGreaterThan(-1);
+    expect(stepLabels.indexOf('Form & Certificate')).toBeLessThan(stepLabels.indexOf('Payment'));
+
+    // Availability studio uses signature Auth violet gradient surface
+    expect(screen.getByTestId('cac-availability-card').className).toContain('cac-auth-gradient-panel');
+
     const input1 = screen.getByPlaceholderText(/Kolawole Fresh Foods Enterprises/i) as HTMLInputElement;
     const checkBtn = screen.getByTestId('cac-check-availability-btn');
+    const lobSelect = screen.getByTestId('cac-search-line-of-business') as HTMLSelectElement;
     expect(checkBtn).toBeDisabled();
 
     await user.type(input1, 'Derek Magnet Ventures');
     expect(checkBtn).toBeEnabled();
 
+    // Shortcut button focuses Line of business selector cleanly
+    await user.click(screen.getByTestId('cac-goto-availability-btn'));
+    expect(document.activeElement).toBe(lobSelect);
+
+    // Attempting check without picking Line of business prompts inline without firing empty API body
+    await user.click(checkBtn);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Select a line of business/i);
+    expect(apiMock.post).not.toHaveBeenCalled();
+
+    // Select Line of business and run Live CAC check
+    await user.selectOptions(lobSelect, 'Accomodation And Food Servives Activities');
+
     // 1. Live CAC check renders matches without RC column + suggestion shortcut
     await user.click(checkBtn);
+    expect(apiMock.post).toHaveBeenCalledWith(
+      '/cac/search',
+      expect.objectContaining({
+        proposedName: 'Derek Magnet Ventures',
+        lineOfBusiness: 'Accomodation And Food Servives Activities',
+      }),
+    );
     const resultBox = await screen.findByTestId('cac-availability-result');
     expect(resultBox).toHaveTextContent('Live CAC check');
     expect(resultBox).toHaveTextContent('DETEK ENTERPRISE');
@@ -912,7 +1030,7 @@ describe('CAC Business Name Registration Flow', () => {
     // Stale verdict clears when Choice 1 changes
     expect(screen.queryByTestId('cac-availability-result')).not.toBeInTheDocument();
 
-    // 2. Degraded 200 fallback renders neutral gray card and leaves register button enabled
+    // 2. Degraded 200 fallback renders neutral card and leaves register button enabled
     searchMode = 'degraded';
     await user.click(screen.getByTestId('cac-check-availability-btn'));
     const degradedBox = await screen.findByTestId('cac-availability-degraded');
@@ -953,6 +1071,7 @@ describe('CAC Business Name Registration Flow', () => {
 
     const savedCompanyApp = makeApplication({
       id: 'cac-cat-1',
+      entityType: 'partnership',
       proposedName: 'Kora Cloud Ventures',
       natureOfBusiness: specificB,
       businessInfo: {
@@ -1030,17 +1149,20 @@ describe('CAC Business Name Registration Flow', () => {
     expect(specificSelect.value).toBe('');
     await user.selectOptions(specificSelect, specificB);
 
+    // Stage 2 saves as Sole Proprietorship (no ownership toggle rendered)
+    expect(screen.queryByTestId('cac-ownership-partnership')).not.toBeInTheDocument();
+
     // Required phone validation blocks submit
-    const phoneInput = screen.getByLabelText(/Company Phone/i);
+    const phoneInput = screen.getByLabelText(/Phone Number|Company Phone/i);
     await user.clear(phoneInput);
-    await user.type(screen.getByLabelText(/Company City/i), 'Ikeja');
-    await user.type(screen.getByLabelText(/Company Street Number/i), '14');
-    await user.type(screen.getByLabelText(/Company Street Address/i), 'Allen Avenue, Ikeja');
+    await user.type(screen.getByLabelText(/City \/ Town/i), 'Ikeja');
+    await user.type(screen.getByLabelText(/Street Number/i), '14');
+    await user.type(screen.getByLabelText(/Street Address/i), 'Allen Avenue, Ikeja');
     await user.click(screen.getByTestId('cac-info-submit'));
     expect(await screen.findByTestId('cac-info-submit-error')).toHaveTextContent(/phone/i);
     expect(apiMock.patch).not.toHaveBeenCalled();
 
-    // Valid phone submits to /company-info and proceeds to Stage 3 Payment
+    // Valid phone submits entityType='sole_proprietorship' to /company-info and proceeds to Stage 3 Form
     await user.type(phoneInput, '08031234567');
     await user.clear(screen.getByLabelText(/Company Email/i));
     await user.type(screen.getByLabelText(/Company Email/i), 'ops@koracloud.ng');
@@ -1050,6 +1172,7 @@ describe('CAC Business Name Registration Flow', () => {
       expect(apiMock.patch).toHaveBeenCalledWith(
         '/cac/applications/cac-cat-1/company-info',
         expect.objectContaining({
+          entityType: 'sole_proprietorship',
           natureCategory: catB,
           specificNature: specificB,
           businessInfo: expect.objectContaining({
@@ -1061,20 +1184,19 @@ describe('CAC Business Name Registration Flow', () => {
       );
     });
 
-    // Arrives at Stage 3 Payment with back link to /cac/info/:id
-    expect(await screen.findByTestId('cac-checkout-amount')).toHaveTextContent('35,000');
-    const backLink = screen.getByRole('link', { name: /Edit company information/i });
-    expect(backLink).toHaveAttribute('href', '/cac/info/cac-cat-1');
+    // Arrives directly at Stage 3 Form & Certificate before payment (pending_payment stays in Wizard)
+    expect(await screen.findByTestId('cac-wizard-step-1')).toBeInTheDocument();
+    expect(screen.getByTestId('cac-wizard-progress-banner')).toHaveTextContent('paid at final step');
 
-    // Re-opening /cac/info/:id mid-form prefills saved category, specific nature, street number & address
+    // Re-opening /cac/info/:id mid-form prefills category, specific nature, street number & address
     cleanup();
     renderWithRoutes('/cac/info/cac-cat-1');
     const reCategory = (await screen.findByTestId('cac-nature-category')) as HTMLSelectElement;
     const reSpecific = screen.getByTestId('cac-specific-nature') as HTMLSelectElement;
     expect(reCategory.value).toBe(catB);
     expect(reSpecific.value).toBe(specificB);
-    expect((screen.getByLabelText(/Company Street Number/i) as HTMLInputElement).value).toBe('14');
-    expect((screen.getByLabelText(/Company Street Address/i) as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText(/Street Number/i) as HTMLInputElement).value).toBe('14');
+    expect((screen.getByLabelText(/Street Address/i) as HTMLInputElement).value).toBe(
       'Allen Avenue, Ikeja',
     );
   });
@@ -1105,13 +1227,17 @@ describe('CAC Business Name Registration Flow', () => {
       },
       proprietors: [
         {
-          fullName: 'Adaeze Nwosu',
+          fullName: 'Nwosu Adaeze',
+          surname: 'Nwosu',
+          firstName: 'Adaeze',
           nationality: 'Nigerian',
           dateOfBirth: '1992-05-14',
           sex: 'female',
           email: 'adaeze@zumalogistics.ng',
           phone: '08031234567',
-          address: '4 Admiralty Way',
+          lga: 'Eti-Osa',
+          streetNumber: '4',
+          address: 'Admiralty Way',
           city: 'Lekki',
           state: 'Lagos',
           occupation: 'Founder',
@@ -1145,12 +1271,13 @@ describe('CAC Business Name Registration Flow', () => {
 
     renderWithRoutes('/cac/apply/cac-tab1-redir');
 
-    // Switch to Owner Details step 1 and test Same details as my business checkbox combining streetNumber + address
+    // Switch to Owner Details step 1 and test Same details as my business checkbox copying streetNumber + address separately
     await user.click(await screen.findByRole('tab', { name: /Owner Details/i }));
     const sameCheckbox = await screen.findByLabelText(/Same details as my business/i);
     await user.click(sameCheckbox);
-    expect((screen.getByLabelText('Home street address') as HTMLInputElement).value).toBe(
-      '14 Allen Avenue, Ikeja',
+    expect((screen.getByLabelText(/Home street number/i) as HTMLInputElement).value).toBe('14');
+    expect((screen.getByLabelText(/Home street address/i) as HTMLInputElement).value).toBe(
+      'Allen Avenue, Ikeja',
     );
 
     // Move to Review & Send (step 3) and try submitting with broken Stage-2 phone -> redirects to /cac/info/:id
@@ -1162,5 +1289,152 @@ describe('CAC Business Name Registration Flow', () => {
     expect(
       await screen.findByTestId('cac-info-proposed-name', {}, { timeout: 5000 }),
     ).toHaveTextContent('Zion Harvest Enterprises');
+  });
+
+  it('supports Partnership multi-proprietor add/remove (>=2..5), validates every partner, renders multiple review cards, and submits NIN-only', async () => {
+    const user = userEvent.setup();
+    const docStub = {
+      key: 'cac/doc.png',
+      filename: 'doc.png',
+      mimeType: 'image/png',
+      sizeBytes: 120,
+      uploadedAt: '2026-12-21T10:00:00.000Z',
+    };
+    const partnerApp = makeApplication({
+      id: 'cac-part-wiz',
+      entityType: 'partnership',
+      status: 'pending_payment',
+      paymentStatus: 'pending',
+      natureOfBusiness: 'Parcel Delivery Services',
+      businessInfo: {
+        email: 'team@zionharvest.ng',
+        phone: '08031234567',
+        state: 'Lagos',
+        city: 'Ikeja',
+        streetNumber: '14',
+        address: 'Allen Avenue, Ikeja',
+        commencementDate: recentIsoDate(2),
+      },
+      proprietors: null,
+      documents: {
+        idDocument: docStub,
+        passportPhoto: docStub,
+        signature: docStub,
+      },
+    });
+
+    let currentPartnerApp = partnerApp;
+    apiMock.get.mockImplementation((url: string) => {
+      if (url === '/cac/config') {
+        return Promise.resolve({ data: { success: true, data: MOCK_CONFIG } });
+      }
+      if (url === '/cac/applications/cac-part-wiz') {
+        return Promise.resolve({ data: { success: true, data: currentPartnerApp } });
+      }
+      return Promise.resolve({ data: { success: true, data: [] } });
+    });
+    apiMock.patch.mockImplementation((_url: string, body: { proprietors?: CacApplication['proprietors'] }) => {
+      if (body?.proprietors) {
+        currentPartnerApp = { ...currentPartnerApp, proprietors: body.proprietors };
+      }
+      return Promise.resolve({ data: { success: true, data: currentPartnerApp } });
+    });
+    apiMock.post.mockImplementation((url: string) => {
+      if (url === '/cac/applications/cac-part-wiz/verify-payment') {
+        currentPartnerApp = { ...currentPartnerApp, status: 'awaiting_details', paymentStatus: 'paid' };
+        return Promise.resolve({
+          data: { success: true, data: { alreadyPaid: false, application: currentPartnerApp } },
+        });
+      }
+      if (url === '/cac/applications/cac-part-wiz/submit') {
+        currentPartnerApp = { ...currentPartnerApp, status: 'submitted' };
+        return Promise.resolve({
+          data: { success: true, data: currentPartnerApp },
+        });
+      }
+      return Promise.resolve({ data: { success: true, data: null } });
+    });
+
+    renderWithRoutes('/cac/apply/cac-part-wiz');
+
+    // Starts with Partner 1 and Partner 2; Remove disabled at count 2
+    expect(await screen.findByTestId('cac-proprietor-card-0')).toBeInTheDocument();
+    expect(screen.getByTestId('cac-proprietor-card-1')).toBeInTheDocument();
+    expect(screen.getByTestId('cac-remove-partner-0')).toBeDisabled();
+    expect(screen.getByTestId('cac-remove-partner-1')).toBeDisabled();
+
+    // Add Partner 3 -> Remove enabled; Remove Partner 3 -> back to 2 and disabled again
+    await user.click(screen.getByTestId('cac-add-partner-btn'));
+    expect(screen.getByTestId('cac-proprietor-card-2')).toBeInTheDocument();
+    expect(screen.getByTestId('cac-remove-partner-2')).toBeEnabled();
+    await user.click(screen.getByTestId('cac-remove-partner-2'));
+    expect(screen.queryByTestId('cac-proprietor-card-2')).not.toBeInTheDocument();
+    expect(screen.getByTestId('cac-remove-partner-1')).toBeDisabled();
+
+    // Fill Partner 1 and Partner 2 (with Partner 1 surname/firstName hydrated from user)
+    await user.type(document.getElementById('cac-field-proprietors-0-dateOfBirth')!, '1992-05-14');
+    await user.type(document.getElementById('cac-field-proprietors-0-lga')!, 'Eti-Osa');
+    await user.type(document.getElementById('cac-field-proprietors-0-streetNumber')!, '4');
+    await user.type(document.getElementById('cac-field-proprietors-0-address')!, 'Admiralty Way');
+    await user.type(document.getElementById('cac-field-proprietors-0-city')!, 'Lekki');
+    await user.type(document.getElementById('cac-field-proprietors-0-occupation')!, 'Founder');
+    await user.type(document.getElementById('cac-field-proprietors-0-idNumberLast4')!, '4819');
+
+    await user.type(document.getElementById('cac-field-proprietors-1-surname')!, 'Bello');
+    await user.type(document.getElementById('cac-field-proprietors-1-firstName')!, 'Tunde');
+    await user.type(document.getElementById('cac-field-proprietors-1-dateOfBirth')!, '1990-02-10');
+    await user.type(document.getElementById('cac-field-proprietors-1-email')!, 'tunde@zionharvest.ng');
+    await user.type(document.getElementById('cac-field-proprietors-1-phone')!, '08021234567');
+    await user.type(document.getElementById('cac-field-proprietors-1-lga')!, 'Ikeja');
+    await user.type(document.getElementById('cac-field-proprietors-1-streetNumber')!, '18');
+    await user.type(document.getElementById('cac-field-proprietors-1-address')!, 'Opebi Road, Ikeja');
+    await user.type(document.getElementById('cac-field-proprietors-1-city')!, 'Ikeja');
+    await user.type(document.getElementById('cac-field-proprietors-1-occupation')!, 'Director');
+    await user.type(document.getElementById('cac-field-proprietors-1-idNumberLast4')!, '9012');
+
+    await user.click(screen.getByTestId('cac-step1-next'));
+    expect(await screen.findByTestId('cac-wizard-step-2')).toBeInTheDocument();
+
+    // Advance to Review and verify both partner cards + "Continue to Final Payment" CTA before payment
+    await user.click(screen.getByTestId('cac-step2-next'));
+    expect(await screen.findByTestId('cac-wizard-step-3')).toBeInTheDocument();
+    expect(screen.getByTestId('cac-review-proprietor-0')).toHaveTextContent('Nwosu Adaeze');
+    expect(screen.getByTestId('cac-review-proprietor-1')).toHaveTextContent('Bello Tunde');
+    expect(screen.getByTestId('cac-review-proprietor-1')).toHaveTextContent('****9012');
+
+    await user.click(screen.getByTestId('cac-attest-checkbox'));
+    const reviewSubmitBtn = screen.getByTestId('cac-submit-button');
+    expect(reviewSubmitBtn).toHaveTextContent(/Continue to Final Payment/i);
+    await user.click(reviewSubmitBtn);
+
+    await waitFor(() => {
+      expect(apiMock.patch).toHaveBeenCalledWith(
+        '/cac/applications/cac-part-wiz',
+        expect.objectContaining({
+          proprietors: expect.arrayContaining([
+            expect.objectContaining({
+              surname: 'Nwosu',
+              firstName: 'Adaeze',
+              idType: 'nin_slip',
+            }),
+            expect.objectContaining({
+              surname: 'Bello',
+              firstName: 'Tunde',
+              fullName: 'Bello Tunde',
+              lga: 'Ikeja',
+              streetNumber: '18',
+              idType: 'nin_slip',
+            }),
+          ]),
+        }),
+      );
+    });
+
+    // Arrives at Final Stage 4 Payment -> shows Partnership (2 partners) & settles + submits
+    expect(await screen.findByTestId('cac-checkout-amount')).toHaveTextContent('35,000');
+    expect(screen.getByText(/Partnership \(2 partners\)/i)).toBeInTheDocument();
+    await user.click(screen.getByTestId('cac-pay-confirm-btn'));
+
+    expect(await screen.findByTestId('cac-status-hero')).toHaveTextContent('With our specialist');
   });
 });

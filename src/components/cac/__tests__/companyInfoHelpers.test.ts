@@ -121,10 +121,18 @@ describe('QA Hunter: companyInfoHelpers & cacNaturesService invariants', () => {
       { email: 'u@x.ng', phone: '08031234567' },
       new Date('2026-12-28T10:00:00.000Z'),
     );
+    expect(inferred.entityType).toBe('sole_proprietorship');
     expect(inferred.natureCategory).toBe(cat);
     expect(inferred.specificNature).toBe(spec);
     expect(inferred.email).toBe('u@x.ng');
     expect(inferred.commencementDate).toBe('2026-12-28');
+
+    const partnershipPrefill = buildInitialCompanyInfoValues(
+      makeApp({ entityType: 'partnership', natureOfBusiness: spec }),
+      PUBLIC_NATURES,
+      { email: 'u@x.ng', phone: '08031234567' },
+    );
+    expect(partnershipPrefill.entityType).toBe('partnership');
   });
 
   it('enforces required fields, category-specific pairing, streetNumber rules, and 25-day bounds', () => {
@@ -134,6 +142,7 @@ describe('QA Hunter: companyInfoHelpers & cacNaturesService invariants', () => {
 
     const okErrors = validateCompanyInfoValues(
       {
+        entityType: 'sole_proprietorship',
         natureCategory: cat,
         specificNature: spec,
         email: 'ops@koraloom.ng',
@@ -151,6 +160,7 @@ describe('QA Hunter: companyInfoHelpers & cacNaturesService invariants', () => {
 
     const badErrors = validateCompanyInfoValues(
       {
+        entityType: 'partnership',
         natureCategory: cat,
         specificNature: 'Definitely Belongs To Another Category',
         email: 'bad-email',

@@ -12,6 +12,7 @@ import { useCacStore } from '@/stores/cac.store.ts';
 import type { CacApplication, CacNaturesFile } from '@/types/index.ts';
 
 import { CacCompanyInfoFields } from '@/components/cac/CacCompanyInfoFields.tsx';
+import { readSelectedLineOfBusinessCategory } from '@/components/cac/cacData.ts';
 import { MAX_COMMENCEMENT_AGE_DAYS } from '@/components/cac/cacValidation.ts';
 import {
   buildInitialCompanyInfoValues,
@@ -116,11 +117,12 @@ function CompanyInfoEditor({
       }
 
       await onSaveCompanyInfo(application.id, {
+        entityType: values.entityType,
         natureCategory: values.natureCategory.trim(),
         specificNature: values.specificNature.trim(),
         businessInfo: cleanBusinessInfo,
       });
-      navigate(`/cac/pay/${application.id}`);
+      navigate(`/cac/apply/${application.id}`);
     } catch (err: unknown) {
       setSubmitError(
         getErrorMessage(err, 'Could not save company information right now. Please try again.'),
@@ -132,14 +134,14 @@ function CompanyInfoEditor({
   const backText = isPostPaymentEdit ? 'Back to form' : 'Back to business name';
   const submitLabel = isPostPaymentEdit
     ? 'Save & Return to Form'
-    : 'Save & Continue to Payment';
+    : 'Save & Continue to Form';
 
   return (
     <div className="type-brand mx-auto max-w-3xl">
       <CacDossierHeader
         currentStage={2}
         title="Company Information"
-        subtitle="Select what your business does and where it operates before confirming payment."
+        subtitle="Select what your business does and where it operates."
         application={application}
         backTo={backHref}
         backLabel={backText}
@@ -168,7 +170,8 @@ function CompanyInfoEditor({
           specificOptions={specificOptions}
           minDateYmd={minCommencementYmd}
           maxDateYmd={todayYmd}
-          onCategoryChange={handleCategoryChange}
+ownershipLocked={isPostPaymentEdit}
+                    onCategoryChange={handleCategoryChange}
           onFieldChange={handleFieldChange}
         />
 
@@ -285,7 +288,7 @@ export function CacCompanyInfo() {
         <CacDossierHeader
           currentStage={2}
           title="Company Information"
-          subtitle="Select what your business does and where it operates before confirming payment."
+          subtitle="Select what your business does and where it operates."
           application={activeApplication}
         />
         <div
@@ -313,7 +316,14 @@ export function CacCompanyInfo() {
     );
   }
 
-  const initialValues = buildInitialCompanyInfoValues(activeApplication, natures, user);
+  const preferredCategory = readSelectedLineOfBusinessCategory(activeApplication.id);
+  const initialValues = buildInitialCompanyInfoValues(
+    activeApplication,
+    natures,
+    user,
+    undefined,
+    preferredCategory,
+  );
   const editorKey = `${activeApplication.id}:${activeApplication.updatedAt}:${categories.length}`;
 
   return (

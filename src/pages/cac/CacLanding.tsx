@@ -10,10 +10,10 @@ import CacStatusBadge from '@/components/cac/CacStatusBadge.tsx';
 import { getNextRouteForApplication } from '@/components/cac/cacData.ts';
 
 const JOURNEY_FLOW = [
-  { title: 'Register name', detail: 'we verify manually' },
-  { title: 'One payment', detail: 'holds your name' },
-  { title: 'Simple form', detail: 'details + 3 photos' },
-  { title: 'Certificate', detail: '5–7 working days' },
+  { title: 'Register name', detail: 'check + reserve free' },
+  { title: 'Company info', detail: 'ownership & activity' },
+  { title: 'Form & Certificate', detail: 'owners, 3 photos & review' },
+  { title: 'Final payment', detail: '₦35,000 settles & files' },
 ] as const;
 
 export default function CacLanding() {
@@ -103,8 +103,7 @@ export default function CacLanding() {
             Register your business name with CAC.
           </h1>
           <p className="mt-5 max-w-[52ch] text-[15px] leading-relaxed text-ink-muted">
-            Register your name, one payment, and a short guided form — your
-            progress saves as you go.{' '}
+            Check your name, fill your company &amp; owner form, upload your 3 documents, and confirm payment only at the final step.{' '}
             <span className="text-ink">
               Every filing is reviewed by a real person, not a bot.
             </span>
@@ -153,11 +152,10 @@ export default function CacLanding() {
         <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
           <div>
             <p className="text-[13px] text-ink-muted">
-              All-in fee, sole proprietor — name registration, CAC filing,
-              certificate &amp; status report.
+              All-in fee — name registration, CAC filing, certificate &amp; status report.
             </p>
             <p className="mt-0.5 text-xs text-ink-subtle">
-              One payment, recorded manually while online checkout is being set up.
+              Paid only on the final step after your form &amp; uploads are complete.
             </p>
           </div>
           <p
@@ -208,7 +206,7 @@ export default function CacLanding() {
             Have ready before the form:
           </p>
           {[
-            'Government ID',
+            'NIN Slip',
             'Passport photo',
             'Signature on white paper',
           ].map((item) => (

@@ -4,7 +4,6 @@ import {
   CheckCircle2,
   Clock,
   Edit2,
-  ExternalLink,
   Eye,
   MessageSquare,
   Package,
@@ -310,14 +309,6 @@ export default function InventoryActiveGrid({
                     >
                       <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Mark Sold
                     </Button>
-                    <a
-                      href={`/marketplace/products/${product.slug}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center text-xs text-purple-700 hover:underline px-2 py-1 font-medium"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5 mr-1" /> View Live
-                    </a>
                   </>
                 )}
               </div>

@@ -10,12 +10,17 @@ export const CAC_VALIDATION_CODES = {
   PHONE_INVALID: 'CAC_PHONE_INVALID',
   ADDRESS_TOO_SHORT: 'CAC_ADDRESS_TOO_SHORT',
   ADDRESS_MISSING_NUMBER: 'CAC_ADDRESS_MISSING_NUMBER',
+  STREET_NUMBER_REQUIRED: 'CAC_STREET_NUMBER_REQUIRED',
   CITY_REQUIRED: 'CAC_CITY_REQUIRED',
+  LGA_REQUIRED: 'CAC_LGA_REQUIRED',
   STATE_INVALID: 'CAC_STATE_INVALID',
   COMMENCEMENT_INVALID: 'CAC_COMMENCEMENT_INVALID',
   COMMENCEMENT_FUTURE: 'CAC_COMMENCEMENT_FUTURE',
   COMMENCEMENT_TOO_OLD: 'CAC_COMMENCEMENT_TOO_OLD',
   PROPRIETOR_NAME_REQUIRED: 'CAC_PROPRIETOR_NAME_REQUIRED',
+  SURNAME_REQUIRED: 'CAC_SURNAME_REQUIRED',
+  FIRST_NAME_REQUIRED: 'CAC_FIRST_NAME_REQUIRED',
+  PARTNERSHIP_MIN_PROPRIETORS: 'CAC_PARTNERSHIP_MIN_PROPRIETORS',
   NATIONALITY_REQUIRED: 'CAC_NATIONALITY_REQUIRED',
   DOB_INVALID: 'CAC_DOB_INVALID',
   DOB_FUTURE: 'CAC_DOB_FUTURE',
@@ -288,27 +293,38 @@ export function validateStep1Issues(
   return issues;
 }
 
-export function validateStep2Issues(
+function validateSingleProprietorIssues(
   proprietor: CacProprietorInfo,
+  idx: number,
   referenceNow = new Date(),
 ): CacValidationIssue[] {
   const issues: CacValidationIssue[] = [];
-  if (!proprietor.fullName?.trim() || proprietor.fullName.trim().length < 3) {
+  const prefix = `proprietors.${idx}`;
+
+  if (!proprietor.surname?.trim() || proprietor.surname.trim().length < 2) {
     issues.push({
-      code: CAC_VALIDATION_CODES.PROPRIETOR_NAME_REQUIRED,
-      field: 'proprietors.0.fullName',
-      message: 'Proprietor full legal name must be at least 3 characters',
+      code: CAC_VALIDATION_CODES.SURNAME_REQUIRED,
+      field: `${prefix}.surname`,
+      message: 'Enter proprietor surname',
+      tab: 2,
+    });
+  }
+  if (!proprietor.firstName?.trim() || proprietor.firstName.trim().length < 2) {
+    issues.push({
+      code: CAC_VALIDATION_CODES.FIRST_NAME_REQUIRED,
+      field: `${prefix}.firstName`,
+      message: 'Enter proprietor first name',
       tab: 2,
     });
   }
   const dobErr = validateDateOfBirth(proprietor.dateOfBirth ?? '', referenceNow);
   if (dobErr) {
-    issues.push({ ...dobErr, field: 'proprietors.0.dateOfBirth', tab: 2 });
+    issues.push({ ...dobErr, field: `${prefix}.dateOfBirth`, tab: 2 });
   }
   if (!proprietor.nationality?.trim() || proprietor.nationality.trim().length < 2) {
     issues.push({
       code: CAC_VALIDATION_CODES.NATIONALITY_REQUIRED,
-      field: 'proprietors.0.nationality',
+      field: `${prefix}.nationality`,
       message: 'Enter proprietor nationality',
       tab: 2,
     });
@@ -316,7 +332,7 @@ export function validateStep2Issues(
   if (!proprietor.email?.trim() || !BASIC_EMAIL_REGEX.test(proprietor.email.trim())) {
     issues.push({
       code: CAC_VALIDATION_CODES.EMAIL_INVALID,
-      field: 'proprietors.0.email',
+      field: `${prefix}.email`,
       message: 'Enter a valid proprietor email address',
       tab: 2,
     });
@@ -324,35 +340,54 @@ export function validateStep2Issues(
   if (!isValidNigerianPhone(proprietor.phone ?? '')) {
     issues.push({
       code: CAC_VALIDATION_CODES.PHONE_INVALID,
-      field: 'proprietors.0.phone',
+      field: `${prefix}.phone`,
       message: 'Enter a valid Nigerian phone number, e.g. 08012345678',
       tab: 2,
     });
   }
-  const addrErr = validateStreetAddress(proprietor.address ?? '');
-  if (addrErr) {
-    issues.push({ ...addrErr, field: 'proprietors.0.address', tab: 2 });
-  }
-  if (!proprietor.city?.trim() || proprietor.city.trim().length < 2) {
-    issues.push({
-      code: CAC_VALIDATION_CODES.CITY_REQUIRED,
-      field: 'proprietors.0.city',
-      message: 'Enter city, town, or LGA',
-      tab: 2,
-    });
-  }
-  if (!isValidNigerianState(proprietor.state ?? '')) {
+  if (!proprietor.state?.trim() || !isValidNigerianState(proprietor.state ?? '')) {
     issues.push({
       code: CAC_VALIDATION_CODES.STATE_INVALID,
-      field: 'proprietors.0.state',
+      field: `${prefix}.state`,
       message: 'Select a valid Nigerian state or FCT',
       tab: 2,
     });
   }
+  if (!proprietor.lga?.trim() || proprietor.lga.trim().length < 2) {
+    issues.push({
+      code: CAC_VALIDATION_CODES.LGA_REQUIRED,
+      field: `${prefix}.lga`,
+      message: 'Enter Local Government Area (LGA)',
+      tab: 2,
+    });
+  }
+  if (!proprietor.city?.trim() || proprietor.city.trim().length < 2) {
+    issues.push({
+      code: CAC_VALIDATION_CODES.CITY_REQUIRED,
+      field: `${prefix}.city`,
+      message: 'Enter residential city or town',
+      tab: 2,
+    });
+  }
+  if (!proprietor.streetNumber?.trim()) {
+    issues.push({
+      code: CAC_VALIDATION_CODES.STREET_NUMBER_REQUIRED,
+      field: `${prefix}.streetNumber`,
+      message: 'Enter street or house number',
+      tab: 2,
+    });
+  }
+  const addrErr = validateStreetAddressWithNumber(
+    proprietor.address ?? '',
+    proprietor.streetNumber,
+  );
+  if (addrErr) {
+    issues.push({ ...addrErr, field: `${prefix}.address`, tab: 2 });
+  }
   if (!proprietor.occupation?.trim() || proprietor.occupation.trim().length < 2) {
     issues.push({
       code: CAC_VALIDATION_CODES.OCCUPATION_REQUIRED,
-      field: 'proprietors.0.occupation',
+      field: `${prefix}.occupation`,
       message: 'Enter proprietor occupation',
       tab: 2,
     });
@@ -360,8 +395,29 @@ export function validateStep2Issues(
   if (!/^\d{4}$/.test((proprietor.idNumberLast4 ?? '').trim())) {
     issues.push({
       code: CAC_VALIDATION_CODES.ID_LAST4_INVALID,
-      field: 'proprietors.0.idNumberLast4',
-      message: 'Enter the last 4 numeric digits of your Government ID',
+      field: `${prefix}.idNumberLast4`,
+      message: 'Enter the last 4 numeric digits of your NIN',
+      tab: 2,
+    });
+  }
+  return issues;
+}
+
+/** Validates one or more proprietor records for Wizard Step 1 (dossier tab 2). */
+export function validateStep2Issues(
+  proprietors: CacProprietorInfo | CacProprietorInfo[],
+  referenceNow = new Date(),
+  isPartnership = false,
+): CacValidationIssue[] {
+  const list = Array.isArray(proprietors) ? proprietors : [proprietors];
+  const issues = list.flatMap((prop, idx) =>
+    validateSingleProprietorIssues(prop, idx, referenceNow),
+  );
+  if (isPartnership && list.length < 2) {
+    issues.push({
+      code: CAC_VALIDATION_CODES.PARTNERSHIP_MIN_PROPRIETORS,
+      field: 'proprietors.1.surname',
+      message: 'A partnership requires at least two proprietors.',
       tab: 2,
     });
   }
@@ -374,7 +430,7 @@ export function validateStep3Issues(app: CacApplication | null): CacValidationIs
     issues.push({
       code: CAC_VALIDATION_CODES.DOC_ID_MISSING,
       field: 'documents.idDocument',
-      message: 'Upload your Government ID document',
+      message: 'Upload your NIN slip document',
       tab: 3,
     });
   }
@@ -405,15 +461,17 @@ export function validateStep3Issues(app: CacApplication | null): CacValidationIs
   return issues;
 }
 
+/** Collects all dossier validation issues across Stage 2 Business Info, Proprietors, and Documents. */
 export function collectWizardDossierIssues(
   businessInfo: Partial<CacBusinessInfo> | null | undefined,
-  proprietor: CacProprietorInfo,
+  proprietors: CacProprietorInfo | CacProprietorInfo[],
   app: CacApplication | null,
   referenceNow = new Date(),
 ): CacValidationIssue[] {
+  const isPartnership = app?.entityType === 'partnership';
   return [
     ...validateStep1Issues(businessInfo, referenceNow),
-    ...validateStep2Issues(proprietor, referenceNow),
+    ...validateStep2Issues(proprietors, referenceNow, isPartnership),
     ...validateStep3Issues(app),
   ];
 }

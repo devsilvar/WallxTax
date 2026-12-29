@@ -484,3 +484,14 @@
   border-top: 1px solid #e5e7eb;
 }
 
+/* Signature WallX Auth violet-indigo command panel for CAC Stage 1 Availability Studio */
+.cac-auth-gradient-panel {
+  background-color: #31117f;
+  background-image: linear-gradient(125deg, #7c3aed 0%, #31117f 52%, #230e49 100%);
+}
+
+.cac-auth-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+

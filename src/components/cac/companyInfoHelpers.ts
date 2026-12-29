@@ -4,7 +4,10 @@ import { isValidNigerianPhone, isValidNigerianState, validateCommencementDate, v
 
 export const COMPANY_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+export type CacOwnershipType = 'sole_proprietorship' | 'partnership';
+
 export type CompanyInfoFormValues = {
+  entityType: CacOwnershipType;
   natureCategory: string;
   specificNature: string;
   email: string;
@@ -57,20 +60,36 @@ export function formatBusinessStreetAddress(info: Pick<CacBusinessInfo, 'streetN
   return `${num} ${addr}`;
 }
 
+/** Finds the category key matching a stored or Stage-1 line-of-business string. */
+export function resolveCategoryKey(
+  natures: CacNaturesFile | null,
+  rawCategory: string | null | undefined,
+): string {
+  const clean = rawCategory?.trim();
+  if (!natures || !clean) return '';
+  if (Object.prototype.hasOwnProperty.call(natures, clean)) {
+    return clean;
+  }
+  const lower = clean.toLowerCase();
+  const hit = Object.keys(natures).find((k) => k.trim().toLowerCase() === lower);
+  return hit ?? '';
+}
+
 /** Resolves initial Stage 2 Company Info form values from saved application or user defaults. */
 export function buildInitialCompanyInfoValues(
   app: CacApplication,
   natures: CacNaturesFile | null,
   user: Pick<User, 'email' | 'phone'> | null,
   referenceNow = new Date(),
+  preferredCategory?: string,
 ): CompanyInfoFormValues {
   const savedBiz = app.businessInfo;
   const savedSpecific = app.natureOfBusiness?.trim() || '';
   const savedCat = savedBiz?.natureCategory?.trim() || '';
   const resolvedCat =
-    savedCat && natures && Object.prototype.hasOwnProperty.call(natures, savedCat)
-      ? savedCat
-      : findCategoryForSpecificNature(natures, savedSpecific);
+    resolveCategoryKey(natures, savedCat) ||
+    findCategoryForSpecificNature(natures, savedSpecific) ||
+    resolveCategoryKey(natures, preferredCategory);
 
   const validSpecific =
     resolvedCat &&
@@ -78,7 +97,11 @@ export function buildInitialCompanyInfoValues(
       ? savedSpecific
       : '';
 
+  const initialEntityType: CacOwnershipType =
+    app.entityType === 'partnership' ? 'partnership' : 'sole_proprietorship';
+
   return {
+    entityType: initialEntityType,
     natureCategory: resolvedCat,
     specificNature: validSpecific || (savedCat === resolvedCat ? savedSpecific : ''),
     email: savedBiz?.email ?? user?.email ?? '',
@@ -98,6 +121,14 @@ export function validateCompanyInfoValues(
   referenceNow = new Date(),
 ): CompanyInfoFieldErrors {
   const errors: CompanyInfoFieldErrors = {};
+
+  if (
+    values.entityType !== 'sole_proprietorship' &&
+    values.entityType !== 'partnership'
+  ) {
+    errors.entityType = 'Select Sole Proprietorship or Partnership';
+  }
+
   const category = values.natureCategory.trim();
   const specific = values.specificNature.trim();
 
@@ -108,7 +139,7 @@ export function validateCompanyInfoValues(
   const validItems = category && natures ? natures[category]?.specificNatureOfBusiness ?? [] : [];
   if (!specific) {
     errors.specificNature = 'Select a specific nature of business';
-  } else if (natures && !validItems.some((item) => item.name === specific)) {
+  } else if (natures && !validItems.some((item) => item.name.trim() === specific.trim())) {
     errors.specificNature = 'Select a valid option under the chosen category';
   }
 

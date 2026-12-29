@@ -177,6 +177,9 @@ api.interceptors.request.use((config) => {
 
   // If data is FormData, remove Content-Type so browser sets boundary automatically
   if (config.data instanceof FormData) {
+    if (typeof config.headers?.delete === 'function') {
+      config.headers.delete('Content-Type');
+    }
     delete config.headers['Content-Type'];
   }
   return config;

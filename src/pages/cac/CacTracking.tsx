@@ -331,6 +331,7 @@ export default function CacTracking() {
     <div className="space-y-6">
       <CacDossierHeader
         currentStage={4}
+        allStagesDone={activeApplication.paymentStatus === 'paid'}
         title="Application Status"
         subtitle="Every filing is reviewed by a real person, not a bot. Updates arrive here and by email."
         application={activeApplication}
@@ -362,9 +363,6 @@ export default function CacTracking() {
             <h2 className="font-heading text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
               {activeApplication.proposedName}
             </h2>
-            <span className="inline-flex items-center rounded-full bg-ink/[0.04] px-3 py-1 font-mono text-[11.5px] font-medium tabular-nums text-ink-muted">
-              Ref {activeApplication.avCode ?? activeApplication.externalId ?? activeApplication.id}
-            </span>
           </div>
 
           <div className="mt-5 flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
@@ -749,12 +747,6 @@ export default function CacTracking() {
             <div className="rounded-lg bg-white/60 backdrop-blur-sm p-3.5 border border-gray-200/50">
               <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Business Name</dt>
               <dd className="text-[14px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>{activeApplication.proposedName}</dd>
-            </div>
-            <div className="rounded-lg bg-white/60 backdrop-blur-sm p-3.5 border border-gray-200/50">
-              <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Name Reservation Code</dt>
-              <dd className="text-[13px] font-mono font-semibold tabular-nums text-gray-900">
-                {activeApplication.avCode ?? 'Pending'}
-              </dd>
             </div>
             {activeApplication.bnNumber && (
               <div className="rounded-lg bg-emerald-50 p-3.5 border border-emerald-200">

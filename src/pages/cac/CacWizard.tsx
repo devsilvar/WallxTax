@@ -9,29 +9,25 @@ import {
   CheckCircle2,
   Eye,
   FileText,
-  Lock,
-  Plus,
   Send,
   Upload,
   X,
 } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
 import ErrorState from '@/components/ui/ErrorState.tsx';
-import Input from '@/components/ui/Input.tsx';
 import Skeleton from '@/components/ui/Skeleton.tsx';
 import { getErrorMessage } from '@/lib/axios.ts';
 import { formatNgn } from '@/lib/format.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useCacStore } from '@/stores/cac.store.ts';
 import CacDossierHeader from '@/components/cac/CacDossierHeader.tsx';
+import { CacProprietorCardList } from '@/components/cac/CacProprietorCardList.tsx';
 import {
-  NIGERIAN_STATES,
   areDocumentsComplete,
   countCompletedWizardSteps,
   countUploadedDocuments,
   formatTimeClock,
   getResumeWizardStep,
-  isBusinessInfoComplete,
   isProprietorInfoComplete,
 } from '@/components/cac/cacData.ts';
 import {
@@ -42,39 +38,29 @@ import {
   validateStep2Issues,
   type CacValidationIssue,
 } from '@/components/cac/cacValidation.ts';
+import {
+  MAX_UPLOAD_BYTES,
+  compressImageIfLarge,
+  formatUploadBytes,
+  validateCacUploadCandidate,
+} from '@/components/cac/cacUploadHelpers.ts';
 import { formatBusinessStreetAddress } from '@/components/cac/companyInfoHelpers.ts';
+import {
+  EMPTY_PROPRIETOR,
+  MAX_PROPRIETORS,
+  MIN_PARTNERSHIP_PROPRIETORS,
+  composeProprietorFullName,
+  copyBusinessContactToProprietor,
+  formatProprietorStreetAddress,
+  hydrateProprietorsFromApplication,
+  normalizeProprietorForSave,
+} from '@/components/cac/proprietorHelpers.ts';
 import type {
   CacDocumentKind,
   CacDocuments,
   CacProprietorInfo,
   CacUploadedDocument,
 } from '@/types/index.ts';
-
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const COMPRESS_THRESHOLD_BYTES = 3.5 * 1024 * 1024;
-const ALLOWED_MIME_SET = new Set([
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/webp',
-  'application/pdf',
-]);
-
-const EMPTY_PROPRIETOR: CacProprietorInfo = {
-  fullName: '',
-  formerNames: '',
-  nationality: 'Nigerian',
-  dateOfBirth: '',
-  sex: 'male',
-  email: '',
-  phone: '',
-  address: '',
-  city: '',
-  state: 'Lagos',
-  occupation: '',
-  idType: 'nin_slip',
-  idNumberLast4: '',
-};
 
 const DOCUMENT_SLOTS: ReadonlyArray<{
   kind: CacDocumentKind;
@@ -84,8 +70,8 @@ const DOCUMENT_SLOTS: ReadonlyArray<{
 }> = [
   {
     kind: 'idDocument',
-    title: 'Valid Government Photo ID',
-    hint: 'NIN slip, Voter card, Driver’s licence, or Passport (JPG, PNG, WebP, or PDF).',
+    title: 'NIN Slip',
+    hint: 'Clear scan or photo of your NIN slip (JPG, PNG, WebP, or PDF).',
     accept: '.jpg,.jpeg,.png,.webp,.pdf',
   },
   {
@@ -102,61 +88,6 @@ const DOCUMENT_SLOTS: ReadonlyArray<{
   },
 ];
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-async function compressImageIfLarge(file: File): Promise<File> {
-  if (!file.type.startsWith('image/') || file.size <= COMPRESS_THRESHOLD_BYTES) {
-    return file;
-  }
-  if (typeof URL.createObjectURL !== 'function' || typeof Image === 'undefined') {
-    return file;
-  }
-  try {
-    const testCanvas = document.createElement('canvas');
-    const testCtx = testCanvas.getContext?.('2d');
-    if (!testCtx) return file;
-
-    const objectUrl = URL.createObjectURL(file);
-    try {
-      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const el = new Image();
-        const timeout = window.setTimeout(() => reject(new Error('Image decode timeout')), 1500);
-        el.onload = () => {
-          window.clearTimeout(timeout);
-          resolve(el);
-        };
-        el.onerror = (err) => {
-          window.clearTimeout(timeout);
-          reject(err);
-        };
-        el.src = objectUrl;
-      });
-      const maxDim = 1600;
-      const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.width * scale));
-      canvas.height = Math.max(1, Math.round(img.height * scale));
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return file;
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.84),
-      );
-      if (!blob || blob.size >= file.size) return file;
-      const cleanName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-      return new File([blob], cleanName, { type: 'image/jpeg' });
-    } finally {
-      URL.revokeObjectURL(objectUrl);
-    }
-  } catch {
-    return file;
-  }
-}
-
 function collectMissingDocIssues(
   documents: CacDocuments | null | undefined,
 ): CacValidationIssue[] {
@@ -165,7 +96,7 @@ function collectMissingDocIssues(
     missing.push({
       code: CAC_VALIDATION_CODES.DOC_ID_MISSING,
       field: 'documents.idDocument',
-      message: 'Upload your valid government photo ID before continuing.',
+      message: 'Upload your NIN slip before continuing.',
       tab: 3,
     });
   }
@@ -189,7 +120,7 @@ function collectMissingDocIssues(
 }
 
 const STEP_HELP: Record<1 | 2 | 3, string> = {
-  1: 'Enter the business owner’s details as printed on the government ID.',
+  1: 'Enter owner details exactly as printed on the NIN slip.',
   2: 'Upload 3 quick photos — oversized phone pictures shrink automatically.',
   3: 'Check everything below, confirm, and send your filing to our CAC specialist.',
 };
@@ -212,8 +143,7 @@ export default function CacWizard() {
 
   const hydratedAppKeyRef = useRef<string | null>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
-  const [proprietor, setProprietor] =
-    useState<CacProprietorInfo>(EMPTY_PROPRIETOR);
+  const [proprietors, setProprietors] = useState<CacProprietorInfo[]>([EMPTY_PROPRIETOR]);
   const [dirtyStep, setDirtyStep] = useState<1 | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
   const [attestError, setAttestError] = useState<string | null>(null);
@@ -235,7 +165,9 @@ export default function CacWizard() {
   } | null>(null);
   const [attested, setAttested] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [showFormerNames, setShowFormerNames] = useState(false);
+  const [showFormerNamesByIndex, setShowFormerNamesByIndex] = useState<
+    Record<number, boolean>
+  >({});
   const [sameAsBusiness, setSameAsBusiness] = useState(false);
 
   const todayYmd = useMemo(() => new Date().toISOString().slice(0, 10), []);
@@ -247,30 +179,19 @@ export default function CacWizard() {
 
   useEffect(() => {
     if (!activeApplication || activeApplication.id !== id) return;
-    const hydrateKey = `${activeApplication.id}:${activeApplication.status}`;
+    const hydrateKey = `${activeApplication.id}:${activeApplication.status}:${activeApplication.entityType}`;
     if (hydratedAppKeyRef.current === hydrateKey) return;
 
     hydratedAppKeyRef.current = hydrateKey;
 
-    const savedProp = activeApplication.proprietors?.[0];
-    setProprietor({
-      ...EMPTY_PROPRIETOR,
-      fullName: savedProp?.fullName ?? user?.fullName ?? '',
-      formerNames: savedProp?.formerNames ?? '',
-      nationality: savedProp?.nationality ?? 'Nigerian',
-      dateOfBirth: savedProp?.dateOfBirth ?? '',
-      sex: savedProp?.sex ?? 'male',
-      email: savedProp?.email ?? user?.email ?? '',
-      phone: savedProp?.phone ?? user?.phone ?? '',
-      address: savedProp?.address ?? '',
-      city: savedProp?.city ?? '',
-      state: savedProp?.state ?? 'Lagos',
-      occupation: savedProp?.occupation ?? '',
-      idType: savedProp?.idType ?? 'nin_slip',
-      idNumberLast4: savedProp?.idNumberLast4 ?? '',
-    });
+    const initialProps = hydrateProprietorsFromApplication(activeApplication, user);
+    setProprietors(initialProps);
 
-    setShowFormerNames(Boolean(savedProp?.formerNames));
+    const formerMap: Record<number, boolean> = {};
+    initialProps.forEach((p, idx) => {
+      if (p.formerNames) formerMap[idx] = true;
+    });
+    setShowFormerNamesByIndex(formerMap);
     setDirtyStep(null);
 
     if (activeApplication.status === 'queried') {
@@ -293,10 +214,11 @@ export default function CacWizard() {
     }
   }, [activeApplication, id, user]);
 
-  // Debounced quiet autosave whenever Proprietor details (Step 1) have unsaved keystrokes
+  // Debounced quiet autosave whenever Owner/Partner details (Step 1) have unsaved keystrokes
   useEffect(() => {
     if (!dirtyStep || !activeApplication || activeApplication.id !== id) return;
     if (
+      activeApplication.status !== 'pending_payment' &&
       activeApplication.status !== 'awaiting_details' &&
       activeApplication.status !== 'queried'
     ) {
@@ -305,15 +227,7 @@ export default function CacWizard() {
 
     const timer = window.setTimeout(() => {
       const patch = {
-        proprietors: [
-          {
-            ...proprietor,
-            formerNames: proprietor.formerNames?.trim() || undefined,
-            idNumberLast4: proprietor.idNumberLast4
-              .replace(/\D/g, '')
-              .slice(0, 4),
-          },
-        ],
+        proprietors: proprietors.map(normalizeProprietorForSave),
       };
       void saveWizardStep(activeApplication.id, patch)
         .then(() => {
@@ -325,7 +239,7 @@ export default function CacWizard() {
     }, 1200);
 
     return () => window.clearTimeout(timer);
-  }, [dirtyStep, proprietor, activeApplication, id, saveWizardStep]);
+  }, [dirtyStep, proprietors, activeApplication, id, saveWizardStep]);
 
   // Guard closing the browser tab while edits haven't synced
   useEffect(() => {
@@ -341,7 +255,9 @@ export default function CacWizard() {
   // Reliable focus jump after step transitions
   useEffect(() => {
     if (!pendingFocusDomId) return;
-    const el = document.getElementById(pendingFocusDomId);
+    const el =
+      document.getElementById(pendingFocusDomId) ??
+      document.getElementById(pendingFocusDomId.replace(/-fullName$/, '-surname'));
     if (el) {
       el.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
       if ('focus' in el && typeof el.focus === 'function') {
@@ -365,30 +281,21 @@ export default function CacWizard() {
     if (!dirtyStep || !activeApplication) return;
     try {
       const patch = {
-        proprietors: [
-          {
-            ...proprietor,
-            formerNames: proprietor.formerNames?.trim() || undefined,
-            idNumberLast4: proprietor.idNumberLast4
-              .replace(/\D/g, '')
-              .slice(0, 4),
-          },
-        ],
+        proprietors: proprietors.map(normalizeProprietorForSave),
       };
       await saveWizardStep(activeApplication.id, patch);
       setDirtyStep(null);
     } catch {
       // Keep user unobstructed when navigating cleanly between tabs
     }
-  }, [dirtyStep, activeApplication, proprietor, saveWizardStep]);
+  }, [dirtyStep, activeApplication, proprietors, saveWizardStep]);
 
   if (activeApplication && activeApplication.id === id) {
-    if (activeApplication.status === 'pending_payment') {
-      const dest =
-        !activeApplication.natureOfBusiness || !isBusinessInfoComplete(activeApplication)
-          ? `/cac/info/${activeApplication.id}`
-          : `/cac/pay/${activeApplication.id}`;
-      return <Navigate to={dest} replace />;
+    if (
+      activeApplication.status === 'pending_payment' &&
+      (!activeApplication.natureOfBusiness || !activeApplication.businessInfo)
+    ) {
+      return <Navigate to={`/cac/info/${activeApplication.id}`} replace />;
     }
     if (
       activeApplication.status === 'submitted' ||
@@ -434,10 +341,11 @@ export default function CacWizard() {
   const stepsRemaining = Math.max(0, 3 - completedSections);
   const uploadedCount = countUploadedDocuments(activeApplication);
   const isQueried = activeApplication.status === 'queried';
+  const isPartnership = activeApplication.entityType === 'partnership';
 
   const step1ValidDone =
     isProprietorInfoComplete(activeApplication) &&
-    validateStep2Issues(proprietor).length === 0;
+    validateStep2Issues(proprietors, new Date(), isPartnership).length === 0;
 
   function clearFieldError(field: string) {
     setFieldErrors((prev) => {
@@ -503,23 +411,55 @@ export default function CacWizard() {
     setStep(nextStep);
   }
 
+  function updateProprietorAt(
+    index: number,
+    patch: Partial<CacProprietorInfo>,
+    clearedFields: string[],
+  ) {
+    if (index === 0 && (patch.email !== undefined || patch.phone !== undefined || patch.streetNumber !== undefined || patch.address !== undefined || patch.city !== undefined || patch.state !== undefined)) {
+      setSameAsBusiness(false);
+    }
+    for (const f of clearedFields) {
+      clearFieldError(`proprietors.${index}.${f}`);
+    }
+    setDirtyStep(1);
+    setProprietors((prev) =>
+      prev.map((item, idx) => {
+        if (idx !== index) return item;
+        const next = { ...item, ...patch, idType: 'nin_slip' as const };
+        next.fullName = composeProprietorFullName(next);
+        return next;
+      }),
+    );
+  }
+
+  function handleAddPartner() {
+    if (proprietors.length >= MAX_PROPRIETORS) return;
+    setDirtyStep(1);
+    setProprietors((prev) => [...prev, { ...EMPTY_PROPRIETOR }]);
+  }
+
+  function handleRemovePartner(index: number) {
+    if (!isPartnership || proprietors.length <= MIN_PARTNERSHIP_PROPRIETORS) return;
+    setDirtyStep(1);
+    setProprietors((prev) => prev.filter((_, idx) => idx !== index));
+    applyValidationIssues([], 2);
+  }
+
   function handleCopyBusinessContact(checked: boolean) {
     setSameAsBusiness(checked);
     if (!checked) return;
     const savedBiz = activeApplication?.businessInfo;
     if (!savedBiz) return;
-    const combinedAddress = formatBusinessStreetAddress(savedBiz);
     setDirtyStep(1);
-    setProprietor((prev) => ({
-      ...prev,
-      email: savedBiz.email?.trim() || prev.email,
-      phone: savedBiz.phone?.trim() || prev.phone,
-      address: combinedAddress || prev.address,
-      city: savedBiz.city?.trim() || prev.city,
-      state: savedBiz.state || prev.state,
-    }));
+    setProprietors((prev) =>
+      prev.map((item, idx) =>
+        idx === 0 ? copyBusinessContactToProprietor(item, savedBiz) : item,
+      ),
+    );
     clearFieldError('proprietors.0.email');
     clearFieldError('proprietors.0.phone');
+    clearFieldError('proprietors.0.streetNumber');
     clearFieldError('proprietors.0.address');
     clearFieldError('proprietors.0.city');
     clearFieldError('proprietors.0.state');
@@ -529,7 +469,7 @@ export default function CacWizard() {
     if (!activeApplication) return;
     setStepError(null);
     if (advance) {
-      const issues = validateStep2Issues(proprietor);
+      const issues = validateStep2Issues(proprietors, new Date(), isPartnership);
       if (issues.length > 0) {
         applyValidationIssues(issues, 2);
         setStepError(issues[0].message);
@@ -540,13 +480,7 @@ export default function CacWizard() {
     }
     try {
       await saveWizardStep(activeApplication.id, {
-        proprietors: [
-          {
-            ...proprietor,
-            formerNames: proprietor.formerNames?.trim() || undefined,
-            idNumberLast4: proprietor.idNumberLast4.replace(/\D/g, '').slice(0, 4),
-          },
-        ],
+        proprietors: proprietors.map(normalizeProprietorForSave),
       });
       setDirtyStep(null);
       if (advance) setStep(2);
@@ -559,7 +493,7 @@ export default function CacWizard() {
         return;
       }
       setStepError(
-        getErrorMessage(err, 'Could not save Owner Details right now.'),
+        getErrorMessage(err, 'Could not save Owner Details right now. If your application was already submitted, you will be redirected to tracking.'),
       );
     }
   }
@@ -578,10 +512,11 @@ export default function CacWizard() {
     setUploadErrors((prev) => ({ ...prev, [kind]: undefined }));
     setStepError(null);
 
-    if (file.type && !ALLOWED_MIME_SET.has(file.type.toLowerCase())) {
+    const candidateCheck = validateCacUploadCandidate(file);
+    if (!candidateCheck.ok) {
       setUploadErrors((prev) => ({
         ...prev,
-        [kind]: 'Unsupported file format. Upload JPG, PNG, WebP, or PDF.',
+        [kind]: candidateCheck.message,
       }));
       return;
     }
@@ -590,7 +525,7 @@ export default function CacWizard() {
     if (preparedFile.size > MAX_UPLOAD_BYTES) {
       setUploadErrors((prev) => ({
         ...prev,
-        [kind]: `File exceeds 5 MB (${formatBytes(preparedFile.size)}). Please upload a smaller scan.`,
+        [kind]: `File exceeds 5 MB (${formatUploadBytes(preparedFile.size)}). Please upload a smaller scan.`,
       }));
       return;
     }
@@ -633,7 +568,7 @@ export default function CacWizard() {
 
     const allIssues = collectWizardDossierIssues(
       activeApplication.businessInfo,
-      proprietor,
+      proprietors,
       activeApplication,
     );
     if (allIssues.length > 0) {
@@ -653,21 +588,22 @@ export default function CacWizard() {
 
     setSubmitting(true);
     try {
-      const cleanProp = {
-        ...proprietor,
-        formerNames: proprietor.formerNames?.trim() || undefined,
-        idNumberLast4: proprietor.idNumberLast4.replace(/\D/g, '').slice(0, 4),
-      };
+      const cleanProps = proprietors.map(normalizeProprietorForSave);
       await saveWizardStep(activeApplication.id, {
-        proprietors: [cleanProp],
+        proprietors: cleanProps,
       });
       setDirtyStep(null);
+
+      if (activeApplication.paymentStatus !== 'paid') {
+        navigate(`/cac/pay/${activeApplication.id}`);
+        return;
+      }
 
       if (activeApplication.status === 'queried') {
         await resubmitApplication(activeApplication.id, {
           proposedName: activeApplication.proposedName,
           resolutionNote: 'Updated details and documents in the form per specialist note.',
-          proprietors: [cleanProp],
+          proprietors: cleanProps,
         });
       } else {
         await submitApplication(activeApplication.id);
@@ -704,10 +640,12 @@ export default function CacWizard() {
   return (
     <div className="type-brand mx-auto max-w-3xl">
       <CacDossierHeader
-        currentStage={4}
+        currentStage={3}
         title={isQueried ? 'Fix Your Registration Form' : 'Complete Your Registration Form'}
-        subtitle="Three quick steps — fill at your pace and come back anytime."
+        subtitle="Three quick steps — fill at your pace and settle the fee only when everything is ready."
         application={activeApplication}
+        backTo={`/cac/info/${activeApplication.id}`}
+        backLabel="Company Info"
       />
 
       {isQueried && (
@@ -737,7 +675,7 @@ export default function CacWizard() {
             <span className="font-medium tabular-nums text-ink">
               {formatNgn(activeApplication.feeAmount)}
             </span>{' '}
-            paid —{' '}
+            {activeApplication.paymentStatus === 'paid' ? 'paid' : '(paid at final step)'} —{' '}
             {stepsRemaining === 0
               ? 'all sections ready for final review'
               : `${stepsRemaining} ${stepsRemaining === 1 ? 'section' : 'sections'} remaining`}
@@ -898,353 +836,21 @@ export default function CacWizard() {
 
         {step === 1 && (
           <div className="space-y-6" data-testid="cac-wizard-step-1">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
-              <div>
-                <h2 className="font-heading text-base font-semibold text-ink">
-                  Business owner details
-                </h2>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                  Must match the government ID you upload next.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <p className="text-xs font-semibold text-ink">Legal identity</p>
-              <Input
-                id={getFieldDomId('proprietors.0.fullName')}
-                label="Full Legal Name"
-                autoComplete="name"
-                value={proprietor.fullName}
-                onChange={(e) => {
-                  clearFieldError('proprietors.0.fullName');
-                  setDirtyStep(1);
-                  setProprietor((prev) => ({
-                    ...prev,
-                    fullName: e.target.value,
-                  }));
-                }}
-                error={fieldErrors['proprietors.0.fullName']}
-                placeholder="Adekunle Babatunde Okafor"
-                required
-              />
-              {showFormerNames ? (
-                <div className="space-y-1.5">
-                  <Input
-                    label="Former Names"
-                    value={proprietor.formerNames ?? ''}
-                    onChange={(e) => {
-                      setDirtyStep(1);
-                      setProprietor((prev) => ({
-                        ...prev,
-                        formerNames: e.target.value,
-                      }));
-                    }}
-                    placeholder="Any names you have used before"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowFormerNames(false);
-                      setDirtyStep(1);
-                      setProprietor((prev) => ({ ...prev, formerNames: '' }));
-                    }}
-                    className="min-h-[44px] px-1 text-xs font-medium text-ink-muted hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
-                  >
-                    Remove former names
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowFormerNames(true)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-full border border-dashed border-gray-300 px-4 text-xs font-medium text-ink-muted transition-colors hover:border-primary-300 hover:bg-primary-50/60 hover:text-primary-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>I have former names to declare (optional)</span>
-                </button>
-              )}
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Input
-                  id={getFieldDomId('proprietors.0.dateOfBirth')}
-                  label="Date of Birth"
-                  type="date"
-                  autoComplete="bday"
-                  max={todayYmd}
-                  value={proprietor.dateOfBirth}
-                  onChange={(e) => {
-                    clearFieldError('proprietors.0.dateOfBirth');
-                    setDirtyStep(1);
-                    setProprietor((prev) => ({
-                      ...prev,
-                      dateOfBirth: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['proprietors.0.dateOfBirth']}
-                  required
-                />
-                <div className="space-y-1">
-                  <label
-                    htmlFor="prop-sex"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Sex
-                  </label>
-                  <select
-                    id="prop-sex"
-                    value={proprietor.sex}
-                    onChange={(e) => {
-                      setDirtyStep(1);
-                      setProprietor((prev) => ({
-                        ...prev,
-                        sex: e.target.value === 'female' ? 'female' : 'male',
-                      }));
-                    }}
-                    className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-ink focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-                  >
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                  </select>
-                </div>
-                <Input
-                  id={getFieldDomId('proprietors.0.nationality')}
-                  label="Nationality"
-                  value={proprietor.nationality}
-                  onChange={(e) => {
-                    clearFieldError('proprietors.0.nationality');
-                    setDirtyStep(1);
-                    setProprietor((prev) => ({
-                      ...prev,
-                      nationality: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['proprietors.0.nationality']}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-ink">
-                  Contact &amp; home address
-                </p>
-                <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg px-2 text-xs font-medium text-primary-700 hover:bg-primary-50">
-                  <input
-                    type="checkbox"
-                    checked={sameAsBusiness}
-                    onChange={(e) => handleCopyBusinessContact(e.target.checked)}
-                    className="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                  />
-                  <span>Same details as my business</span>
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  id={getFieldDomId('proprietors.0.email')}
-                  label="Owner email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={proprietor.email}
-                  onChange={(e) => {
-                    clearFieldError('proprietors.0.email');
-                    setSameAsBusiness(false);
-                    setDirtyStep(1);
-                    setProprietor((prev) => ({
-                      ...prev,
-                      email: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['proprietors.0.email']}
-                  required
-                />
-                <Input
-                  id={getFieldDomId('proprietors.0.phone')}
-                  label="Owner phone"
-                  type="tel"
-                  autoComplete="tel"
-                  placeholder="08031234567"
-                  value={proprietor.phone}
-                  onChange={(e) => {
-                    clearFieldError('proprietors.0.phone');
-                    setSameAsBusiness(false);
-                    setDirtyStep(1);
-                    setProprietor((prev) => ({
-                      ...prev,
-                      phone: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['proprietors.0.phone']}
-                  required
-                />
-              </div>
-
-              <Input
-                id={getFieldDomId('proprietors.0.address')}
-                label="Home street address"
-                autoComplete="street-address"
-                value={proprietor.address}
-                onChange={(e) => {
-                  clearFieldError('proprietors.0.address');
-                  setSameAsBusiness(false);
-                  setDirtyStep(1);
-                  setProprietor((prev) => ({
-                    ...prev,
-                    address: e.target.value,
-                  }));
-                }}
-                error={fieldErrors['proprietors.0.address']}
-                placeholder="22 Bode Thomas Street, Surulere"
-                required
-              />
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Input
-                  id={getFieldDomId('proprietors.0.city')}
-                  label="Residential City"
-                  autoComplete="address-level2"
-                  placeholder="Surulere"
-                  value={proprietor.city}
-                  onChange={(e) => {
-                    clearFieldError('proprietors.0.city');
-                    setSameAsBusiness(false);
-                    setDirtyStep(1);
-                    setProprietor((prev) => ({
-                      ...prev,
-                      city: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['proprietors.0.city']}
-                  required
-                />
-                <div className="space-y-1">
-                  <label
-                    htmlFor={getFieldDomId('proprietors.0.state')}
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Residential State
-                  </label>
-                  <select
-                    id={getFieldDomId('proprietors.0.state')}
-                    value={proprietor.state}
-                    aria-invalid={fieldErrors['proprietors.0.state'] ? true : undefined}
-                    aria-describedby={
-                      fieldErrors['proprietors.0.state'] ? 'prop-state-error' : undefined
-                    }
-                    onChange={(e) => {
-                      clearFieldError('proprietors.0.state');
-                      setSameAsBusiness(false);
-                      setDirtyStep(1);
-                      setProprietor((prev) => ({
-                        ...prev,
-                        state: e.target.value,
-                      }));
-                    }}
-                    className={`min-h-[44px] w-full rounded-lg border bg-white px-3 text-sm text-ink focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 ${
-                      fieldErrors['proprietors.0.state']
-                        ? 'border-danger-500'
-                        : 'border-gray-300'
-                    }`}
-                  >
-                    {NIGERIAN_STATES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                  {fieldErrors['proprietors.0.state'] && (
-                    <p id="prop-state-error" role="alert" className="text-sm text-danger-600">
-                      {fieldErrors['proprietors.0.state']}
-                    </p>
-                  )}
-                </div>
-                <Input
-                  id={getFieldDomId('proprietors.0.occupation')}
-                  label="Occupation"
-                  value={proprietor.occupation}
-                  onChange={(e) => {
-                    clearFieldError('proprietors.0.occupation');
-                    setDirtyStep(1);
-                    setProprietor((prev) => ({
-                      ...prev,
-                      occupation: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['proprietors.0.occupation']}
-                  placeholder="Entrepreneur"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 rounded-xl border border-hairline bg-canvas p-4 sm:grid-cols-2">
-              <p className="sm:col-span-2 text-xs font-semibold text-ink">
-                Government ID
-              </p>
-              <div className="space-y-1">
-                <label
-                  htmlFor="prop-id-type"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Government ID Type
-                </label>
-                <select
-                  id="prop-id-type"
-                  value={proprietor.idType}
-                  onChange={(e) => {
-                    setDirtyStep(1);
-                    setProprietor((prev) => ({
-                      ...prev,
-                      idType: e.target.value as CacProprietorInfo['idType'],
-                    }));
-                  }}
-                  className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-ink focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-                >
-                  <option value="nin_slip">
-                    National Identity Number (NIN)
-                  </option>
-                  <option value="international_passport">
-                    International Passport
-                  </option>
-                  <option value="drivers_license">
-                    Driver&apos;s Licence
-                  </option>
-                  <option value="voters_card">
-                    Permanent Voter&apos;s Card
-                  </option>
-                </select>
-              </div>
-
-              <Input
-                id={getFieldDomId('proprietors.0.idNumberLast4')}
-                label="Last 4 digits of ID number"
-                inputMode="numeric"
-                value={proprietor.idNumberLast4}
-                maxLength={4}
-                onChange={(e) => {
-                  clearFieldError('proprietors.0.idNumberLast4');
-                  setDirtyStep(1);
-                  setProprietor((prev) => ({
-                    ...prev,
-                    idNumberLast4: e.target.value
-                      .replace(/\D/g, '')
-                      .slice(0, 4),
-                  }));
-                }}
-                error={fieldErrors['proprietors.0.idNumberLast4']}
-                placeholder="4 digits e.g. 4819"
-                required
-              />
-              <p className="sm:col-span-2 flex items-center gap-1.5 text-[11.5px] text-ink-subtle">
-                <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  Only the last 4 digits are saved alongside your encrypted ID upload.
-                </span>
-              </p>
-            </div>
+            <CacProprietorCardList
+              proprietors={proprietors}
+              isPartnership={isPartnership}
+              todayYmd={todayYmd}
+              fieldErrors={fieldErrors}
+              sameAsBusiness={sameAsBusiness}
+              showFormerNamesByIndex={showFormerNamesByIndex}
+              onUpdateProprietor={updateProprietorAt}
+              onAddPartner={handleAddPartner}
+              onRemovePartner={handleRemovePartner}
+              onToggleFormerNames={(idx, show) =>
+                setShowFormerNamesByIndex((prev) => ({ ...prev, [idx]: show }))
+              }
+              onCopyBusinessContact={handleCopyBusinessContact}
+            />
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline pt-4">
               <Button
@@ -1388,7 +994,7 @@ export default function CacWizard() {
                             {uploaded.filename}
                           </p>
                           <p className="font-mono text-[11px] tabular-nums text-ink-subtle">
-                            {uploaded.mimeType} · {formatBytes(uploaded.sizeBytes)}
+                            {uploaded.mimeType} · {formatUploadBytes(uploaded.sizeBytes)}
                           </p>
                         </div>
                       </div>
@@ -1510,46 +1116,71 @@ export default function CacWizard() {
                 </div>
               </div>
 
-              {/* Owner Details Card */}
-              <div className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-3 flex items-center gap-2">
-                      <span className="font-heading flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white">
-                        1
-                      </span>
-                      <h3 className="font-heading text-[15px] font-bold text-gray-900">
-                        Owner Details
-                      </h3>
-                    </div>
-                    <div className="space-y-2 text-[13px] leading-relaxed text-gray-700">
-                      <p className="flex items-start gap-2">
-                        <span className="min-w-[90px] font-semibold text-gray-500">Full Name:</span>
-                        <span className="flex-1">{proprietor.fullName}</span>
-                      </p>
-                      <p className="flex items-start gap-2">
-                        <span className="min-w-[90px] font-semibold text-gray-500">Nationality:</span>
-                        <span className="flex-1">{proprietor.nationality}</span>
-                      </p>
-                      <p className="flex items-start gap-2">
-                        <span className="min-w-[90px] font-semibold text-gray-500">Occupation:</span>
-                        <span className="flex-1">{proprietor.occupation}</span>
-                      </p>
-                      <p className="flex items-start gap-2">
-                        <span className="min-w-[90px] font-semibold text-gray-500">ID Number:</span>
-                        <span className="flex-1 font-mono text-[12px] tabular-nums tracking-wider">****{proprietor.idNumberLast4}</span>
-                      </p>
+              {/* Owner / Partner Details Cards */}
+              {proprietors.map((prop, idx) => {
+                const displayName = composeProprietorFullName(prop) || prop.fullName;
+                const displayAddress = [
+                  formatProprietorStreetAddress(prop),
+                  prop.lga,
+                  prop.city,
+                  prop.state,
+                ]
+                  .filter(Boolean)
+                  .join(', ');
+                return (
+                  <div
+                    key={idx}
+                    data-testid={`cac-review-proprietor-${idx}`}
+                    className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="mb-3 flex items-center gap-2">
+                          <span className="font-heading flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white">
+                            1
+                          </span>
+                          <h3 className="font-heading text-[15px] font-bold text-gray-900">
+                            {isPartnership ? `Partner ${idx + 1} Details` : 'Owner Details'}
+                          </h3>
+                        </div>
+                        <div className="space-y-2 text-[13px] leading-relaxed text-gray-700">
+                          <p className="flex items-start gap-2">
+                            <span className="min-w-[90px] font-semibold text-gray-500">Full Name:</span>
+                            <span className="flex-1">{displayName || '—'}</span>
+                          </p>
+                          <p className="flex items-start gap-2">
+                            <span className="min-w-[90px] font-semibold text-gray-500">Gender:</span>
+                            <span className="flex-1 capitalize">{prop.sex}</span>
+                          </p>
+                          <p className="flex items-start gap-2">
+                            <span className="min-w-[90px] font-semibold text-gray-500">Address:</span>
+                            <span className="flex-1">{displayAddress || '—'}</span>
+                          </p>
+                          <p className="flex items-start gap-2">
+                            <span className="min-w-[90px] font-semibold text-gray-500">Nationality:</span>
+                            <span className="flex-1">{prop.nationality}</span>
+                          </p>
+                          <p className="flex items-start gap-2">
+                            <span className="min-w-[90px] font-semibold text-gray-500">Occupation:</span>
+                            <span className="flex-1">{prop.occupation}</span>
+                          </p>
+                          <p className="flex items-start gap-2">
+                            <span className="min-w-[90px] font-semibold text-gray-500">NIN Last 4:</span>
+                            <span className="flex-1 font-mono text-[12px] tabular-nums tracking-wider">****{prop.idNumberLast4}</span>
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => switchToStep(1)}
+                        className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg px-3.5 text-[13px] font-semibold text-primary-700 transition-colors hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                      >
+                        Edit
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => switchToStep(1)}
-                    className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg px-3.5 text-[13px] font-semibold text-primary-700 transition-colors hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                  >
-                    Edit
-                  </button>
-                </div>
-              </div>
+                );
+              })}
 
               {/* Uploaded Documents Card */}
               <div className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm">
@@ -1602,7 +1233,7 @@ export default function CacWizard() {
                   className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                 />
                 <span className="select-none text-[13.5px] leading-relaxed text-gray-700">
-                  I confirm that the business details and uploaded documents belong truthfully to the owner named above.
+                  I confirm that the business details and uploaded documents belong truthfully to the owner(s) named above.
                 </span>
               </label>
               {attestError && (
@@ -1637,7 +1268,13 @@ export default function CacWizard() {
                 className="font-heading min-h-[48px] rounded-full px-8 text-[15px] font-bold shadow-lg shadow-primary-600/25 transition-all hover:shadow-xl hover:shadow-primary-600/30 active:scale-[0.98]"
               >
                 <Send className="h-4.5 w-4.5" aria-hidden="true" />
-                <span>{isQueried ? 'Resend to Specialist' : 'Send to Specialist'}</span>
+                <span>
+                  {isQueried
+                    ? 'Resend to Specialist'
+                    : activeApplication.paymentStatus !== 'paid'
+                      ? 'Continue to Final Payment'
+                      : 'Send to Specialist'}
+                </span>
               </Button>
             </div>
           </div>

@@ -1802,7 +1802,7 @@ export interface BusinessTaxPolicy {
 
 // ─── CAC Business Name Registration Types ───────────────────────────────────
 
-export type CacEntityType = 'business_name';
+export type CacEntityType = 'business_name' | 'sole_proprietorship' | 'partnership';
 
 export type CacStatus =
   | 'pending_payment'
@@ -1880,6 +1880,7 @@ export interface CacNatureCategoryGroup {
 export type CacNaturesFile = Record<string, CacNatureCategoryGroup>;
 
 export interface SaveCompanyInfoPayload {
+  entityType: 'sole_proprietorship' | 'partnership';
   natureCategory: string;
   specificNature: string;
   businessInfo: CacBusinessInfo;
@@ -1887,12 +1888,17 @@ export interface SaveCompanyInfoPayload {
 
 export interface CacProprietorInfo {
   fullName: string;
+  surname?: string;
+  firstName?: string;
+  otherNames?: string;
   formerNames?: string;
   nationality: string;
   dateOfBirth: string;
   sex: 'male' | 'female';
   email: string;
   phone: string;
+  lga?: string;
+  streetNumber?: string;
   address: string;
   city: string;
   state: string;

@@ -191,7 +191,7 @@ export default function CacCertificatePreview({
               <div>
                 <dt className="text-[11px] text-ink-subtle">Approval Date &amp; Reference</dt>
                 <dd className="mt-0.5 font-mono text-[11.5px] tabular-nums text-ink-muted">
-                  {approvedDate} · {application.avCode ?? 'N/A'}
+                  {approvedDate}
                 </dd>
               </div>
             </dl>
@@ -225,10 +225,6 @@ export default function CacCertificatePreview({
               <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
                 <dt className="text-ink-subtle">Registered Business Name</dt>
                 <dd className="font-medium text-ink">{application.proposedName}</dd>
-              </div>
-              <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
-                <dt className="text-ink-subtle">Name Reservation Code</dt>
-                <dd className="font-mono tabular-nums text-ink">{application.avCode ?? 'N/A'}</dd>
               </div>
               <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
                 <dt className="text-ink-subtle">Business Owner &amp; ID</dt>
