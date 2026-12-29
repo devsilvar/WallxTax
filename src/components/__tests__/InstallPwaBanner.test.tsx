@@ -189,7 +189,46 @@ describe('InstallPwaBanner', () => {
     expect(screen.queryByRole('region')).toBeNull();
   });
 
-  it('stays hidden when already installed (standalone mode, iOS standalone, or appinstalled event)', () => {
+  it('tracks the visual-viewport gap so the banner clears the iOS Safari bottom toolbar', () => {
+ const listeners: Record<string, ((...args: never[]) => void)[]> = {
+ resize: [],
+ };
+ const vv = {
+ height: 700,
+ addEventListener: vi.fn((type: string, fn: (...args: never[]) => void) => {
+ listeners[type]?.push(fn);
+ }),
+ removeEventListener: vi.fn(),
+ };
+ Object.defineProperty(window, 'visualViewport', {
+ configurable: true,
+ value: vv,
+ });
+ Object.defineProperty(window, 'innerHeight', { configurable: true, value: 780 });
+
+ setBrowserEnv({
+ userAgent:
+ 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1',
+ });
+ render(<InstallPwaBanner />);
+ expect(
+ document.documentElement.style.getPropertyValue('--pwa-banner-gap'),
+ ).toBe('80px');
+
+ // Toolbar collapses on scroll → gap shrinks to 0
+ vv.height = 780;
+ act(() => {
+ listeners.resize.forEach((fn) => fn());
+ });
+ expect(
+ document.documentElement.style.getPropertyValue('--pwa-banner-gap'),
+ ).toBe('0px');
+
+ delete (window as unknown as Record<string, unknown>).visualViewport;
+ delete (window as unknown as Record<string, unknown>).innerHeight;
+});
+
+it('stays hidden when already installed (standalone mode, iOS standalone, or appinstalled event)', () => {
     setBrowserEnv({ standaloneMedia: true });
     const standalone = render(<InstallPwaBanner />);
     expect(standalone.container.firstChild).toBeNull();

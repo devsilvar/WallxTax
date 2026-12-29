@@ -100,6 +100,21 @@ export default function InstallPwaBanner() {
     setDeferredPrompt(null);
   };
 
+  // iOS Safari's bottom toolbar (and iOS 26's floating bottom controls)
+  // overlay fixed-bottom elements, hiding the banner. Track the visual
+  // viewport and expose the overlap as a CSS var so the banner sits above it.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const gap = Math.max(0, Math.round(window.innerHeight - vv.height));
+      document.documentElement.style.setProperty('--pwa-banner-gap', `${gap}px`);
+    };
+    update();
+    vv.addEventListener('resize', update);
+    return () => vv.removeEventListener('resize', update);
+  }, []);
+
   useEffect(() => {
     if (!isPwaEnabled || installed || dismissed || (!deferredPrompt && !isIos)) return;
 
@@ -141,7 +156,7 @@ export default function InstallPwaBanner() {
     <aside
       role="region"
       aria-label="Install WallXERP app"
-      className="pwa-banner-offset fixed bottom-4 left-4 right-4 z-40 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm rounded-2xl border border-violet-200 bg-white p-4 shadow-xl ring-1 ring-black/5"
+      className="pwa-banner-offset fixed bottom-[calc(1rem_+_var(--pwa-banner-gap,0px)_+_env(safe-area-inset-bottom,0px))] left-4 right-4 z-40 sm:left-auto sm:right-6 sm:w-full sm:max-w-sm rounded-2xl border border-violet-200 bg-white p-4 shadow-xl ring-1 ring-black/5"
     >
       <div className="flex items-start gap-3">
         <img

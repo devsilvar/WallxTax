@@ -356,7 +356,7 @@
 
 @media (max-width: 1023px) {
   body.has-mobile-tabbar .pwa-banner-offset {
-    bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+    bottom: calc(4.75rem + var(--pwa-banner-gap, 0px) + env(safe-area-inset-bottom, 0px));
   }
 }
 
