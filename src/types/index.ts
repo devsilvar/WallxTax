@@ -1981,3 +1981,26 @@ export interface CacCheckoutInit {
   };
 }
 
+export type SalesTargetSnapshot = {
+  amount: number;
+  setAt: string;
+};
+
+export type SalesTargetData = {
+  month: string;
+  target: SalesTargetSnapshot | null;
+  monthToDateSales: number;
+  daysInMonth: number;
+  dayOfMonth: number;
+  suggestion: number | null;
+};
+
+export type UpsertedSalesTarget = {
+  id: string;
+  businessId: string;
+  month: string;
+  amount: number;
+  setAt: string;
+  updatedAt: string;
+};
+

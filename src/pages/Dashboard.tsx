@@ -19,6 +19,7 @@ import { DashboardKpiCards } from '@/components/dashboard/DashboardKpiCards.tsx'
 import { DashboardReceivables } from '@/components/dashboard/DashboardReceivables.tsx';
 import { DashboardCurrentMonthCard } from '@/components/dashboard/DashboardCurrentMonthCard.tsx';
 import { DashboardTodayStrip } from '@/components/dashboard/DashboardTodayStrip.tsx';
+import { DashboardSalesTargetCard } from '@/components/dashboard/DashboardSalesTargetCard.tsx';
 import { DashboardTrendsTable } from '@/components/dashboard/DashboardTrendsTable.tsx';
 import { DashboardRecentLists } from '@/components/dashboard/DashboardRecentLists.tsx';
 import { DashboardRecentDebtors } from '@/components/dashboard/DashboardRecentDebtors.tsx';
@@ -573,6 +574,9 @@ export default function Dashboard() {
 
       {/* ── Today strip (daily sales/expenses/net) ───────── */}
       <DashboardTodayStrip business={activeBusiness} />
+
+      {/* ── Monthly sales target progress ────────────────── */}
+      <DashboardSalesTargetCard business={activeBusiness} />
 
       {/* ── Alert: Unpaid Reports (Compact) ───────── */}
       {(dashboard?.unpaidCount ?? 0) > 0 && (

@@ -38,13 +38,12 @@ const PLAN_DETAILS: Record<
   }
 > = {
   free: {
-    name: "60-days FREE Trial (Freemiums)",
+    name: "60-Day Free Trial",
     price: "₦0",
     period: "for 60 days",
     term: "60-Day Free Trial",
-    badge: "60-Day Free Trial Account",
-    highlight:
-      "Every feature unlocked for 60 days. No credit card required.",
+    badge: "FREE",
+    highlight: "Full access to every feature from day one.",
   },
   starter: {
     name: "Monthly PLAN (Starter)",
@@ -214,43 +213,48 @@ const [fullName, setFullName] = useState("");
           return (
             <div className="mt-4">
               {isFree ? (
-                <div className="relative overflow-hidden rounded-2xl border border-white/10 p-4 sm:p-5 text-white shadow-xl shadow-primary-950/25 ring-1 ring-white/10" style={{ background: "linear-gradient(120deg, #7c3aed 0%, #31117f 55%, #230e49 100%)" }}>
-                  <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/15 blur-2xl" />
-                  <div className="pointer-events-none absolute -bottom-12 -left-12 h-36 w-36 rounded-full bg-white/10 blur-2xl" />
-                  <div className="relative flex items-start justify-between gap-4 sm:items-center">
-                    <div className="flex items-start gap-3 sm:items-center">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30 backdrop-blur">
-                        <Crown
-                          className="h-5 w-5 text-amber-300"
-                          strokeWidth={2.5}
-                        />
+                <div className="rounded-2xl border border-violet-200/80 bg-gradient-to-br from-violet-50/80 via-white to-emerald-50/45 p-4 shadow-xs">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-white shadow-xs">
+                        <Crown className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
                       </span>
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-base font-extrabold tracking-tight">
+                          <span className="text-sm font-bold text-gray-900 tracking-tight">
                             {currentPlan.name}
                           </span>
-                          <span className="rounded-full border border-amber-300/40 bg-amber-300/15 px-2.5 py-0.5 text-[10px] font-bold text-amber-200 backdrop-blur">
-                            60-Day Free Trial Account
-                          </span>
+                          {currentPlan.badge && (
+                            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold tracking-wide text-emerald-700">
+                              {currentPlan.badge}
+                            </span>
+                          )}
                         </div>
-                        <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-purple-100/90">
+                        <p className="mt-0.5 text-xs text-gray-600 leading-relaxed">
                           {currentPlan.highlight}
                         </p>
                       </div>
                     </div>
+
                     <div className="shrink-0 text-right">
-                      <span className="text-2xl font-extrabold leading-none tabular-nums">
-                        ₦0
+                      <span className="text-xl font-extrabold leading-none text-gray-900 tabular-nums">
+                        {currentPlan.price}
                       </span>
-                      <span className="mt-1 block text-[10px] leading-tight text-purple-200/80">
-                        for 60 days
+                      <span className="mt-1 block text-[11px] font-medium leading-tight text-gray-500">
+                        {currentPlan.period}
                       </span>
                     </div>
                   </div>
-                  <div className="relative mt-3 flex items-center gap-2 text-[11px] text-purple-100/85">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_2px_rgba(110,231,183,0.6)]" />
-                    No credit card required — full access from day one
+
+                  <div className="mt-3 pt-2.5 border-t border-violet-100/90 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-gray-600">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.5} aria-hidden="true" />
+                      No credit card required
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2.5} aria-hidden="true" />
+                      Switch or cancel anytime
+                    </span>
                   </div>
                 </div>
               ) : (
