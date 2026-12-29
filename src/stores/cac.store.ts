@@ -10,9 +10,11 @@ import type {
  CacProprietorInfo,
  CacSearchResult,
  CacStatus,
+ SaveCompanyInfoPayload,
 } from '@/types/index.ts';
 
 const DEFAULT_FEE_NGN = Number(import.meta.env.VITE_CAC_FEE_NGN || 35000) || 35000;
+let activeDetailSeq = 0;
 
 function triggerBlobDownload(blob: Blob, filename: string): void {
  const url = URL.createObjectURL(blob);
@@ -56,11 +58,16 @@ interface CacState {
  proposedName: string;
  alternateName?: string;
  alternateName2?: string;
- natureOfBusiness: string;
+ natureOfBusiness?: string;
  businessId?: string | null;
  }) => Promise<CacCheckoutInit>;
 
  verifyPayment: (id: string, reference?: string) => Promise<CacApplication>;
+
+ saveCompanyInfo: (
+ id: string,
+ payload: SaveCompanyInfoPayload,
+ ) => Promise<CacApplication>;
 
  saveWizardStep: (
  id: string,
@@ -172,7 +179,10 @@ export const useCacStore = create<CacState>((set, get) => ({
  }
  },
 
- clearSearch: () => set({ searchResult: null, searchError: null }),
+ clearSearch: () => {
+ if (get().searchResult === null && get().searchError === null) return;
+ set({ searchResult: null, searchError: null });
+ },
 
  fetchApplications: async () => {
  set({ listLoading: true, listError: null });
@@ -191,24 +201,34 @@ export const useCacStore = create<CacState>((set, get) => ({
  },
 
  fetchApplication: async (id) => {
- set({ detailLoading: true, detailError: null });
+ const seq = ++activeDetailSeq;
+ const staleOther = get().activeApplication?.id !== id;
+ set({
+ ...(staleOther ? { activeApplication: null } : {}),
+ detailLoading: true,
+ detailError: null,
+ });
  try {
  const { data } = await api.get<{ success: boolean; data: CacApplication }>(
  `/cac/applications/${id}`,
  );
+ if (seq !== activeDetailSeq) return data.data;
  set((s) => ({
  activeApplication: data.data,
  applications: upsertInList(s.applications, data.data),
  }));
  return data.data;
  } catch (err: unknown) {
+ if (seq !== activeDetailSeq) return null;
  set({
  activeApplication: null,
  detailError: getErrorMessage(err, 'CAC application not found'),
  });
  return null;
  } finally {
+ if (seq === activeDetailSeq) {
  set({ detailLoading: false });
+ }
  }
  },
 
@@ -236,6 +256,25 @@ export const useCacStore = create<CacState>((set, get) => ({
  applications: upsertInList(s.applications, updated),
  }));
  return updated;
+ },
+
+ saveCompanyInfo: async (id, payload) => {
+ set({ savingStep: true });
+ try {
+ const { data } = await api.patch<{ success: boolean; data: CacApplication }>(
+ `/cac/applications/${id}/company-info`,
+ payload,
+ );
+ const updated = data.data;
+ set((s) => ({
+ activeApplication: updated,
+ applications: upsertInList(s.applications, updated),
+ lastSavedAt: new Date().toISOString(),
+ }));
+ return updated;
+ } finally {
+ set({ savingStep: false });
+ }
  },
 
  saveWizardStep: async (id, patch) => {
@@ -347,9 +386,13 @@ export const useCacStore = create<CacState>((set, get) => ({
  triggerBlobDownload(blob, resolvedFilename);
  },
 
- clearActive: () => set({ activeApplication: null, detailError: null }),
+ clearActive: () => {
+ activeDetailSeq += 1;
+ set({ activeApplication: null, detailError: null, detailLoading: false });
+ },
 
- clear: () =>
+ clear: () => {
+ activeDetailSeq += 1;
  set({
  config: null,
  configLoading: false,
@@ -365,5 +408,6 @@ export const useCacStore = create<CacState>((set, get) => ({
  searchError: null,
  savingStep: false,
  lastSavedAt: null,
- }),
+ });
+ },
 }));

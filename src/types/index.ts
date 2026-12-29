@@ -1818,7 +1818,7 @@ export type CacMatchSeverity = 'exact' | 'close' | 'prohibited';
 
 export interface CacNameMatch {
   name: string;
-  rcNumber: string;
+  rcNumber?: string;
   severity: CacMatchSeverity;
   similarityScore: number;
   reason: string;
@@ -1841,23 +1841,48 @@ export interface CacSearchResult {
   complianceIssues: CacComplianceIssue[];
   suggestions: string[];
   checkedAt: string;
+  source: 'cac_api' | 'local_screen';
+  degraded?: boolean;
+  degradedMessage?: string;
 }
 
 export interface CacNatureOfBusinessItem {
   code: string;
   category: string;
   label: string;
-  description: string;
+  description?: string;
+  cacLineOfBusiness?: string;
 }
 
 export interface CacBusinessInfo {
   email: string;
   phone: string;
+  streetNumber?: string;
   address: string;
   city: string;
   state: string;
   commencementDate: string;
   natureOfBusinessCode?: string;
+  natureCategory?: string;
+}
+
+export interface CacNatureItem {
+  id: number;
+  name: string;
+  category: string;
+}
+
+export interface CacNatureCategoryGroup {
+  specificNatureOfBusiness: CacNatureItem[];
+  categoryValue: string;
+}
+
+export type CacNaturesFile = Record<string, CacNatureCategoryGroup>;
+
+export interface SaveCompanyInfoPayload {
+  natureCategory: string;
+  specificNature: string;
+  businessInfo: CacBusinessInfo;
 }
 
 export interface CacProprietorInfo {

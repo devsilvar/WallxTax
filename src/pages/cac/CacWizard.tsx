@@ -39,12 +39,11 @@ import {
   collectWizardDossierIssues,
   extractServerValidationIssues,
   getFieldDomId,
-  validateStep1Issues,
   validateStep2Issues,
   type CacValidationIssue,
 } from '@/components/cac/cacValidation.ts';
+import { formatBusinessStreetAddress } from '@/components/cac/companyInfoHelpers.ts';
 import type {
-  CacBusinessInfo,
   CacDocumentKind,
   CacDocuments,
   CacProprietorInfo,
@@ -60,15 +59,6 @@ const ALLOWED_MIME_SET = new Set([
   'image/webp',
   'application/pdf',
 ]);
-
-const EMPTY_BUSINESS_INFO: CacBusinessInfo = {
-  email: '',
-  phone: '',
-  address: '',
-  city: '',
-  state: 'Lagos',
-  commencementDate: new Date().toISOString().slice(0, 10),
-};
 
 const EMPTY_PROPRIETOR: CacProprietorInfo = {
   fullName: '',
@@ -198,11 +188,10 @@ function collectMissingDocIssues(
   return missing;
 }
 
-const STEP_HELP: Record<1 | 2 | 3 | 4, string> = {
-  1: 'Where CAC will reach you and where your business operates.',
-  2: 'Enter the business owner’s details as printed on the government ID.',
-  3: 'Upload 3 quick photos — oversized phone pictures shrink automatically.',
-  4: 'Check everything below, confirm, and send your filing to our CAC specialist.',
+const STEP_HELP: Record<1 | 2 | 3, string> = {
+  1: 'Enter the business owner’s details as printed on the government ID.',
+  2: 'Upload 3 quick photos — oversized phone pictures shrink automatically.',
+  3: 'Check everything below, confirm, and send your filing to our CAC specialist.',
 };
 
 export default function CacWizard() {
@@ -222,12 +211,10 @@ export default function CacWizard() {
   const resubmitApplication = useCacStore((s) => s.resubmitApplication);
 
   const hydratedAppKeyRef = useRef<string | null>(null);
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [businessInfo, setBusinessInfo] =
-    useState<CacBusinessInfo>(EMPTY_BUSINESS_INFO);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [proprietor, setProprietor] =
     useState<CacProprietorInfo>(EMPTY_PROPRIETOR);
-  const [dirtyStep, setDirtyStep] = useState<1 | 2 | null>(null);
+  const [dirtyStep, setDirtyStep] = useState<1 | null>(null);
   const [stepError, setStepError] = useState<string | null>(null);
   const [attestError, setAttestError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -252,11 +239,6 @@ export default function CacWizard() {
   const [sameAsBusiness, setSameAsBusiness] = useState(false);
 
   const todayYmd = useMemo(() => new Date().toISOString().slice(0, 10), []);
-  const twoYearsAgoYmd = useMemo(() => {
-    const dt = new Date();
-    dt.setUTCFullYear(dt.getUTCFullYear() - 2);
-    return dt.toISOString().slice(0, 10);
-  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -269,20 +251,6 @@ export default function CacWizard() {
     if (hydratedAppKeyRef.current === hydrateKey) return;
 
     hydratedAppKeyRef.current = hydrateKey;
-
-    setBusinessInfo({
-      ...EMPTY_BUSINESS_INFO,
-      email: activeApplication.businessInfo?.email ?? user?.email ?? '',
-      phone: activeApplication.businessInfo?.phone ?? user?.phone ?? '',
-      address: activeApplication.businessInfo?.address ?? '',
-      city: activeApplication.businessInfo?.city ?? '',
-      state: activeApplication.businessInfo?.state ?? 'Lagos',
-      commencementDate:
-        activeApplication.businessInfo?.commencementDate ??
-        EMPTY_BUSINESS_INFO.commencementDate,
-      natureOfBusinessCode:
-        activeApplication.businessInfo?.natureOfBusinessCode,
-    });
 
     const savedProp = activeApplication.proprietors?.[0];
     setProprietor({
@@ -316,12 +284,6 @@ export default function CacWizard() {
         q.includes('nin') ||
         q.includes('id card')
       ) {
-        setStep(3);
-      } else if (
-        q.includes('owner') ||
-        q.includes('proprietor') ||
-        q.includes('birth')
-      ) {
         setStep(2);
       } else {
         setStep(1);
@@ -331,7 +293,7 @@ export default function CacWizard() {
     }
   }, [activeApplication, id, user]);
 
-  // Debounced quiet autosave whenever Steps 1 or 2 have unsaved keystrokes
+  // Debounced quiet autosave whenever Proprietor details (Step 1) have unsaved keystrokes
   useEffect(() => {
     if (!dirtyStep || !activeApplication || activeApplication.id !== id) return;
     if (
@@ -342,20 +304,17 @@ export default function CacWizard() {
     }
 
     const timer = window.setTimeout(() => {
-      const patch =
-        dirtyStep === 1
-          ? { businessInfo }
-          : {
-              proprietors: [
-                {
-                  ...proprietor,
-                  formerNames: proprietor.formerNames?.trim() || undefined,
-                  idNumberLast4: proprietor.idNumberLast4
-                    .replace(/\D/g, '')
-                    .slice(0, 4),
-                },
-              ],
-            };
+      const patch = {
+        proprietors: [
+          {
+            ...proprietor,
+            formerNames: proprietor.formerNames?.trim() || undefined,
+            idNumberLast4: proprietor.idNumberLast4
+              .replace(/\D/g, '')
+              .slice(0, 4),
+          },
+        ],
+      };
       void saveWizardStep(activeApplication.id, patch)
         .then(() => {
           setDirtyStep((current) => (current === dirtyStep ? null : current));
@@ -366,7 +325,7 @@ export default function CacWizard() {
     }, 1200);
 
     return () => window.clearTimeout(timer);
-  }, [dirtyStep, businessInfo, proprietor, activeApplication, id, saveWizardStep]);
+  }, [dirtyStep, proprietor, activeApplication, id, saveWizardStep]);
 
   // Guard closing the browser tab while edits haven't synced
   useEffect(() => {
@@ -405,30 +364,31 @@ export default function CacWizard() {
   const flushDirtySilently = useCallback(async () => {
     if (!dirtyStep || !activeApplication) return;
     try {
-      const patch =
-        dirtyStep === 1
-          ? { businessInfo }
-          : {
-              proprietors: [
-                {
-                  ...proprietor,
-                  formerNames: proprietor.formerNames?.trim() || undefined,
-                  idNumberLast4: proprietor.idNumberLast4
-                    .replace(/\D/g, '')
-                    .slice(0, 4),
-                },
-              ],
-            };
+      const patch = {
+        proprietors: [
+          {
+            ...proprietor,
+            formerNames: proprietor.formerNames?.trim() || undefined,
+            idNumberLast4: proprietor.idNumberLast4
+              .replace(/\D/g, '')
+              .slice(0, 4),
+          },
+        ],
+      };
       await saveWizardStep(activeApplication.id, patch);
       setDirtyStep(null);
     } catch {
       // Keep user unobstructed when navigating cleanly between tabs
     }
-  }, [dirtyStep, activeApplication, businessInfo, proprietor, saveWizardStep]);
+  }, [dirtyStep, activeApplication, proprietor, saveWizardStep]);
 
   if (activeApplication && activeApplication.id === id) {
     if (activeApplication.status === 'pending_payment') {
-      return <Navigate to={`/cac/pay/${activeApplication.id}`} replace />;
+      const dest =
+        !activeApplication.natureOfBusiness || !isBusinessInfoComplete(activeApplication)
+          ? `/cac/info/${activeApplication.id}`
+          : `/cac/pay/${activeApplication.id}`;
+      return <Navigate to={dest} replace />;
     }
     if (
       activeApplication.status === 'submitted' ||
@@ -439,7 +399,9 @@ export default function CacWizard() {
     }
   }
 
-  if (detailLoading && !activeApplication) {
+  const hasMatchingApp = Boolean(activeApplication && activeApplication.id === id);
+
+  if (!hasMatchingApp && (detailLoading || activeApplication)) {
     return (
       <div className="mx-auto max-w-3xl space-y-4">
         <Skeleton className="h-24 w-full rounded-2xl" />
@@ -448,7 +410,7 @@ export default function CacWizard() {
     );
   }
 
-  if (detailError && !activeApplication) {
+  if (detailError && !hasMatchingApp) {
     return (
       <ErrorState
         message={detailError}
@@ -459,7 +421,7 @@ export default function CacWizard() {
     );
   }
 
-  if (!activeApplication) {
+  if (!activeApplication || !hasMatchingApp) {
     return (
       <ErrorState
         message="This Business Name filing could not be loaded."
@@ -474,9 +436,6 @@ export default function CacWizard() {
   const isQueried = activeApplication.status === 'queried';
 
   const step1ValidDone =
-    isBusinessInfoComplete(activeApplication) &&
-    validateStep1Issues(businessInfo).length === 0;
-  const step2ValidDone =
     isProprietorInfoComplete(activeApplication) &&
     validateStep2Issues(proprietor).length === 0;
 
@@ -528,12 +487,17 @@ export default function CacWizard() {
   }
 
   function scrollToIssue(issue: CacValidationIssue) {
-    const domId = getFieldDomId(issue.field);
-    setStep(issue.tab);
-    setPendingFocusDomId(domId);
+    if (issue.tab === 1 && activeApplication) {
+      setStepError('Fix your company information first.');
+      navigate(`/cac/info/${activeApplication.id}`);
+      return;
+    }
+    const targetStep: 1 | 2 = issue.tab === 2 ? 1 : 2;
+    setStep(targetStep);
+    setPendingFocusDomId(getFieldDomId(issue.field));
   }
 
-  function switchToStep(nextStep: 1 | 2 | 3 | 4) {
+  function switchToStep(nextStep: 1 | 2 | 3) {
     setStepError(null);
     void flushDirtySilently();
     setStep(nextStep);
@@ -542,14 +506,17 @@ export default function CacWizard() {
   function handleCopyBusinessContact(checked: boolean) {
     setSameAsBusiness(checked);
     if (!checked) return;
-    setDirtyStep(2);
+    const savedBiz = activeApplication?.businessInfo;
+    if (!savedBiz) return;
+    const combinedAddress = formatBusinessStreetAddress(savedBiz);
+    setDirtyStep(1);
     setProprietor((prev) => ({
       ...prev,
-      email: businessInfo.email.trim() || prev.email,
-      phone: businessInfo.phone.trim() || prev.phone,
-      address: businessInfo.address.trim() || prev.address,
-      city: businessInfo.city.trim() || prev.city,
-      state: businessInfo.state || prev.state,
+      email: savedBiz.email?.trim() || prev.email,
+      phone: savedBiz.phone?.trim() || prev.phone,
+      address: combinedAddress || prev.address,
+      city: savedBiz.city?.trim() || prev.city,
+      state: savedBiz.state || prev.state,
     }));
     clearFieldError('proprietors.0.email');
     clearFieldError('proprietors.0.phone');
@@ -559,37 +526,6 @@ export default function CacWizard() {
   }
 
   async function handleSaveStep1(advance: boolean) {
-    if (!activeApplication) return;
-    setStepError(null);
-    if (advance) {
-      const issues = validateStep1Issues(businessInfo);
-      if (issues.length > 0) {
-        applyValidationIssues(issues, 1);
-        setStepError(issues[0].message);
-        scrollToIssue(issues[0]);
-        return;
-      }
-      applyValidationIssues([], 1);
-    }
-    try {
-      await saveWizardStep(activeApplication.id, { businessInfo });
-      setDirtyStep(null);
-      if (advance) setStep(2);
-    } catch (err: unknown) {
-      const serverIssues = extractServerValidationIssues(err);
-      if (serverIssues.length > 0) {
-        applyValidationIssues(serverIssues, 1);
-        setStepError(serverIssues[0].message);
-        scrollToIssue(serverIssues[0]);
-        return;
-      }
-      setStepError(
-        getErrorMessage(err, 'Could not save Business Info right now.'),
-      );
-    }
-  }
-
-  async function handleSaveStep2(advance: boolean) {
     if (!activeApplication) return;
     setStepError(null);
     if (advance) {
@@ -613,7 +549,7 @@ export default function CacWizard() {
         ],
       });
       setDirtyStep(null);
-      if (advance) setStep(3);
+      if (advance) setStep(2);
     } catch (err: unknown) {
       const serverIssues = extractServerValidationIssues(err);
       if (serverIssues.length > 0) {
@@ -677,7 +613,7 @@ export default function CacWizard() {
     }
   }
 
-  function handleStep3Next() {
+  function handleStep2Next() {
     setStepError(null);
     const missing = collectMissingDocIssues(activeApplication?.documents);
     if (missing.length > 0) {
@@ -687,7 +623,7 @@ export default function CacWizard() {
       return;
     }
     applyValidationIssues([], 3);
-    setStep(4);
+    setStep(3);
   }
 
   async function handleSubmitDossier() {
@@ -696,7 +632,7 @@ export default function CacWizard() {
     setAttestError(null);
 
     const allIssues = collectWizardDossierIssues(
-      businessInfo,
+      activeApplication.businessInfo,
       proprietor,
       activeApplication,
     );
@@ -723,7 +659,6 @@ export default function CacWizard() {
         idNumberLast4: proprietor.idNumberLast4.replace(/\D/g, '').slice(0, 4),
       };
       await saveWizardStep(activeApplication.id, {
-        businessInfo,
         proprietors: [cleanProp],
       });
       setDirtyStep(null);
@@ -732,7 +667,6 @@ export default function CacWizard() {
         await resubmitApplication(activeApplication.id, {
           proposedName: activeApplication.proposedName,
           resolutionNote: 'Updated details and documents in the form per specialist note.',
-          businessInfo,
           proprietors: [cleanProp],
         });
       } else {
@@ -764,13 +698,15 @@ export default function CacWizard() {
   const savedTimeText = formatTimeClock(
     lastSavedAt ?? activeApplication.updatedAt,
   );
+  const reviewBizInfo = activeApplication.businessInfo;
+  const reviewStreetLine = formatBusinessStreetAddress(reviewBizInfo);
 
   return (
     <div className="type-brand mx-auto max-w-3xl">
       <CacDossierHeader
-        currentStage={3}
+        currentStage={4}
         title={isQueried ? 'Fix Your Registration Form' : 'Complete Your Registration Form'}
-        subtitle="Four short parts — fill at your pace and come back anytime."
+        subtitle="Three quick steps — fill at your pace and come back anytime."
         application={activeApplication}
       />
 
@@ -785,7 +721,7 @@ export default function CacWizard() {
             <p className="font-semibold">1 thing to fix before we send this to CAC</p>
             <p className="mt-0.5 leading-relaxed text-danger-900">
               {activeApplication.queryReason ??
-                'Update the flagged detail or document photo, then confirm and resend on Step 4.'}
+                'Update the flagged detail or document photo, then confirm and resend on Step 3.'}
             </p>
           </div>
         </div>
@@ -825,30 +761,27 @@ export default function CacWizard() {
       <nav
         aria-label="Registration form steps"
         role="tablist"
-        className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4"
+        className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-3"
       >
         {[
           {
             num: 1 as const,
-            label: 'Business Info',
+            label: 'Owner Details',
             done: step1ValidDone,
+            issueTab: 2 as const,
           },
           {
             num: 2 as const,
-            label: 'Owner Details',
-            done: step2ValidDone,
-          },
-          {
-            num: 3 as const,
             label: `Documents (${uploadedCount}/3)`,
             done: areDocumentsComplete(activeApplication),
+            issueTab: 3 as const,
           },
-          { num: 4 as const, label: 'Review & Send', done: false },
+          { num: 3 as const, label: 'Review & Send', done: false, issueTab: null },
         ].map((tab) => {
           const isCurrent = step === tab.num;
-          const tabIssueCount = validationIssues.filter(
-            (issue) => issue.tab === tab.num,
-          ).length;
+          const tabIssueCount = tab.issueTab
+            ? validationIssues.filter((issue) => issue.tab === tab.issueTab).length
+            : 0;
           return (
             <button
               key={tab.num}
@@ -927,17 +860,25 @@ export default function CacWizard() {
               </button>
             </div>
             <ul className="mt-2 space-y-1">
-              {validationIssues.map((issue) => (
-                <li key={`${issue.field}-${issue.code}`}>
-                  <button
-                    type="button"
-                    onClick={() => scrollToIssue(issue)}
-                    className="inline-flex min-h-[44px] items-center text-left text-danger-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500 rounded px-1"
-                  >
-                    • Step {issue.tab}: {issue.message}
-                  </button>
-                </li>
-              ))}
+              {validationIssues.map((issue) => {
+                const labelPrefix =
+                  issue.tab === 1
+                    ? 'Company Info'
+                    : issue.tab === 2
+                      ? 'Step 1 (Owner Details)'
+                      : 'Step 2 (Documents)';
+                return (
+                  <li key={`${issue.field}-${issue.code}`}>
+                    <button
+                      type="button"
+                      onClick={() => scrollToIssue(issue)}
+                      className="inline-flex min-h-[44px] items-center text-left text-danger-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-500 rounded px-1"
+                    >
+                      • {labelPrefix}: {issue.message}
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
@@ -960,198 +901,6 @@ export default function CacWizard() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
               <div>
                 <h2 className="font-heading text-base font-semibold text-ink">
-                  Business details
-                </h2>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                  Where CAC will send official updates and certificates.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <p className="text-xs font-semibold text-ink">
-                How CAC can reach you
-              </p>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Input
-                  id={getFieldDomId('businessInfo.email')}
-                  label="Business email"
-                  type="email"
-                  autoComplete="email"
-                  value={businessInfo.email}
-                  onChange={(e) => {
-                    clearFieldError('businessInfo.email');
-                    setDirtyStep(1);
-                    setBusinessInfo((prev) => ({
-                      ...prev,
-                      email: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['businessInfo.email']}
-                  placeholder="hello@yourbusiness.ng"
-                  required
-                />
-                <Input
-                  id={getFieldDomId('businessInfo.phone')}
-                  label="Official Business Phone"
-                  type="tel"
-                  autoComplete="tel"
-                  value={businessInfo.phone}
-                  onChange={(e) => {
-                    clearFieldError('businessInfo.phone');
-                    setDirtyStep(1);
-                    setBusinessInfo((prev) => ({
-                      ...prev,
-                      phone: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['businessInfo.phone']}
-                  placeholder="08031234567"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <p className="text-xs font-semibold text-ink">
-                Where your business operates
-              </p>
-              <Input
-                id={getFieldDomId('businessInfo.address')}
-                label="Business street address"
-                autoComplete="street-address"
-                value={businessInfo.address}
-                onChange={(e) => {
-                  clearFieldError('businessInfo.address');
-                  setDirtyStep(1);
-                  setBusinessInfo((prev) => ({
-                    ...prev,
-                    address: e.target.value,
-                  }));
-                }}
-                error={fieldErrors['businessInfo.address']}
-                placeholder="14 Allen Avenue, Ikeja"
-                required
-              />
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <Input
-                  id={getFieldDomId('businessInfo.city')}
-                  label="City / LGA"
-                  autoComplete="address-level2"
-                  value={businessInfo.city}
-                  onChange={(e) => {
-                    clearFieldError('businessInfo.city');
-                    setDirtyStep(1);
-                    setBusinessInfo((prev) => ({
-                      ...prev,
-                      city: e.target.value,
-                    }));
-                  }}
-                  error={fieldErrors['businessInfo.city']}
-                  placeholder="Ikeja"
-                  required
-                />
-                <div className="space-y-1">
-                  <label
-                    htmlFor={getFieldDomId('businessInfo.state')}
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    State
-                  </label>
-                  <select
-                    id={getFieldDomId('businessInfo.state')}
-                    value={businessInfo.state}
-                    aria-invalid={fieldErrors['businessInfo.state'] ? true : undefined}
-                    aria-describedby={
-                      fieldErrors['businessInfo.state'] ? 'business-state-error' : undefined
-                    }
-                    onChange={(e) => {
-                      clearFieldError('businessInfo.state');
-                      setDirtyStep(1);
-                      setBusinessInfo((prev) => ({
-                        ...prev,
-                        state: e.target.value,
-                      }));
-                    }}
-                    className={`min-h-[44px] w-full rounded-lg border bg-white px-3 text-sm text-ink focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 ${
-                      fieldErrors['businessInfo.state']
-                        ? 'border-danger-500'
-                        : 'border-gray-300'
-                    }`}
-                  >
-                    {NIGERIAN_STATES.map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                  {fieldErrors['businessInfo.state'] && (
-                    <p id="business-state-error" role="alert" className="text-sm text-danger-600">
-                      {fieldErrors['businessInfo.state']}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-1">
-                  <Input
-                    id={getFieldDomId('businessInfo.commencementDate')}
-                    label="Commencement Date"
-                    type="date"
-                    min={twoYearsAgoYmd}
-                    max={todayYmd}
-                    value={businessInfo.commencementDate}
-                    onChange={(e) => {
-                      clearFieldError('businessInfo.commencementDate');
-                      setDirtyStep(1);
-                      setBusinessInfo((prev) => ({
-                        ...prev,
-                        commencementDate: e.target.value,
-                      }));
-                    }}
-                    error={fieldErrors['businessInfo.commencementDate']}
-                    required
-                  />
-                  <p className="text-[11px] text-ink-subtle">
-                    Today or up to 2 years ago
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
-              <Button
-                type="button"
-                variant="secondary"
-                size="md"
-                subscriptionExempt
-                isLoading={savingStep}
-                onClick={() => void handleSaveStep1(false)}
-                className="min-h-[44px]"
-              >
-                Save Draft
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                subscriptionExempt
-                isLoading={savingStep}
-                data-testid="cac-step1-next"
-                onClick={() => void handleSaveStep1(true)}
-                className="min-h-[44px] rounded-full px-6 text-sm font-medium"
-              >
-                <span>Save &amp; Continue</span>
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="space-y-6" data-testid="cac-wizard-step-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
-              <div>
-                <h2 className="font-heading text-base font-semibold text-ink">
                   Business owner details
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
@@ -1169,7 +918,7 @@ export default function CacWizard() {
                 value={proprietor.fullName}
                 onChange={(e) => {
                   clearFieldError('proprietors.0.fullName');
-                  setDirtyStep(2);
+                  setDirtyStep(1);
                   setProprietor((prev) => ({
                     ...prev,
                     fullName: e.target.value,
@@ -1185,7 +934,7 @@ export default function CacWizard() {
                     label="Former Names"
                     value={proprietor.formerNames ?? ''}
                     onChange={(e) => {
-                      setDirtyStep(2);
+                      setDirtyStep(1);
                       setProprietor((prev) => ({
                         ...prev,
                         formerNames: e.target.value,
@@ -1197,7 +946,7 @@ export default function CacWizard() {
                     type="button"
                     onClick={() => {
                       setShowFormerNames(false);
-                      setDirtyStep(2);
+                      setDirtyStep(1);
                       setProprietor((prev) => ({ ...prev, formerNames: '' }));
                     }}
                     className="min-h-[44px] px-1 text-xs font-medium text-ink-muted hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
@@ -1226,7 +975,7 @@ export default function CacWizard() {
                   value={proprietor.dateOfBirth}
                   onChange={(e) => {
                     clearFieldError('proprietors.0.dateOfBirth');
-                    setDirtyStep(2);
+                    setDirtyStep(1);
                     setProprietor((prev) => ({
                       ...prev,
                       dateOfBirth: e.target.value,
@@ -1246,7 +995,7 @@ export default function CacWizard() {
                     id="prop-sex"
                     value={proprietor.sex}
                     onChange={(e) => {
-                      setDirtyStep(2);
+                      setDirtyStep(1);
                       setProprietor((prev) => ({
                         ...prev,
                         sex: e.target.value === 'female' ? 'female' : 'male',
@@ -1264,7 +1013,7 @@ export default function CacWizard() {
                   value={proprietor.nationality}
                   onChange={(e) => {
                     clearFieldError('proprietors.0.nationality');
-                    setDirtyStep(2);
+                    setDirtyStep(1);
                     setProprietor((prev) => ({
                       ...prev,
                       nationality: e.target.value,
@@ -1303,7 +1052,7 @@ export default function CacWizard() {
                   onChange={(e) => {
                     clearFieldError('proprietors.0.email');
                     setSameAsBusiness(false);
-                    setDirtyStep(2);
+                    setDirtyStep(1);
                     setProprietor((prev) => ({
                       ...prev,
                       email: e.target.value,
@@ -1322,7 +1071,7 @@ export default function CacWizard() {
                   onChange={(e) => {
                     clearFieldError('proprietors.0.phone');
                     setSameAsBusiness(false);
-                    setDirtyStep(2);
+                    setDirtyStep(1);
                     setProprietor((prev) => ({
                       ...prev,
                       phone: e.target.value,
@@ -1341,7 +1090,7 @@ export default function CacWizard() {
                 onChange={(e) => {
                   clearFieldError('proprietors.0.address');
                   setSameAsBusiness(false);
-                  setDirtyStep(2);
+                  setDirtyStep(1);
                   setProprietor((prev) => ({
                     ...prev,
                     address: e.target.value,
@@ -1362,7 +1111,7 @@ export default function CacWizard() {
                   onChange={(e) => {
                     clearFieldError('proprietors.0.city');
                     setSameAsBusiness(false);
-                    setDirtyStep(2);
+                    setDirtyStep(1);
                     setProprietor((prev) => ({
                       ...prev,
                       city: e.target.value,
@@ -1388,7 +1137,7 @@ export default function CacWizard() {
                     onChange={(e) => {
                       clearFieldError('proprietors.0.state');
                       setSameAsBusiness(false);
-                      setDirtyStep(2);
+                      setDirtyStep(1);
                       setProprietor((prev) => ({
                         ...prev,
                         state: e.target.value,
@@ -1418,7 +1167,7 @@ export default function CacWizard() {
                   value={proprietor.occupation}
                   onChange={(e) => {
                     clearFieldError('proprietors.0.occupation');
-                    setDirtyStep(2);
+                    setDirtyStep(1);
                     setProprietor((prev) => ({
                       ...prev,
                       occupation: e.target.value,
@@ -1446,7 +1195,7 @@ export default function CacWizard() {
                   id="prop-id-type"
                   value={proprietor.idType}
                   onChange={(e) => {
-                    setDirtyStep(2);
+                    setDirtyStep(1);
                     setProprietor((prev) => ({
                       ...prev,
                       idType: e.target.value as CacProprietorInfo['idType'],
@@ -1477,7 +1226,7 @@ export default function CacWizard() {
                 maxLength={4}
                 onChange={(e) => {
                   clearFieldError('proprietors.0.idNumberLast4');
-                  setDirtyStep(2);
+                  setDirtyStep(1);
                   setProprietor((prev) => ({
                     ...prev,
                     idNumberLast4: e.target.value
@@ -1497,51 +1246,37 @@ export default function CacWizard() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-4">
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline pt-4">
               <Button
                 type="button"
                 variant="secondary"
                 size="md"
                 subscriptionExempt
-                onClick={() => switchToStep(1)}
+                isLoading={savingStep}
+                onClick={() => void handleSaveStep1(false)}
                 className="min-h-[44px]"
               >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                <span>Back</span>
+                Save Draft
               </Button>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  subscriptionExempt
-                  isLoading={savingStep}
-                  onClick={() => void handleSaveStep2(false)}
-                  className="min-h-[44px]"
-                >
-                  Save Draft
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="md"
-                  subscriptionExempt
-                  isLoading={savingStep}
-                  data-testid="cac-step2-next"
-                  onClick={() => void handleSaveStep2(true)}
-                  className="min-h-[44px] rounded-full px-6 text-sm font-medium"
-                >
-                  <span>Save &amp; Continue</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="md"
+                subscriptionExempt
+                isLoading={savingStep}
+                data-testid="cac-step1-next"
+                onClick={() => void handleSaveStep1(true)}
+                className="min-h-[44px] rounded-full px-6 text-sm font-medium"
+              >
+                <span>Save &amp; Continue</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
             </div>
           </div>
         )}
 
-        {step === 3 && (
-          <div className="space-y-5" data-testid="cac-wizard-step-3">
+        {step === 2 && (
+          <div className="space-y-5" data-testid="cac-wizard-step-2">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
               <div>
                 <h2 className="font-heading text-base font-semibold text-ink">
@@ -1679,7 +1414,7 @@ export default function CacWizard() {
                 variant="secondary"
                 size="md"
                 subscriptionExempt
-                onClick={() => switchToStep(2)}
+                onClick={() => switchToStep(1)}
                 className="min-h-[44px]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -1690,8 +1425,8 @@ export default function CacWizard() {
                 variant="primary"
                 size="md"
                 subscriptionExempt
-                data-testid="cac-step3-next"
-                onClick={handleStep3Next}
+                data-testid="cac-step2-next"
+                onClick={handleStep2Next}
                 className="min-h-[44px] rounded-full px-6 text-sm font-medium"
               >
                 <span>Review &amp; Continue</span>
@@ -1701,11 +1436,11 @@ export default function CacWizard() {
           </div>
         )}
 
-        {step === 4 && (
-          <div className="space-y-6" data-testid="cac-wizard-step-4">
+        {step === 3 && (
+          <div className="space-y-6" data-testid="cac-wizard-step-3">
             <div className="border-b border-gray-200 pb-4">
-              <h2 className="text-[22px] font-bold tracking-tight text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-                Review & send
+              <h2 className="font-heading text-[22px] font-bold tracking-tight text-gray-900">
+                Review &amp; send
               </h2>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-gray-600">
                 Check your details below before sending them to our specialist.
@@ -1713,40 +1448,65 @@ export default function CacWizard() {
             </div>
 
             <div className="space-y-3">
-              {/* Business Information Card */}
-              <div className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-                        1
+              {/* Business Information Card (read-only, collected at Stage 2) */}
+              <div
+                data-testid="cac-review-company-card"
+                className="rounded-xl border border-gray-200 bg-canvas/50 p-5"
+              >
+                <div className="min-w-0">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-bold text-white">
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
-                      <h3 className="text-[15px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                      <h3 className="font-heading text-[15px] font-bold text-gray-900">
                         Business Information
                       </h3>
                     </div>
-                    <div className="space-y-2 text-[13px] leading-relaxed text-gray-700">
-                      <p className="flex items-start gap-2">
-                        <span className="font-semibold text-gray-500 min-w-[70px]">Address:</span>
-                        <span className="flex-1">{businessInfo.address}, {businessInfo.city}, {businessInfo.state}</span>
-                      </p>
-                      <p className="flex items-start gap-2">
-                        <span className="font-semibold text-gray-500 min-w-[70px]">Email:</span>
-                        <span className="flex-1">{businessInfo.email}</span>
-                      </p>
-                      <p className="flex items-start gap-2">
-                        <span className="font-semibold text-gray-500 min-w-[70px]">Phone:</span>
-                        <span className="flex-1">{businessInfo.phone}</span>
-                      </p>
-                    </div>
+                    <span className="rounded-full border border-hairline bg-white px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+                      Stage 2 (Read-only)
+                    </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => switchToStep(1)}
-                    className="inline-flex min-h-[40px] shrink-0 items-center px-3.5 text-[13px] font-semibold text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg transition-colors"
-                  >
-                    Edit
-                  </button>
+                  <div className="space-y-2 text-[13px] leading-relaxed text-gray-700">
+                    <p className="flex items-start gap-2">
+                      <span className="min-w-[110px] font-semibold text-gray-500">Business Name:</span>
+                      <span className="flex-1 font-medium text-ink">{activeApplication.proposedName}</span>
+                    </p>
+                    {reviewBizInfo?.natureCategory && (
+                      <p className="flex items-start gap-2">
+                        <span className="min-w-[110px] font-semibold text-gray-500">Category:</span>
+                        <span className="flex-1">{reviewBizInfo.natureCategory}</span>
+                      </p>
+                    )}
+                    {activeApplication.natureOfBusiness && (
+                      <p className="flex items-start gap-2">
+                        <span className="min-w-[110px] font-semibold text-gray-500">Activity:</span>
+                        <span className="flex-1">{activeApplication.natureOfBusiness}</span>
+                      </p>
+                    )}
+                    <p className="flex items-start gap-2">
+                      <span className="min-w-[110px] font-semibold text-gray-500">Address:</span>
+                      <span className="flex-1">
+                        {[reviewStreetLine, reviewBizInfo?.city, reviewBizInfo?.state]
+                          .filter(Boolean)
+                          .join(', ') || '—'}
+                      </span>
+                    </p>
+                    <p className="flex items-start gap-2">
+                      <span className="min-w-[110px] font-semibold text-gray-500">Email:</span>
+                      <span className="flex-1">{reviewBizInfo?.email || '—'}</span>
+                    </p>
+                    <p className="flex items-start gap-2">
+                      <span className="min-w-[110px] font-semibold text-gray-500">Phone:</span>
+                      <span className="flex-1">{reviewBizInfo?.phone || '—'}</span>
+                    </p>
+                    {reviewBizInfo?.commencementDate && (
+                      <p className="flex items-start gap-2">
+                        <span className="min-w-[110px] font-semibold text-gray-500">Commencement:</span>
+                        <span className="flex-1">{reviewBizInfo.commencementDate}</span>
+                      </p>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -1754,37 +1514,37 @@ export default function CacWizard() {
               <div className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-                        2
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="font-heading flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white">
+                        1
                       </span>
-                      <h3 className="text-[15px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                      <h3 className="font-heading text-[15px] font-bold text-gray-900">
                         Owner Details
                       </h3>
                     </div>
                     <div className="space-y-2 text-[13px] leading-relaxed text-gray-700">
                       <p className="flex items-start gap-2">
-                        <span className="font-semibold text-gray-500 min-w-[90px]">Full Name:</span>
+                        <span className="min-w-[90px] font-semibold text-gray-500">Full Name:</span>
                         <span className="flex-1">{proprietor.fullName}</span>
                       </p>
                       <p className="flex items-start gap-2">
-                        <span className="font-semibold text-gray-500 min-w-[90px]">Nationality:</span>
+                        <span className="min-w-[90px] font-semibold text-gray-500">Nationality:</span>
                         <span className="flex-1">{proprietor.nationality}</span>
                       </p>
                       <p className="flex items-start gap-2">
-                        <span className="font-semibold text-gray-500 min-w-[90px]">Occupation:</span>
+                        <span className="min-w-[90px] font-semibold text-gray-500">Occupation:</span>
                         <span className="flex-1">{proprietor.occupation}</span>
                       </p>
                       <p className="flex items-start gap-2">
-                        <span className="font-semibold text-gray-500 min-w-[90px]">ID Number:</span>
+                        <span className="min-w-[90px] font-semibold text-gray-500">ID Number:</span>
                         <span className="flex-1 font-mono text-[12px] tabular-nums tracking-wider">****{proprietor.idNumberLast4}</span>
                       </p>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => switchToStep(2)}
-                    className="inline-flex min-h-[40px] shrink-0 items-center px-3.5 text-[13px] font-semibold text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg transition-colors"
+                    onClick={() => switchToStep(1)}
+                    className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg px-3.5 text-[13px] font-semibold text-primary-700 transition-colors hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                   >
                     Edit
                   </button>
@@ -1795,25 +1555,25 @@ export default function CacWizard() {
               <div className="group rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-gray-300 hover:shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white" style={{ fontFamily: "'Montserrat', sans-serif" }}>
-                        3
+                    <div className="mb-3 flex items-center gap-2">
+                      <span className="font-heading flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-[11px] font-bold text-white">
+                        2
                       </span>
-                      <h3 className="text-[15px] font-bold text-gray-900" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                      <h3 className="font-heading text-[15px] font-bold text-gray-900">
                         Uploaded Documents
                       </h3>
                     </div>
-                    <div className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 border border-emerald-200">
+                    <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                      <span className="text-[13px] font-semibold text-emerald-800" style={{ fontFamily: "'Montserrat', sans-serif" }}>
+                      <span className="font-heading text-[13px] font-semibold text-emerald-800">
                         {uploadedCount} of 3 files verified and attached
                       </span>
                     </div>
                   </div>
                   <button
                     type="button"
-                    onClick={() => switchToStep(3)}
-                    className="inline-flex min-h-[40px] shrink-0 items-center px-3.5 text-[13px] font-semibold text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded-lg transition-colors"
+                    onClick={() => switchToStep(2)}
+                    className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg px-3.5 text-[13px] font-semibold text-primary-700 transition-colors hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                   >
                     Edit
                   </button>
@@ -1839,9 +1599,9 @@ export default function CacWizard() {
                     if (e.target.checked) setAttestError(null);
                   }}
                   data-testid="cac-attest-checkbox"
-                  className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 cursor-pointer"
+                  className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                 />
-                <span className="text-[13.5px] leading-relaxed text-gray-700 select-none">
+                <span className="select-none text-[13.5px] leading-relaxed text-gray-700">
                   I confirm that the business details and uploaded documents belong truthfully to the owner named above.
                 </span>
               </label>
@@ -1859,8 +1619,8 @@ export default function CacWizard() {
             <div className="flex flex-wrap items-center justify-between gap-4 border-t border-gray-200 pt-5">
               <button
                 type="button"
-                onClick={() => switchToStep(3)}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-gray-300 bg-white px-6 text-[14px] font-semibold text-gray-700 hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 transition-all active:scale-[0.98]"
+                onClick={() => switchToStep(2)}
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-gray-300 bg-white px-6 text-[14px] font-semibold text-gray-700 transition-all hover:border-gray-400 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 active:scale-[0.98]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 <span>Back to Documents</span>
@@ -1874,8 +1634,7 @@ export default function CacWizard() {
                 disabled={!attested}
                 data-testid="cac-submit-button"
                 onClick={() => void handleSubmitDossier()}
-                className="min-h-[48px] rounded-full px-8 text-[15px] font-bold shadow-lg shadow-primary-600/25 hover:shadow-xl hover:shadow-primary-600/30 transition-all active:scale-[0.98]"
-                style={{ fontFamily: "'Montserrat', sans-serif" }}
+                className="font-heading min-h-[48px] rounded-full px-8 text-[15px] font-bold shadow-lg shadow-primary-600/25 transition-all hover:shadow-xl hover:shadow-primary-600/30 active:scale-[0.98]"
               >
                 <Send className="h-4.5 w-4.5" aria-hidden="true" />
                 <span>{isQueried ? 'Resend to Specialist' : 'Send to Specialist'}</span>

@@ -1,4 +1,5 @@
 import { formatNgn } from '@/lib/format.ts';
+import { CAC_CATALOG_ENTRIES } from './cac-catalog.ts';
 import type {
   CacApplication,
   CacComplianceIssue,
@@ -49,80 +50,8 @@ export const NIGERIAN_STATES: readonly string[] = [
   'Zamfara',
 ];
 
-export const DEFAULT_NATURE_OF_BUSINESS_CATALOG: readonly CacNatureOfBusinessItem[] = [
-  {
-    code: 'BN-01',
-    category: 'Commerce & Retail',
-    label: 'General Trading & Merchandising',
-    description: 'Wholesale and retail sale of consumer goods, provisions, and general merchandise.',
-  },
-  {
-    code: 'BN-02',
-    category: 'Commerce & Retail',
-    label: 'Fashion, Apparel & Accessories',
-    description: 'Clothing design, tailoring, footwear, fabrics, and lifestyle retail.',
-  },
-  {
-    code: 'BN-03',
-    category: 'Food & Hospitality',
-    label: 'Food, Catering & Confectionery',
-    description: 'Restaurant operations, outdoor catering, packaged foods, and bakery services.',
-  },
-  {
-    code: 'BN-04',
-    category: 'Technology',
-    label: 'Information Technology & Software Services',
-    description: 'Software development, digital consulting, IT support, and e-commerce platforms.',
-  },
-  {
-    code: 'BN-05',
-    category: 'Transport & Supply Chain',
-    label: 'Logistics, Dispatch & Haulage',
-    description: 'Last-mile delivery, freight forwarding, warehousing, and courier services.',
-  },
-  {
-    code: 'BN-06',
-    category: 'Personal Services',
-    label: 'Beauty, Salon & Personal Care',
-    description: 'Skincare, cosmetics retail, barbing, hairdressing, and wellness grooming.',
-  },
-  {
-    code: 'BN-07',
-    category: 'Agriculture',
-    label: 'Agriculture & Agro-Processing',
-    description: 'Crop farming, livestock, poultry, aquaculture, and agricultural produce trading.',
-  },
-  {
-    code: 'BN-08',
-    category: 'Professional Services',
-    label: 'Business Consulting & Advisory',
-    description: 'Management consulting, brand strategy, bookkeeping support, and administrative services.',
-  },
-  {
-    code: 'BN-09',
-    category: 'Real Estate & Built Environment',
-    label: 'Real Estate Agency & Facility Management',
-    description: 'Property letting, facility maintenance, interior decor, and building finishing.',
-  },
-  {
-    code: 'BN-10',
-    category: 'Creative & Media',
-    label: 'Media, Photography & Digital Marketing',
-    description: 'Content production, event coverage, graphic design, and social media marketing.',
-  },
-  {
-    code: 'BN-11',
-    category: 'Education',
-    label: 'Training, Tutoring & Vocational Academy',
-    description: 'Skills acquisition, corporate workshops, exam coaching, and educational services.',
-  },
-  {
-    code: 'BN-12',
-    category: 'Engineering & Artisan',
-    label: 'Electrical, Solar & Technical Installations',
-    description: 'Solar inverter systems, electrical maintenance, plumbing, and mechanical repairs.',
-  },
-];
+export const DEFAULT_NATURE_OF_BUSINESS_CATALOG: readonly CacNatureOfBusinessItem[] =
+  CAC_CATALOG_ENTRIES;
 
 interface ClientRestrictedRule {
   pattern: RegExp;
@@ -258,6 +187,9 @@ export function getNextRouteForApplication(app: CacApplication): {
 } {
   switch (app.status) {
     case 'pending_payment':
+      if (!app.natureOfBusiness || !isBusinessInfoComplete(app)) {
+        return { to: `/cac/info/${app.id}`, ctaLabel: 'Complete company info' };
+      }
       return { to: `/cac/pay/${app.id}`, ctaLabel: 'Complete payment' };
     case 'awaiting_details':
       return { to: `/cac/apply/${app.id}`, ctaLabel: 'Continue form' };
@@ -325,11 +257,10 @@ export function countCompletedWizardSteps(app: CacApplication | null): number {
   return done;
 }
 
-export function getResumeWizardStep(app: CacApplication | null): 1 | 2 | 3 | 4 {
-  if (!isBusinessInfoComplete(app)) return 1;
-  if (!isProprietorInfoComplete(app)) return 2;
-  if (!areDocumentsComplete(app)) return 3;
-  return 4;
+export function getResumeWizardStep(app: CacApplication | null): 1 | 2 | 3 {
+  if (!isProprietorInfoComplete(app)) return 1;
+  if (!areDocumentsComplete(app)) return 2;
+  return 3;
 }
 
 export function formatTimeClock(iso: string | null | undefined): string {
@@ -529,11 +460,28 @@ export interface CacNameGuideRule {
   detail: string;
 }
 
+export const NAME_QUALIFIERS = [
+  'ENTERPRISE',
+  'ENTERPRISES',
+  'VENTURES',
+  'TRADING',
+  'SERVICES',
+  'SOLUTIONS',
+  'ASSOCIATES',
+  'HOLDINGS',
+] as const;
+
 export const CAC_NAME_GUIDE_RULES: readonly CacNameGuideRule[] = [
   {
     id: 'unique-word',
     rule: 'Start with a unique word',
     detail: 'A coined word, your own name, or an unusual combination — this is what makes a name approvable.',
+  },
+  {
+    id: 'add-qualifier',
+    rule: 'Add a qualifier — Enterprises / Ventures',
+    detail:
+      'At least one of your entered names must end with a qualifier like Enterprises, Ventures, Trading, Services, Solutions, Associates, or Holdings.',
   },
   {
     id: 'add-what-you-do',

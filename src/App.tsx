@@ -63,6 +63,7 @@ const Subscription = lazy(() => import('@/pages/Subscription.tsx'));
 const CacShell = lazy(() => import('@/components/cac/CacShell.tsx'));
 const CacLanding = lazy(() => import('@/pages/cac/CacLanding.tsx'));
 const CacNameSearch = lazy(() => import('@/pages/cac/CacNameSearch.tsx'));
+const CacCompanyInfo = lazy(() => import('@/pages/cac/CacCompanyInfo.tsx'));
 const CacPay = lazy(() => import('@/pages/cac/CacPay.tsx'));
 const CacWizard = lazy(() => import('@/pages/cac/CacWizard.tsx'));
 const CacTracking = lazy(() => import('@/pages/cac/CacTracking.tsx'));
@@ -257,6 +258,7 @@ function AppRoutes() {
                 <Route path="/cac" element={<CacShell />}>
                   <Route index element={<CacLanding />} />
                   <Route path="search" element={<CacNameSearch />} />
+                  <Route path="info/:id" element={<CacCompanyInfo />} />
                   <Route path="pay/:id" element={<CacPay />} />
                   <Route path="apply/:id" element={<CacWizard />} />
                   <Route path="track" element={<CacTracking />} />

@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
  AlertTriangle,
  ArrowRight,
  CheckCircle2,
  ChevronDown,
+ Info,
  Lightbulb,
+ Search,
  ShieldAlert,
+ Sparkles,
  XCircle,
 } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
@@ -18,11 +21,13 @@ import CacDossierHeader from '@/components/cac/CacDossierHeader.tsx';
 import {
  CAC_NAME_GUIDE_EXAMPLES,
  CAC_NAME_GUIDE_RULES,
- DEFAULT_NATURE_OF_BUSINESS_CATALOG,
  evaluateClientNamePrecheck,
 } from '@/components/cac/cacData.ts';
-import { validateProposedBusinessName } from '@/components/cac/cacValidation.ts';
-import type { CacNatureOfBusinessItem } from '@/types/index.ts';
+import {
+  hasQualifier,
+  validateProposedBusinessName,
+  validateQualifierPresence,
+} from '@/components/cac/cacValidation.ts';
 
 const OPTION_LABELS = ['First choice', 'Second choice', 'Third choice'] as const;
 const OPTION_PLACEHOLDERS = [
@@ -30,6 +35,17 @@ const OPTION_PLACEHOLDERS = [
  'A clearly different second idea (optional)',
  'A third fallback — optional',
 ] as const;
+
+function toTitleCaseIfAllCaps(value: string): string {
+ const trimmed = value.trim();
+ const letters = trimmed.replace(/[^A-Za-z]/g, '');
+ if (letters.length < 3 || letters !== letters.toUpperCase()) {
+ return trimmed;
+ }
+ return trimmed
+ .toLowerCase()
+ .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
+}
 
 function liveNameIssue(name: string): { tone: 'ok' | 'warn' | 'block'; message: string } | null {
  const trimmed = name.trim();
@@ -48,30 +64,14 @@ export default function CacNameSearch() {
 
  const config = useCacStore((s) => s.config);
  const createApplication = useCacStore((s) => s.createApplication);
+ const searchResult = useCacStore((s) => s.searchResult);
+ const searchLoading = useCacStore((s) => s.searchLoading);
+ const searchError = useCacStore((s) => s.searchError);
+ const searchName = useCacStore((s) => s.searchName);
+ const clearSearch = useCacStore((s) => s.clearSearch);
  const activeBusiness = useBusinessStore((s) => s.activeBusiness);
 
- const catalog = useMemo(
- () =>
- config?.natureOfBusinessCatalog?.length
- ? config.natureOfBusinessCatalog
- : DEFAULT_NATURE_OF_BUSINESS_CATALOG,
- [config],
- );
-
- const groupedCatalog = useMemo(() => {
- const groups = new Map<string, CacNatureOfBusinessItem[]>();
- for (const item of catalog) {
- const existing = groups.get(item.category) ?? [];
- existing.push(item);
- groups.set(item.category, existing);
- }
- return Array.from(groups.entries());
- }, [catalog]);
-
  const [names, setNames] = useState<[string, string, string]>(['', '', '']);
- const [natureOfBusiness, setNatureOfBusiness] = useState(
- catalog[0]?.label ?? 'General Trading & Merchandising',
- );
  const [guideOpen, setGuideOpen] = useState(true);
  const [formError, setFormError] = useState<string | null>(null);
  const [registering, setRegistering] = useState(false);
@@ -79,6 +79,7 @@ export default function CacNameSearch() {
  const feeAmount = config?.feeAmount ?? 35000;
 
  const filledNames = names.map((n) => n.trim()).filter(Boolean);
+ const anyNameHasQualifier = filledNames.some((n) => hasQualifier(n));
 
  function setNameAt(index: number, value: string) {
  setNames((prev) => {
@@ -86,6 +87,25 @@ export default function CacNameSearch() {
  next[index] = value;
  return next;
  });
+ if (index === 0) {
+ clearSearch();
+ }
+ }
+
+ async function handleCheckAvailability() {
+ const primary = names[0].trim();
+ if (primary.length < 2) return;
+ try {
+ await searchName(primary);
+ } catch {
+ // Store records searchError; card renders non-blocking degraded state.
+ }
+ }
+
+ function handleUseSuggestion(suggestion: string) {
+ const formatted = toTitleCaseIfAllCaps(suggestion);
+ setNameAt(0, formatted);
+ setFormError(null);
  }
 
  async function handleRegisterSubmit(e: React.FormEvent) {
@@ -103,6 +123,11 @@ export default function CacNameSearch() {
  return;
  }
  }
+ const qualifierErr = validateQualifierPresence(filledNames);
+ if (qualifierErr) {
+ setFormError(qualifierErr.message);
+ return;
+ }
 
  setRegistering(true);
  try {
@@ -110,10 +135,9 @@ export default function CacNameSearch() {
  proposedName: filledNames[0],
  alternateName: filledNames[1] || undefined,
  alternateName2: filledNames[2] || undefined,
- natureOfBusiness,
  businessId: activeBusiness?.id ?? null,
  });
- navigate(`/cac/pay/${checkout.application.id}`);
+ navigate(`/cac/info/${checkout.application.id}`);
  } catch (err: unknown) {
  setFormError(getErrorMessage(err, 'Could not register this name right now. Please try again.'));
  } finally {
@@ -126,7 +150,7 @@ export default function CacNameSearch() {
  <CacDossierHeader
  currentStage={1}
  title="Register Your Business Name"
- subtitle="Tell us the name you want registered with CAC. Our specialist manually checks it against CAC records — you do not need to search anything."
+ subtitle="Optional instant availability check, then register up to 3 name choices. Our specialist confirms your name against CAC records manually."
  />
 
  <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
@@ -280,32 +304,14 @@ export default function CacNameSearch() {
  </div>
  );
  })}
- </div>
-
- <div className="space-y-1.5">
- <label
- htmlFor="cac-nature-of-business"
- className="block text-[13px] font-medium text-gray-700"
+ {filledNames.length > 0 && !anyNameHasQualifier && (
+ <p
+ data-testid="cac-qualifier-hint"
+ className="rounded-lg border border-warning-200 bg-warning-50/60 px-3 py-2 text-[11.5px] leading-relaxed text-warning-900"
  >
- What your business does
- </label>
- <select
- id="cac-nature-of-business"
- name="natureOfBusiness"
- value={natureOfBusiness}
- onChange={(e) => setNatureOfBusiness(e.target.value)}
- className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-ink focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
- >
- {groupedCatalog.map(([category, items]) => (
- <optgroup key={category} label={category}>
- {items.map((item) => (
- <option key={item.code} value={item.label}>
- {item.label}
- </option>
- ))}
- </optgroup>
- ))}
- </select>
+ End at least one name with a qualifier like <strong className="font-medium">Enterprises</strong>, <strong className="font-medium">Ventures</strong>, <strong className="font-medium">Trading</strong>, or <strong className="font-medium">Services</strong>.
+ </p>
+ )}
  </div>
 
  {formError && (
@@ -333,9 +339,224 @@ export default function CacNameSearch() {
  </Button>
  </form>
 
+ <div className="space-y-6 lg:col-span-7">
+ <section
+ aria-label="Check name availability"
+ data-testid="cac-availability-card"
+ className="space-y-4 rounded-2xl border border-hairline bg-white p-5 sm:p-6"
+ >
+ <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
+ <div className="flex items-center gap-2">
+ <Search className="h-4 w-4 text-primary-600" aria-hidden="true" />
+ <h2 className="font-heading text-sm font-semibold text-ink">
+ Check name availability
+ </h2>
+ </div>
+ <span className="rounded-full border border-hairline bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
+ Optional
+ </span>
+ </div>
+
+ <p className="text-xs leading-relaxed text-ink-muted">
+ Preview whether your first-choice name is clear before paying. You can skip this or continue even if the check is unavailable.
+ </p>
+
+ <div className="flex flex-col gap-3 rounded-xl border border-hairline bg-canvas/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+ <p className="min-w-0 break-words text-xs text-ink-muted">
+ {names[0].trim().length >= 2 ? (
+ <>
+ Checking:{' '}
+ <strong className="font-semibold text-ink">{names[0].trim()}</strong>
+ </>
+ ) : (
+ 'Enter your first-choice name on the left to run an optional check.'
+ )}
+ </p>
+ <Button
+ type="button"
+ variant="secondary"
+ size="md"
+ subscriptionExempt
+ isLoading={searchLoading}
+ disabled={names[0].trim().length < 2 || searchLoading}
+ data-testid="cac-check-availability-btn"
+ onClick={() => void handleCheckAvailability()}
+ className="min-h-[44px] w-full shrink-0 rounded-full px-5 text-xs font-medium sm:w-auto"
+ >
+ {searchLoading
+ ? 'Checking…'
+ : searchResult || searchError
+ ? 'Re-check availability'
+ : 'Check availability'}
+ </Button>
+ </div>
+
+ {!searchLoading && (searchResult?.degraded || Boolean(searchError)) && (
+ <div
+ data-testid="cac-availability-degraded"
+ role="status"
+ className="space-y-2 rounded-xl border border-hairline-strong bg-canvas/80 p-4 text-xs text-ink-muted"
+ >
+ <div className="flex items-start gap-2.5">
+ <Info className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+ <div className="min-w-0 space-y-1">
+ <p className="font-semibold text-ink">
+ Live check unavailable right now
+ </p>
+ <p className="leading-relaxed">
+ {searchResult?.degradedMessage ||
+ "We couldn't reach the CAC registry right now. Don't worry — our specialist verifies your name manually before filing. Continue registering whenever ready."}
+ </p>
+ </div>
+ </div>
+ {searchResult && searchResult.complianceIssues.length > 0 && (
+ <ul className="space-y-1 border-t border-hairline pt-2 text-[11.5px]">
+ {searchResult.complianceIssues.map((issue) => (
+ <li key={`${issue.code}-${issue.term}`} className="flex items-start gap-1.5">
+ <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning-600" aria-hidden="true" />
+ <span>{issue.message}</span>
+ </li>
+ ))}
+ </ul>
+ )}
+ </div>
+ )}
+
+ {!searchLoading && searchResult && !searchResult.degraded && !searchError && (
+ <div data-testid="cac-availability-result" className="space-y-3">
+ <div
+ className={`flex flex-wrap items-start justify-between gap-2 rounded-xl border p-3.5 text-xs ${
+ searchResult.verdict === 'unavailable'
+ ? 'border-danger-200 bg-danger-50/70 text-danger-950'
+ : searchResult.verdict === 'caution'
+ ? 'border-warning-200 bg-warning-50/70 text-warning-950'
+ : 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
+ }`}
+ >
+ <div className="flex min-w-0 items-start gap-2">
+ {searchResult.verdict === 'unavailable' ? (
+ <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger-600" aria-hidden="true" />
+ ) : searchResult.verdict === 'caution' ? (
+ <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-600" aria-hidden="true" />
+ ) : (
+ <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+ )}
+ <div className="min-w-0">
+ <p className="font-semibold">
+ {searchResult.verdict === 'unavailable'
+ ? 'Conflict or restriction found'
+ : searchResult.verdict === 'caution'
+ ? 'May need examiner review'
+ : searchResult.matches.length > 0
+ ? 'Name is unique — check similar names below'
+ : 'Name looks clear'}
+ </p>
+ <p className="mt-0.5 text-[11.5px] opacity-85">
+ {searchResult.verdict === 'unavailable'
+ ? 'Try adjusting the name or adding a distinctive word before submitting.'
+ : 'Our specialist still verifies your final selection manually before filing.'}
+ </p>
+ </div>
+ </div>
+ <span className="shrink-0 rounded-full bg-white/80 px-2.5 py-0.5 text-[10.5px] font-medium text-ink-muted">
+ {searchResult.source === 'cac_api' ? 'Live CAC check' : 'Local screening'}
+ </span>
+ </div>
+
+ {searchResult.matches.length > 0 && (
+ <div className="space-y-2 rounded-xl border border-hairline bg-canvas/40 p-3.5 text-xs">
+ <div className="flex flex-wrap items-center justify-between gap-2">
+ <p className="min-w-0 break-words font-medium text-ink">
+ Closest match: {searchResult.matches[0].name}
+ </p>
+ <div className="flex flex-wrap items-center gap-1.5">
+ {searchResult.matches[0].similarityScore > 0 && (
+ <span className="rounded-full border border-hairline bg-white px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink-muted">
+ {searchResult.matches[0].similarityScore}% similar
+ </span>
+ )}
+ {searchResult.matches[0].rcNumber && (
+ <span className="rounded-full border border-hairline bg-white px-2 py-0.5 font-mono text-[11px] tabular-nums text-ink-muted">
+ {searchResult.matches[0].rcNumber}
+ </span>
+ )}
+ </div>
+ </div>
+ <p className="text-[11.5px] text-ink-muted">{searchResult.matches[0].reason}</p>
+
+ <div className="flex flex-wrap gap-1.5 pt-1" data-testid="cac-similar-names-chips">
+ {searchResult.matches.map((match) => (
+ <span
+ key={match.name}
+ className="inline-flex max-w-full items-center gap-1.5 break-words rounded-full border border-hairline bg-white px-2.5 py-1 text-[11px] text-ink"
+ >
+ <span className="truncate">{match.name}</span>
+ {match.rcNumber && (
+ <span className="shrink-0 font-mono text-[10px] text-ink-subtle">
+ {match.rcNumber}
+ </span>
+ )}
+ </span>
+ ))}
+ </div>
+ </div>
+ )}
+
+ {searchResult.complianceIssues.length > 0 && (
+ <ul className="space-y-1.5 rounded-xl border border-warning-200 bg-warning-50/40 p-3 text-[11.5px] text-ink-muted">
+ {searchResult.complianceIssues.map((issue) => (
+ <li key={`${issue.code}-${issue.term}`} className="flex items-start gap-2">
+ <ShieldAlert
+ className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+ issue.severity === 'blocker' ? 'text-danger-600' : 'text-warning-600'
+ }`}
+ aria-hidden="true"
+ />
+ <span>{issue.message}</span>
+ </li>
+ ))}
+ </ul>
+ )}
+
+ {searchResult.suggestions.length > 0 && (
+ <div className="space-y-2 rounded-xl border border-primary-200 bg-primary-50/40 p-3.5 text-xs">
+ <div className="flex items-center gap-1.5 font-medium text-primary-900">
+ <Sparkles className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
+ <span>
+ {searchResult.source === 'cac_api'
+ ? 'CAC suggests'
+ : 'Suggested alternatives'}
+ </span>
+ </div>
+ <div className="flex flex-wrap gap-2">
+ {searchResult.suggestions.map((suggestion) => (
+ <div
+ key={suggestion}
+ className="flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-primary-200 bg-white px-2.5 py-1.5"
+ >
+ <span className="min-w-0 break-words text-xs font-medium text-ink">
+ {suggestion}
+ </span>
+ <button
+ type="button"
+ data-testid="cac-use-suggestion-btn"
+ onClick={() => handleUseSuggestion(suggestion)}
+ className="min-h-[36px] shrink-0 rounded-full bg-primary-600 px-3 py-1 text-[11px] font-medium text-white hover:bg-primary-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+ >
+ Use suggestion
+ </button>
+ </div>
+ ))}
+ </div>
+ </div>
+ )}
+ </div>
+ )}
+ </section>
+
  <section
  aria-label="What happens next"
- className="space-y-4 rounded-2xl border border-hairline bg-white p-5 sm:p-6 lg:col-span-7"
+ className="space-y-4 rounded-2xl border border-hairline bg-white p-5 sm:p-6"
  >
  <div className="flex items-center gap-2 border-b border-hairline pb-3.5">
  <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
@@ -352,13 +573,13 @@ export default function CacNameSearch() {
  <li className="flex items-start gap-2.5">
  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
  <span>
- <strong className="font-medium text-ink">Manual verification, no search tools:</strong> We do not connect to the CAC portal — a real person confirms availability and contacts you if the name needs adjusting.
+ <strong className="font-medium text-ink">Optional instant check, specialist verification:</strong> You can preview availability anytime — and regardless, a real specialist confirms your name against CAC records and contacts you if it needs adjusting.
  </span>
  </li>
  <li className="flex items-start gap-2.5">
  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
  <span>
- <strong className="font-medium text-ink">Then you pay and fill the form:</strong> After the one-time filing fee, the guided registration form unlocks and progress saves automatically.
+ <strong className="font-medium text-ink">Next, add company info, pay, and complete your form:</strong> Choose what your business does, confirm the one-time filing fee, and unlock the owner &amp; document steps.
  </span>
  </li>
  </ul>
@@ -375,6 +596,7 @@ export default function CacNameSearch() {
  </p>
  </div>
  </section>
+ </div>
  </div>
  </div>
  );

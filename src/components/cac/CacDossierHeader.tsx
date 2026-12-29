@@ -20,9 +20,9 @@ const WORKFLOW_STAGES: ReadonlyArray<{
   shortLabel: string;
 }> = [
   { stage: 1, label: 'Name', shortLabel: 'Name' },
-  { stage: 2, label: 'Payment', shortLabel: 'Pay' },
-  { stage: 3, label: 'Your Form', shortLabel: 'Form' },
-  { stage: 4, label: 'Certificate', shortLabel: 'Status' },
+  { stage: 2, label: 'Company Info', shortLabel: 'Info' },
+  { stage: 3, label: 'Payment', shortLabel: 'Pay' },
+  { stage: 4, label: 'Form & Certificate', shortLabel: 'Form' },
 ];
 
 export default function CacDossierHeader({
@@ -38,17 +38,15 @@ export default function CacDossierHeader({
       return stage === 1 ? '/cac/search' : null;
     }
     if (stage === 2 && application.status === 'pending_payment') {
+      return `/cac/info/${application.id}`;
+    }
+    if (stage === 3 && application.status === 'pending_payment') {
       return `/cac/pay/${application.id}`;
     }
-    if (
-      stage === 3 &&
-      application.paymentStatus === 'paid' &&
-      (application.status === 'awaiting_details' || application.status === 'queried')
-    ) {
-      return `/cac/apply/${application.id}`;
-    }
     if (stage === 4 && application.paymentStatus === 'paid') {
-      return `/cac/track/${application.id}`;
+      return application.status === 'awaiting_details' || application.status === 'queried'
+        ? `/cac/apply/${application.id}`
+        : `/cac/track/${application.id}`;
     }
     return null;
   }

@@ -31,6 +31,7 @@ export const PATH_CHUNKS: Record<string, readonly (() => Promise<unknown>)[]> = 
     () => import('@/components/cac/CacShell.tsx'),
     () => import('@/pages/cac/CacLanding.tsx'),
     () => import('@/pages/cac/CacNameSearch.tsx'),
+    () => import('@/pages/cac/CacCompanyInfo.tsx'),
     () => import('@/pages/cac/CacPay.tsx'),
     () => import('@/pages/cac/CacWizard.tsx'),
     () => import('@/pages/cac/CacTracking.tsx'),

@@ -31,9 +31,11 @@ export default function CacPay() {
  void fetchApplication(id);
  }, [id, fetchApplication]);
 
+ const hasMatchingApp = Boolean(activeApplication && activeApplication.id === id);
+
  if (
+ hasMatchingApp &&
  activeApplication &&
- activeApplication.id === id &&
  activeApplication.paymentStatus === 'paid'
  ) {
  const dest =
@@ -61,7 +63,7 @@ export default function CacPay() {
  }
  }
 
- if (detailLoading && !activeApplication) {
+ if (!hasMatchingApp && (detailLoading || activeApplication)) {
  return (
  <div className="space-y-4">
  <Skeleton className="h-24 w-full rounded-2xl" />
@@ -70,7 +72,7 @@ export default function CacPay() {
  );
  }
 
- if (detailError && !activeApplication) {
+ if (detailError && !hasMatchingApp) {
  return (
  <ErrorState
  message={detailError}
@@ -81,7 +83,7 @@ export default function CacPay() {
  );
  }
 
- if (!activeApplication) {
+ if (!activeApplication || !hasMatchingApp) {
  return (
  <ErrorState
  message="This CAC application could not be found."
@@ -93,10 +95,12 @@ export default function CacPay() {
  return (
  <div className="type-brand">
  <CacDossierHeader
- currentStage={2}
+ currentStage={3}
  title="One-Time Registration Payment"
  subtitle="Confirm the one-time fee to hold your business name and unlock your simple registration form."
  application={activeApplication}
+ backTo={`/cac/info/${activeApplication.id}`}
+ backLabel="Company Information"
  />
 
  <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
@@ -218,10 +222,10 @@ export default function CacPay() {
 
  <div className="border-t border-hairline pt-2">
  <Link
- to="/cac/search"
+ to={`/cac/info/${activeApplication.id}`}
  className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-xs font-medium text-primary-700 hover:text-primary-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
  >
- Use a different business name instead
+ Edit company information
  </Link>
  </div>
  </aside>

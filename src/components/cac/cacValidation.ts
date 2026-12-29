@@ -1,10 +1,11 @@
-import { NIGERIAN_STATES, countUploadedDocuments } from './cacData.ts';
+import { NAME_QUALIFIERS, NIGERIAN_STATES, countUploadedDocuments } from './cacData.ts';
 import type { CacApplication, CacBusinessInfo, CacProprietorInfo } from '@/types/index.ts';
 
 export const CAC_VALIDATION_CODES = {
   BUSINESS_NAME_LENGTH: 'CAC_BUSINESS_NAME_LENGTH',
   BUSINESS_NAME_CHARS: 'CAC_BUSINESS_NAME_CHARS',
   BUSINESS_NAME_ALLCAPS: 'CAC_BUSINESS_NAME_ALLCAPS',
+  NAME_QUALIFIER_MISSING: 'CAC_NAME_QUALIFIER_MISSING',
   EMAIL_INVALID: 'CAC_EMAIL_INVALID',
   PHONE_INVALID: 'CAC_PHONE_INVALID',
   ADDRESS_TOO_SHORT: 'CAC_ADDRESS_TOO_SHORT',
@@ -40,6 +41,28 @@ const NORMALIZED_STATE_SET = new Set([
 const NIGERIAN_PHONE_REGEX = /^(\+?234|0)[789]\d{9}$/;
 const BUSINESS_NAME_ALLOWED_REGEX = /^[A-Za-z0-9&.\-\s]+$/;
 const BASIC_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const QUALIFIER_SUFFIX_REGEX = new RegExp(`\\b(${NAME_QUALIFIERS.join('|')})$`, 'i');
+
+export function hasQualifier(name: string): boolean {
+  return QUALIFIER_SUFFIX_REGEX.test(name.trim());
+}
+
+export function validateQualifierPresence(
+  names: ReadonlyArray<string | null | undefined>,
+): { code: string; message: string } | null {
+  const filled = names
+    .map((n) => (typeof n === 'string' ? n.trim() : ''))
+    .filter(Boolean);
+  if (filled.length === 0) return null;
+  if (filled.some((name) => hasQualifier(name))) {
+    return null;
+  }
+  return {
+    code: CAC_VALIDATION_CODES.NAME_QUALIFIER_MISSING,
+    message:
+      'At least one of your entered names must end with a business qualifier (e.g. Enterprises, Ventures, Trading, Services, Solutions, Associates, or Holdings).',
+  };
+}
 
 export function isValidNigerianPhone(raw: string): boolean {
   const compact = raw.replace(/[\s-]/g, '').trim();
@@ -142,6 +165,8 @@ export function validateDateOfBirth(
   return null;
 }
 
+export const MAX_COMMENCEMENT_AGE_DAYS = 25;
+
 export function validateCommencementDate(
   raw: string,
   referenceNow = new Date(),
@@ -161,11 +186,11 @@ export function validateCommencementDate(
     };
   }
   const parsedUtc = Date.UTC(parsed.year, parsed.month - 1, parsed.day);
-  const twoYearsAgoUtc = Date.UTC(today.year - 2, today.month - 1, today.day);
-  if (parsedUtc < twoYearsAgoUtc) {
+  const minAllowedUtc = Date.UTC(today.year, today.month - 1, today.day - MAX_COMMENCEMENT_AGE_DAYS);
+  if (parsedUtc < minAllowedUtc) {
     return {
       code: CAC_VALIDATION_CODES.COMMENCEMENT_TOO_OLD,
-      message: 'Commencement date cannot be older than 2 years',
+      message: 'Commencement date cannot be older than 25 days — CAC requires recent commencement dates',
     };
   }
   return null;
@@ -190,12 +215,34 @@ export function validateStreetAddress(
   return null;
 }
 
+export function validateStreetAddressWithNumber(
+  address: string,
+  streetNumber?: string,
+): { code: string; message: string } | null {
+  const cleanNumber = (streetNumber ?? '').trim();
+  const cleanAddress = address.trim();
+  if (!cleanNumber) {
+    return validateStreetAddress(cleanAddress);
+  }
+  if (cleanAddress.length < 3 || cleanAddress.length > 300) {
+    return {
+      code: CAC_VALIDATION_CODES.ADDRESS_TOO_SHORT,
+      message: 'Street address must be between 3 and 300 characters',
+    };
+  }
+  const combined = cleanAddress.toLowerCase().startsWith(cleanNumber.toLowerCase())
+    ? cleanAddress
+    : `${cleanNumber} ${cleanAddress}`;
+  return validateStreetAddress(combined);
+}
+
 export function validateStep1Issues(
-  businessInfo: CacBusinessInfo,
+  businessInfo: Partial<CacBusinessInfo> | null | undefined,
   referenceNow = new Date(),
 ): CacValidationIssue[] {
+  const biz = businessInfo ?? {};
   const issues: CacValidationIssue[] = [];
-  if (!businessInfo.email?.trim() || !BASIC_EMAIL_REGEX.test(businessInfo.email.trim())) {
+  if (!biz.email?.trim() || !BASIC_EMAIL_REGEX.test(biz.email.trim())) {
     issues.push({
       code: CAC_VALIDATION_CODES.EMAIL_INVALID,
       field: 'businessInfo.email',
@@ -203,7 +250,7 @@ export function validateStep1Issues(
       tab: 1,
     });
   }
-  if (!isValidNigerianPhone(businessInfo.phone ?? '')) {
+  if (!isValidNigerianPhone(biz.phone ?? '')) {
     issues.push({
       code: CAC_VALIDATION_CODES.PHONE_INVALID,
       field: 'businessInfo.phone',
@@ -211,11 +258,14 @@ export function validateStep1Issues(
       tab: 1,
     });
   }
-  const addrErr = validateStreetAddress(businessInfo.address ?? '');
+  const addrErr = validateStreetAddressWithNumber(
+    biz.address ?? '',
+    biz.streetNumber,
+  );
   if (addrErr) {
     issues.push({ ...addrErr, field: 'businessInfo.address', tab: 1 });
   }
-  if (!businessInfo.city?.trim() || businessInfo.city.trim().length < 2) {
+  if (!biz.city?.trim() || biz.city.trim().length < 2) {
     issues.push({
       code: CAC_VALIDATION_CODES.CITY_REQUIRED,
       field: 'businessInfo.city',
@@ -223,7 +273,7 @@ export function validateStep1Issues(
       tab: 1,
     });
   }
-  if (!isValidNigerianState(businessInfo.state ?? '')) {
+  if (!isValidNigerianState(biz.state ?? '')) {
     issues.push({
       code: CAC_VALIDATION_CODES.STATE_INVALID,
       field: 'businessInfo.state',
@@ -231,7 +281,7 @@ export function validateStep1Issues(
       tab: 1,
     });
   }
-  const commErr = validateCommencementDate(businessInfo.commencementDate ?? '', referenceNow);
+  const commErr = validateCommencementDate(biz.commencementDate ?? '', referenceNow);
   if (commErr) {
     issues.push({ ...commErr, field: 'businessInfo.commencementDate', tab: 1 });
   }
@@ -356,7 +406,7 @@ export function validateStep3Issues(app: CacApplication | null): CacValidationIs
 }
 
 export function collectWizardDossierIssues(
-  businessInfo: CacBusinessInfo,
+  businessInfo: Partial<CacBusinessInfo> | null | undefined,
   proprietor: CacProprietorInfo,
   app: CacApplication | null,
   referenceNow = new Date(),
