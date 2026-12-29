@@ -12,7 +12,7 @@ import {
   Users,
   Package,
   LifeBuoy,
-  Building2,
+  FileCheck2,
   type LucideIcon,
 } from 'lucide-react';
 import type { TFunction } from 'i18next';
@@ -156,8 +156,8 @@ export function buildNavSections(t: TFunction<'nav'>): NavSection[] {
       items: [
         {
           to: '/cac',
-          label: t('apply_for_cac', { defaultValue: 'Apply for CAC' }),
-          icon: Building2,
+          label: t('incorporate_your_business', { defaultValue: 'Incorporate Your Business' }),
+          icon: FileCheck2,
         },
         {
           to: '/subscription',

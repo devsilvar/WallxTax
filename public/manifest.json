@@ -3,7 +3,7 @@
   "name": "WallXERP - The Toolkit For African Business Owners",
   "short_name": "WallXERP",
   "description": "The Toolkit For African Business Owners",
-  "start_url": "/",
+  "start_url": "/login",
   "scope": "/",
   "display": "standalone",
   "background_color": "#faf5ff",
