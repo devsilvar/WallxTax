@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Trash2 } from 'lucide-react';
 import Button from '@/components/ui/Button.tsx';
 import ErrorState from '@/components/ui/ErrorState.tsx';
 import Skeleton from '@/components/ui/Skeleton.tsx';
@@ -25,7 +25,12 @@ export default function CacLanding() {
   const listError = useCacStore((s) => s.listError);
   const fetchApplications = useCacStore((s) => s.fetchApplications);
 
-  const feeAmount = config?.feeAmount ?? 35000;
+  const deleteApplication = useCacStore((s) => s.deleteApplication);
+const [filingsOpen, setFilingsOpen] = useState(false);
+const [deletingId, setDeletingId] = useState<string | null>(null);
+const [deleteError, setDeleteError] = useState<string | null>(null);
+
+const feeAmount = config?.feeAmount ?? 35000;
   const formattedFee = formatNgn(feeAmount);
   const hasFilings = applications.length > 0;
 
@@ -35,15 +40,27 @@ export default function CacLanding() {
 
   return (
     <div className="cac-landing-calm">
-      {/* Your filings — dossier rows: name, status, one resume action */}
+      {/* Your filings — collapsed by default so the page stays short; expand to resume or delete */}
       {(listLoading || listError || hasFilings) && (
         <section aria-label="Your Business Name Filings" className="mb-14">
-          <div className="mb-4 flex items-baseline justify-between gap-3">
-            <h2 className="font-heading text-sm font-semibold text-ink">
-              {hasFilings
-                ? `Your filings (${applications.length})`
-                : 'Loading your filings'}
-            </h2>
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setFilingsOpen((v) => !v)}
+              aria-expanded={filingsOpen}
+              data-testid="cac-filings-toggle"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
+              <h2 className="font-heading text-sm font-semibold text-ink">
+                {hasFilings
+                  ? `Your filings (${applications.length})`
+                  : 'Your filings'}
+              </h2>
+              <ChevronDown
+                className={`h-4 w-4 text-ink-muted transition-transform ${filingsOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
             <Link
               to="/cac/search"
               className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
@@ -53,8 +70,9 @@ export default function CacLanding() {
             </Link>
           </div>
 
-          {listLoading && applications.length === 0 ? (
-            <div className="space-y-2.5">
+          {filingsOpen &&
+          (listLoading && applications.length === 0 ? (
+            <div className="mt-4 space-y-2.5">
               <Skeleton className="h-14 w-full rounded-xl" />
               <Skeleton className="h-14 w-full rounded-xl" />
             </div>
@@ -64,12 +82,20 @@ export default function CacLanding() {
               onRetry={() => void fetchApplications()}
             />
           ) : (
-            <ul
-              className="space-y-2.5"
-              data-testid="cac-applications-list"
-            >
+            <div className="mt-4">
+              {deleteError && (
+                <p role="alert" className="mb-2.5 text-xs font-medium text-red-600">
+                  {deleteError}
+                </p>
+              )}
+              <ul
+                className="space-y-2.5"
+                data-testid="cac-applications-list"
+              >
               {applications.map((app) => {
                 const next = getNextRouteForApplication(app);
+                const canDelete = app.paymentStatus !== 'paid' && !app.submittedAt;
+                const busy = deletingId === app.id;
                 return (
                   <li
                     key={app.id}
@@ -81,18 +107,49 @@ export default function CacLanding() {
                       </p>
                       <CacStatusBadge status={app.status} compact />
                     </div>
-                    <Link
-                      to={next.to}
-                      className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full border border-hairline px-3.5 py-1.5 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:self-auto"
-                    >
-                      <span>{next.ctaLabel}</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
+                    <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+                      <Link
+                        to={next.to}
+                        className="inline-flex items-center gap-1.5 self-start rounded-full border border-hairline px-3.5 py-1.5 text-xs font-medium text-primary-700 transition-colors hover:border-primary-300 hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                      >
+                        <span>{next.ctaLabel}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-label={`Delete filing ${app.proposedName}`}
+                          data-testid="cac-filing-delete"
+                          onClick={async () => {
+                            if (!window.confirm(`Delete "${app.proposedName}"? This cannot be undone.`)) {
+                              return;
+                            }
+                            setDeletingId(app.id);
+                            setDeleteError(null);
+                            try {
+                              await deleteApplication(app.id);
+                            } catch (err) {
+                              setDeleteError(
+                                err instanceof Error ? err.message : 'Could not delete this filing.',
+                              );
+                            } finally {
+                              setDeletingId(null);
+                            }
+                          }}
+                          className="inline-flex min-h-[32px] items-center justify-center rounded-full border border-hairline px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="ml-1.5">{busy ? 'Deleting…' : 'Delete'}</span>
+                        </button>
+                      )}
+                    </div>
                   </li>
                 );
               })}
-            </ul>
-          )}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
 

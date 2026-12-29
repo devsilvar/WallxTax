@@ -53,6 +53,7 @@ interface CacState {
 
  fetchApplications: () => Promise<CacApplication[]>;
  fetchApplication: (id: string) => Promise<CacApplication | null>;
+deleteApplication: (id: string) => Promise<void>;
 
  createApplication: (payload: {
  proposedName: string;
@@ -202,7 +203,15 @@ export const useCacStore = create<CacState>((set, get) => ({
  }
  },
 
- fetchApplication: async (id) => {
+ deleteApplication: async (id) => {
+  await api.delete(`/cac/applications/${id}`);
+  set((s) => ({
+    applications: s.applications.filter((app) => app.id !== id),
+    activeApplication: s.activeApplication?.id === id ? null : s.activeApplication,
+  }));
+},
+
+fetchApplication: async (id) => {
  const seq = ++activeDetailSeq;
  const staleOther = get().activeApplication?.id !== id;
  set({
