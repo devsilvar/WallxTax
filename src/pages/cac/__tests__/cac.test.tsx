@@ -893,13 +893,13 @@ describe('CAC Business Name Registration Flow', () => {
     });
   });
 
-  it('shows optional availability check results, applies suggestions, clears stale verdicts on edit, and never blocks on degraded check', async () => {
+  it('runs submit-time availability check with dependent Line of Business and Specific Nature dropdowns, simplified tips/payment copy, and never blocks on degraded check', async () => {
     const user = userEvent.setup();
-    let searchMode: 'live_ok' | 'degraded' | 'network_fail' = 'live_ok';
+    let searchMode: 'conflict' | 'degraded' | 'network_fail' = 'conflict';
 
     const stagedApp = makeApplication({
       id: 'cac-avail-1',
-      proposedName: 'Derek Magnet Enterprises',
+      proposedName: 'Derek Magnet Foods Enterprises',
     });
 
     apiMock.post.mockImplementation((url: string) => {
@@ -912,8 +912,8 @@ describe('CAC Business Name Registration Flow', () => {
             data: {
               success: true,
               data: {
-                query: 'Derek Magnet Ventures',
-                normalizedQuery: 'DEREK MAGNET VENTURES',
+                query: 'Derek Magnet Foods Enterprises',
+                normalizedQuery: 'DEREK MAGNET FOODS ENTERPRISES',
                 available: true,
                 verdict: 'available',
                 matches: [],
@@ -934,8 +934,8 @@ describe('CAC Business Name Registration Flow', () => {
             data: {
               query: 'Derek Magnet Ventures',
               normalizedQuery: 'DEREK MAGNET VENTURES',
-              available: true,
-              verdict: 'available',
+              available: false,
+              verdict: 'unavailable',
               matches: [
                 {
                   name: 'DETEK ENTERPRISE',
@@ -981,43 +981,58 @@ describe('CAC Business Name Registration Flow', () => {
 
     renderWithRoutes('/cac/search');
 
-    // Stepper brings Form & Certificate forward (Stage 3) and places Payment last (Stage 4)
-    const stepLabels = screen.getByLabelText('CAC registration progress').textContent ?? '';
-    expect(stepLabels.indexOf('Form & Certificate')).toBeGreaterThan(-1);
-    expect(stepLabels.indexOf('Form & Certificate')).toBeLessThan(stepLabels.indexOf('Payment'));
+    // Standalone check/shortcut buttons removed; primary button renamed; simplified payment & 3 tips shown
+    expect(screen.queryByTestId('cac-check-availability-btn')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cac-goto-availability-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('cac-search-submit')).toHaveTextContent('Continue Registration');
+    expect(screen.getByTestId('cac-payment-copy')).toHaveTextContent(
+      "Registration costs ₦35,000. You'll pay before we submit to CAC.",
+    );
+    const tipsCard = screen.getByTestId('cac-name-tips');
+    expect(tipsCard.querySelectorAll('li')).toHaveLength(3);
+    expect(screen.queryByText(/Weak vs\. better/i)).not.toBeInTheDocument();
 
     // Availability studio uses signature Auth violet gradient surface
     expect(screen.getByTestId('cac-availability-card').className).toContain('cac-auth-gradient-panel');
 
     const input1 = screen.getByPlaceholderText(/Kolawole Fresh Foods Enterprises/i) as HTMLInputElement;
-    const checkBtn = screen.getByTestId('cac-check-availability-btn');
+    const input2 = screen.getByPlaceholderText(/second idea/i);
     const lobSelect = screen.getByTestId('cac-search-line-of-business') as HTMLSelectElement;
-    expect(checkBtn).toBeDisabled();
+    const specificSelect = screen.getByTestId('cac-search-specific-nature') as HTMLSelectElement;
+
+    expect(specificSelect).toBeDisabled();
 
     await user.type(input1, 'Derek Magnet Ventures');
-    expect(checkBtn).toBeEnabled();
+    await user.type(input2, 'Derek Magnet Trading Enterprises');
 
-    // Shortcut button focuses Line of business selector cleanly
-    await user.click(screen.getByTestId('cac-goto-availability-btn'));
-    expect(document.activeElement).toBe(lobSelect);
+    const firstCategory = 'Accomodation And Food Servives Activities';
+    const expectedSpecific = PUBLIC_NATURES_PARSED[firstCategory].specificNatureOfBusiness[0].name.trim();
 
-    // Attempting check without picking Line of business prompts inline without firing empty API body
-    await user.click(checkBtn);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Select a line of business/i);
-    expect(apiMock.post).not.toHaveBeenCalled();
+    await user.selectOptions(lobSelect, firstCategory);
+    await waitFor(() => {
+      expect(specificSelect).toBeEnabled();
+    });
+    await user.selectOptions(specificSelect, expectedSpecific);
+    expect(specificSelect.value).toBe(expectedSpecific);
 
-    // Select Line of business and run Live CAC check
-    await user.selectOptions(lobSelect, 'Accomodation And Food Servives Activities');
+    // Changing Line of Business resets Specific Nature cleanly
+    await user.selectOptions(lobSelect, 'Digital Services - Computing & Infrastructure Services');
+    expect(specificSelect.value).toBe('');
+    await user.selectOptions(lobSelect, firstCategory);
+    await user.selectOptions(specificSelect, expectedSpecific);
 
-    // 1. Live CAC check renders matches without RC column + suggestion shortcut
-    await user.click(checkBtn);
-    expect(apiMock.post).toHaveBeenCalledWith(
-      '/cac/search',
-      expect.objectContaining({
-        proposedName: 'Derek Magnet Ventures',
-        lineOfBusiness: 'Accomodation And Food Servives Activities',
-      }),
-    );
+    // 1. First submit runs /cac/search with both fields and pauses on unavailable verdict to show suggestions
+    await user.click(screen.getByTestId('cac-search-submit'));
+    await waitFor(() => {
+      expect(apiMock.post).toHaveBeenCalledWith(
+        '/cac/search',
+        expect.objectContaining({
+          proposedName: 'Derek Magnet Ventures',
+          lineOfBusiness: firstCategory,
+          natureOfBusiness: expectedSpecific,
+        }),
+      );
+    });
     const resultBox = await screen.findByTestId('cac-availability-result');
     expect(resultBox).toHaveTextContent('Live CAC check');
     expect(resultBox).toHaveTextContent('DETEK ENTERPRISE');
@@ -1025,24 +1040,13 @@ describe('CAC Business Name Registration Flow', () => {
     expect(screen.getByTestId('cac-similar-names-chips')).toHaveTextContent('DREEK ENTERPRISE');
     expect(resultBox).not.toHaveTextContent(/RC-|BN-/);
 
+    // Applying a suggestion updates Choice 1 and clears stale verdict
     await user.click(screen.getByTestId('cac-use-suggestion-btn'));
     expect(input1.value).toBe('Derek Magnet Foods Enterprises');
-    // Stale verdict clears when Choice 1 changes
     expect(screen.queryByTestId('cac-availability-result')).not.toBeInTheDocument();
 
-    // 2. Degraded 200 fallback renders neutral card and leaves register button enabled
+    // 2. Degraded 200 fallback does not block submission and proceeds straight to Stage 2 creation
     searchMode = 'degraded';
-    await user.click(screen.getByTestId('cac-check-availability-btn'));
-    const degradedBox = await screen.findByTestId('cac-availability-degraded');
-    expect(degradedBox).toHaveTextContent(/couldn't reach the CAC registry/i);
-    expect(screen.getByTestId('cac-search-submit')).toBeEnabled();
-
-    // 3. Hard network error also degrades gracefully and still lets user register
-    searchMode = 'network_fail';
-    await user.click(screen.getByTestId('cac-check-availability-btn'));
-    expect(await screen.findByTestId('cac-availability-degraded')).toBeInTheDocument();
-    expect(screen.getByTestId('cac-search-submit')).toBeEnabled();
-
     await user.click(screen.getByTestId('cac-search-submit'));
     await waitFor(() => {
       expect(apiMock.post).toHaveBeenCalledWith(
@@ -1052,6 +1056,71 @@ describe('CAC Business Name Registration Flow', () => {
         }),
       );
     });
+  });
+
+  it('auto-fills Line of Business and Specific Nature via AI Suggest category button and handles AI failures without blocking', async () => {
+    const user = userEvent.setup();
+    let failAi = false;
+
+    apiMock.post.mockImplementation((url: string) => {
+      if (url === '/cac/suggest-category') {
+        if (failAi) {
+          return Promise.reject({
+            response: {
+              data: {
+                error: { message: 'The AI assistant is temporarily unavailable.' },
+              },
+            },
+          });
+        }
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              lineOfBusiness: 'Digital Services - Computing & Infrastructure Services',
+              natureOfBusiness: 'SOFTWARE AS A SERVICE (SAAS)',
+              provider: 'groq',
+              model: 'qwen',
+            },
+          },
+        });
+      }
+      return Promise.resolve({ data: { success: true, data: null } });
+    });
+
+    renderWithRoutes('/cac/search');
+
+    const descInput = screen.getByTestId('cac-business-description');
+    const suggestBtn = screen.getByTestId('cac-suggest-category-btn');
+    const lobSelect = screen.getByTestId('cac-search-line-of-business') as HTMLSelectElement;
+    const specificSelect = screen.getByTestId('cac-search-specific-nature') as HTMLSelectElement;
+
+    expect(suggestBtn).toBeDisabled();
+    await user.type(descInput, 'We build cloud accounting SaaS tools for small Nigerian shops.');
+    expect(suggestBtn).toBeEnabled();
+
+    await user.click(suggestBtn);
+    await waitFor(() => {
+      expect(apiMock.post).toHaveBeenCalledWith(
+        '/cac/suggest-category',
+        { description: 'We build cloud accounting SaaS tools for small Nigerian shops.' },
+        expect.any(Object),
+      );
+    });
+
+    await waitFor(() => {
+      expect(lobSelect.value).toBe('Digital Services - Computing & Infrastructure Services');
+      expect(specificSelect.value).toBe('SOFTWARE AS A SERVICE (SAAS)');
+    });
+    expect(screen.getByTestId('cac-ai-applied-hint')).toHaveTextContent(/Suggested by AI/i);
+
+    // User can still override manually or recover cleanly when AI fails
+    failAi = true;
+    await user.click(suggestBtn);
+    expect(await screen.findByTestId('cac-suggest-error')).toHaveTextContent(
+      'The AI assistant is temporarily unavailable.',
+    );
+    expect(lobSelect).toBeEnabled();
   });
 
   it('renders 45 dependent categories from cac-natures.json, saves Company Info before Stage 3 Payment, supports retry & prefill, and redirects tab-1 wizard errors', async () => {

@@ -82,20 +82,24 @@ export function buildInitialCompanyInfoValues(
   user: Pick<User, 'email' | 'phone'> | null,
   referenceNow = new Date(),
   preferredCategory?: string,
+  preferredSpecificNature?: string,
 ): CompanyInfoFormValues {
   const savedBiz = app.businessInfo;
   const savedSpecific = app.natureOfBusiness?.trim() || '';
+  const candidateSpecific = savedSpecific || preferredSpecificNature?.trim() || '';
   const savedCat = savedBiz?.natureCategory?.trim() || '';
   const resolvedCat =
     resolveCategoryKey(natures, savedCat) ||
-    findCategoryForSpecificNature(natures, savedSpecific) ||
+    findCategoryForSpecificNature(natures, candidateSpecific) ||
     resolveCategoryKey(natures, preferredCategory);
 
-  const validSpecific =
-    resolvedCat &&
-    natures?.[resolvedCat]?.specificNatureOfBusiness.some((item) => item.name === savedSpecific)
-      ? savedSpecific
-      : '';
+  const matchedItem =
+    resolvedCat && candidateSpecific
+      ? natures?.[resolvedCat]?.specificNatureOfBusiness.find(
+          (item) => item.name.trim().toLowerCase() === candidateSpecific.toLowerCase(),
+        )
+      : undefined;
+  const validSpecific = matchedItem ? matchedItem.name.trim() : '';
 
   const initialEntityType: CacOwnershipType =
     app.entityType === 'partnership' ? 'partnership' : 'sole_proprietorship';
@@ -103,7 +107,12 @@ export function buildInitialCompanyInfoValues(
   return {
     entityType: initialEntityType,
     natureCategory: resolvedCat,
-    specificNature: validSpecific || (savedCat === resolvedCat ? savedSpecific : ''),
+    specificNature:
+      validSpecific ||
+      (savedCat === resolvedCat ? savedSpecific : '') ||
+      (preferredCategory && resolvedCat === preferredCategory && !natures
+        ? candidateSpecific
+        : ''),
     email: savedBiz?.email ?? user?.email ?? '',
     phone: savedBiz?.phone ?? user?.phone ?? '',
     state: savedBiz?.state || 'Lagos',

@@ -3,7 +3,9 @@ import { CAC_CATALOG_ENTRIES } from './cac-catalog.ts';
 import type {
   CacApplication,
   CacComplianceIssue,
+  CacNatureItem,
   CacNatureOfBusinessItem,
+  CacNaturesFile,
   CacProprietorInfo,
   CacStatus,
 } from '@/types/index.ts';
@@ -497,46 +499,17 @@ export const CAC_NAME_GUIDE_RULES: readonly CacNameGuideRule[] = [
   {
     id: 'unique-word',
     rule: 'Start with a unique word',
-    detail: 'A coined word, your own name, or an unusual combination — this is what makes a name approvable.',
+    detail: 'Use a coined word or your own name, e.g. Tovira Ventures.',
   },
   {
     id: 'add-qualifier',
-    rule: 'Add a qualifier — Enterprises / Ventures',
-    detail:
-      'At least one of your entered names must end with a qualifier like Enterprises, Ventures, Trading, Services, Solutions, Associates, or Holdings.',
+    rule: 'Add a qualifier',
+    detail: 'End a name with Ventures, Enterprises, Services, or Solutions.',
   },
   {
     id: 'add-what-you-do',
     rule: 'Add what you do',
-    detail: 'Like "Zumora Foods" or "Adekemi Tailoring Services" — distinctive word first, trade second.',
-  },
-  {
-    id: 'avoid-generic',
-    rule: 'Avoid generic names',
-    detail: 'Names like "Best Business Ventures" blend into thousands already on the register.',
-  },
-  {
-    id: 'no-copying',
-    rule: "Don't copy or tweak an existing name",
-    detail:
-      'Changing a spelling or adding "Nigeria" may not be enough — CAC can reject names that closely resemble an existing one.',
-  },
-  {
-    id: 'restricted-words',
-    rule: 'Avoid restricted words',
-    detail:
-      'Federal, National, Regional, State, Government, Cooperative, Group and Holding need CAC\'s written consent.',
-  },
-  {
-    id: 'no-brand',
-    rule: "Don't use another company's brand",
-    detail: 'Borrowed trademarks get rejected and can carry legal liability.',
-  },
-  {
-    id: 'no-misleading',
-    rule: "Don't mislead",
-    detail:
-      'No words suggesting you are a bank, university, or government body if you are not one.',
+    detail: 'Pair the unique word with your trade, e.g. Zumora Foods.',
   },
 ];
 
@@ -551,6 +524,56 @@ export const CAC_LINE_OF_BUSINESS_OPTIONS: ReadonlyArray<{
     ]),
   ).values(),
 ).sort((a, b) => a.label.localeCompare(b.label));
+
+/** Builds a synchronous fallback CAC nature map from static catalog entries before /cac-natures.json loads. */
+export function buildFallbackNaturesFromCatalog(): CacNaturesFile {
+  const grouped: CacNaturesFile = {};
+  const seenByCat = new Map<string, Set<string>>();
+
+  for (const entry of CAC_CATALOG_ENTRIES) {
+    const categoryKey = (entry.cacLineOfBusiness || entry.category).trim();
+    const natureLabel = entry.label.trim();
+    if (!categoryKey || !natureLabel) continue;
+
+    if (!grouped[categoryKey]) {
+      grouped[categoryKey] = { specificNatureOfBusiness: [], categoryValue: '' };
+      seenByCat.set(categoryKey, new Set());
+    }
+    const seen = seenByCat.get(categoryKey)!;
+    const norm = natureLabel.toLowerCase();
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      const item: CacNatureItem = {
+        id: seen.size,
+        name: natureLabel,
+        category: '',
+      };
+      grouped[categoryKey].specificNatureOfBusiness.push(item);
+    }
+  }
+
+  return grouped;
+}
+
+/** Extracts sorted, trimmed, deduplicated specific nature names for a chosen line of business. */
+export function getSpecificNaturesForCategory(
+  natures: CacNaturesFile,
+  lineOfBusiness: string,
+): string[] {
+  const group = natures[lineOfBusiness];
+  if (!group) return [];
+
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const item of group.specificNatureOfBusiness) {
+    const trimmed = item.name.trim();
+    if (trimmed && !seen.has(trimmed.toLowerCase())) {
+      seen.add(trimmed.toLowerCase());
+      names.push(trimmed);
+    }
+  }
+  return names.sort((a, b) => a.localeCompare(b));
+}
 
 /** Remembers a chosen Stage 1 Line of Business category so Stage 2 Company Info pre-selects it cleanly. */
 export function saveSelectedLineOfBusinessCategory(appId: string, category: string): void {
@@ -572,8 +595,22 @@ export function readSelectedLineOfBusinessCategory(appId: string): string {
   }
 }
 
-export const CAC_NAME_GUIDE_EXAMPLES: readonly { weak: string; better: string }[] = [
-  { weak: 'Global Ventures', better: 'Tovira Global Ventures' },
-  { weak: 'National Food Hub', better: 'Kemvora Food Hub' },
-  { weak: 'Dangotee Stores', better: 'Your own distinctive word + Stores' },
-];
+/** Remembers a chosen Stage 1 Specific Nature of Business so Stage 2 Company Info pre-selects it cleanly. */
+export function saveSelectedSpecificNature(appId: string, specificNature: string): void {
+  if (!appId || !specificNature.trim()) return;
+  try {
+    sessionStorage.setItem(`cac_specific_nature_${appId}`, specificNature.trim());
+  } catch {
+    // Ignore storage quota or sandbox restrictions
+  }
+}
+
+/** Reads a previously chosen Stage 1 Specific Nature of Business for Stage 2 prefill. */
+export function readSelectedSpecificNature(appId: string): string {
+  if (!appId) return '';
+  try {
+    return sessionStorage.getItem(`cac_specific_nature_${appId}`) || '';
+  } catch {
+    return '';
+  }
+}

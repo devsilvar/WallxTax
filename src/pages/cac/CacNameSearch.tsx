@@ -1,42 +1,32 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  AlertTriangle,
-  ArrowDownRight,
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  Lightbulb,
-  ShieldAlert,
-  XCircle,
-} from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 import Button from '@/components/ui/Button.tsx';
 import { getErrorMessage } from '@/lib/axios.ts';
-import { formatNgn } from '@/lib/format.ts';
+import { useCacNatures } from '@/hooks/useCacNatures.ts';
+import { useSuggestCacCategory } from '@/hooks/useSuggestCacCategory.ts';
 import { useBusinessStore } from '@/stores/business.store.ts';
 import { useCacStore } from '@/stores/cac.store.ts';
 import { CacAvailabilityStudio } from '@/components/cac/CacAvailabilityStudio.tsx';
+import { CacNameOptionsCard } from '@/components/cac/CacNameOptionsCard.tsx';
+import { CacNameTipsCard } from '@/components/cac/CacNameTipsCard.tsx';
 import CacDossierHeader from '@/components/cac/CacDossierHeader.tsx';
 import {
-  CAC_LINE_OF_BUSINESS_OPTIONS,
-  CAC_NAME_GUIDE_EXAMPLES,
   CAC_NAME_GUIDE_RULES,
-  evaluateClientNamePrecheck,
+  buildFallbackNaturesFromCatalog,
+  getSpecificNaturesForCategory,
   saveSelectedLineOfBusinessCategory,
+  saveSelectedSpecificNature,
 } from '@/components/cac/cacData.ts';
 import {
   hasQualifier,
   validateProposedBusinessName,
   validateQualifierPresence,
 } from '@/components/cac/cacValidation.ts';
+import type { CacSearchResult } from '@/types/index.ts';
 
-const OPTION_LABELS = ['First choice', 'Second choice', 'Third choice'] as const;
-const OPTION_PLACEHOLDERS = [
-  'e.g. Kolawole Fresh Foods Enterprises',
-  'A clearly different second idea (optional)',
-  'A third fallback — optional',
-] as const;
+const FALLBACK_NATURES = buildFallbackNaturesFromCatalog();
 
 function toTitleCaseIfAllCaps(value: string): string {
   const trimmed = value.trim();
@@ -47,18 +37,6 @@ function toTitleCaseIfAllCaps(value: string): string {
   return trimmed
     .toLowerCase()
     .replace(/\b[a-z]/g, (ch) => ch.toUpperCase());
-}
-
-function liveNameIssue(name: string): { tone: 'ok' | 'warn' | 'block'; message: string } | null {
-  const trimmed = name.trim();
-  if (!trimmed) return null;
-  const formatIssue = validateProposedBusinessName(trimmed);
-  if (formatIssue) return { tone: 'block', message: formatIssue.message };
-  const hints = evaluateClientNamePrecheck(trimmed);
-  const blocker = hints.find((issue) => issue.severity === 'blocker');
-  if (blocker) return { tone: 'block', message: blocker.message };
-  if (hints.length > 0) return { tone: 'warn', message: hints[0].message };
-  return { tone: 'ok', message: 'Looks clear — no restricted words detected.' };
 }
 
 /**
@@ -78,11 +56,32 @@ export default function CacNameSearch() {
   const activeBusiness = useBusinessStore((s) => s.activeBusiness);
 
   const [names, setNames] = useState<[string, string, string]>(['', '', '']);
+  const [description, setDescription] = useState('');
   const [lineOfBusiness, setLineOfBusiness] = useState('');
-  const [lineOfBusinessError, setLineOfBusinessError] = useState<string | null>(null);
-  const [guideOpen, setGuideOpen] = useState(true);
+  const [specificNature, setSpecificNature] = useState('');
+  const [aiAppliedHint, setAiAppliedHint] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [registering, setRegistering] = useState(false);
+  const checkedTupleRef = useRef<string | null>(null);
+
+  const { natures: loadedNatures, isLoading: naturesLoading } = useCacNatures();
+  const { suggest, isSuggesting, suggestError, clearSuggestError } = useSuggestCacCategory();
+
+  const effectiveNatures = loadedNatures ?? FALLBACK_NATURES;
+  const categoryOptions = Array.from(
+    new Set([
+      ...Object.keys(effectiveNatures),
+      ...(lineOfBusiness.trim() ? [lineOfBusiness.trim()] : []),
+    ]),
+  ).sort((a, b) => a.localeCompare(b));
+  const specificNatureOptions = lineOfBusiness.trim()
+    ? Array.from(
+        new Set([
+          ...getSpecificNaturesForCategory(effectiveNatures, lineOfBusiness.trim()),
+          ...(specificNature.trim() ? [specificNature.trim()] : []),
+        ]),
+      ).sort((a, b) => a.localeCompare(b))
+    : [];
 
   const feeAmount = config?.feeAmount ?? 35000;
   const filledNames = names.map((n) => n.trim()).filter(Boolean);
@@ -96,36 +95,47 @@ export default function CacNameSearch() {
     });
     if (index === 0) {
       clearSearch();
-      setLineOfBusinessError(null);
+      checkedTupleRef.current = null;
+      setFormError(null);
     }
   }
 
-  function focusAvailabilitySection(): void {
-    const studioEl = document.getElementById('cac-availability-studio');
-    studioEl?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-    const target = lineOfBusiness.trim()
-      ? document.querySelector<HTMLElement>('[data-testid="cac-check-availability-btn"]')
-      : document.getElementById('cac-search-line-of-business');
-    target?.focus();
+  function handleLineOfBusinessChange(value: string): void {
+    setLineOfBusiness(value);
+    setSpecificNature('');
+    setAiAppliedHint(null);
+    clearSuggestError();
+    clearSearch();
+    checkedTupleRef.current = null;
   }
 
-  async function handleCheckAvailability(): Promise<void> {
-    const primary = names[0].trim();
-    if (primary.length < 2) {
-      document.getElementById('cac-name-option-1')?.focus();
-      return;
-    }
-    if (!lineOfBusiness.trim()) {
-      setLineOfBusinessError('Select a line of business so CAC can check this name.');
-      document.getElementById('cac-search-line-of-business')?.focus();
-      return;
-    }
-    setLineOfBusinessError(null);
-    try {
-      await searchName(primary, lineOfBusiness);
-    } catch {
-      // Store records searchError; card renders non-blocking degraded state.
-    }
+  function handleSpecificNatureChange(value: string): void {
+    setSpecificNature(value);
+    setAiAppliedHint(null);
+    clearSuggestError();
+    clearSearch();
+    checkedTupleRef.current = null;
+  }
+
+  async function handleSuggestCategory(): Promise<void> {
+    const suggested = await suggest(description, names[0] || undefined);
+    if (!suggested) return;
+
+    const matchedCategory =
+      categoryOptions.find(
+        (cat) => cat.toLowerCase() === suggested.lineOfBusiness.trim().toLowerCase(),
+      ) || suggested.lineOfBusiness.trim();
+    const catNatures = getSpecificNaturesForCategory(effectiveNatures, matchedCategory);
+    const matchedNature =
+      catNatures.find(
+        (item) => item.toLowerCase() === suggested.natureOfBusiness.trim().toLowerCase(),
+      ) || suggested.natureOfBusiness.trim();
+
+    setLineOfBusiness(matchedCategory);
+    setSpecificNature(matchedNature);
+    setAiAppliedHint('Suggested by AI — you can edit anytime');
+    clearSearch();
+    checkedTupleRef.current = null;
   }
 
   function handleUseSuggestion(suggestion: string): void {
@@ -155,22 +165,56 @@ export default function CacNameSearch() {
       return;
     }
 
+    const trimmedLine = lineOfBusiness.trim();
+    const trimmedNature = specificNature.trim();
+    const tupleKey = `${filledNames[0].toLowerCase()}|${trimmedLine}|${trimmedNature}`;
+
     setRegistering(true);
     try {
+      if (checkedTupleRef.current !== tupleKey) {
+        let availabilityResult: CacSearchResult | null = null;
+        try {
+          availabilityResult = await searchName(
+            filledNames[0],
+            trimmedLine || undefined,
+            trimmedNature || undefined,
+          );
+        } catch {
+          // Live availability check errors remain non-blocking so users can continue.
+        }
+        checkedTupleRef.current = tupleKey;
+
+        const blocker = availabilityResult?.complianceIssues?.find(
+          (issue) => issue.severity === 'blocker',
+        );
+        if (blocker) {
+          setFormError(blocker.message);
+          return;
+        }
+        if (
+          availabilityResult &&
+          !availabilityResult.degraded &&
+          (availabilityResult.verdict === 'unavailable' ||
+            availabilityResult.verdict === 'caution')
+        ) {
+          setFormError(
+            'Availability check flagged a possible conflict. Pick an alternative suggestion or click Continue Registration again to proceed anyway.',
+          );
+          return;
+        }
+      }
+
       const checkout = await createApplication({
         proposedName: filledNames[0],
         alternateName: filledNames[1] || undefined,
         alternateName2: filledNames[2] || undefined,
         businessId: activeBusiness?.id ?? null,
       });
-      if (lineOfBusiness.trim()) {
-        const matchedOpt = CAC_LINE_OF_BUSINESS_OPTIONS.find(
-          (opt) => opt.value === lineOfBusiness,
-        );
-        saveSelectedLineOfBusinessCategory(
-          checkout.application.id,
-          matchedOpt?.label || lineOfBusiness,
-        );
+      if (trimmedLine) {
+        saveSelectedLineOfBusinessCategory(checkout.application.id, trimmedLine);
+      }
+      if (trimmedNature) {
+        saveSelectedSpecificNature(checkout.application.id, trimmedNature);
       }
       navigate(`/cac/info/${checkout.application.id}`);
     } catch (err: unknown) {
@@ -187,7 +231,7 @@ export default function CacNameSearch() {
       <CacDossierHeader
         currentStage={1}
         title="Register Your Business Name"
-        subtitle="Enter up to 3 name options, run an optional live CAC check with your line of business, then complete your form before paying."
+        subtitle="Enter up to 3 name options, describe your business or pick its CAC category, and click Continue Registration."
       />
 
       <form
@@ -196,285 +240,50 @@ export default function CacNameSearch() {
         className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start"
       >
         <div className="space-y-5 lg:col-span-6">
-          <section
-            aria-label="How to choose a name CAC will approve"
-            className="overflow-hidden rounded-2xl border border-primary-100 bg-primary-50/45"
-          >
-            <button
-              type="button"
-              onClick={() => setGuideOpen((v) => !v)}
-              aria-expanded={guideOpen}
-              aria-controls="cac-name-guide"
-              className="flex min-h-[44px] w-full items-center justify-between gap-2 px-5 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-            >
-              <span className="flex items-center gap-2">
-                <Lightbulb className="h-4 w-4 shrink-0 text-primary-700" aria-hidden="true" />
-                <span className="font-heading text-[13px] font-semibold text-ink">
-                  How to choose a name CAC will approve
-                </span>
-              </span>
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${
-                  guideOpen ? 'rotate-180' : ''
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-            {guideOpen && (
-              <div
-                id="cac-name-guide"
-                className="space-y-4 border-t border-primary-100 px-5 pt-3.5 pb-4"
-              >
-                <ol className="space-y-2.5">
-                  {CAC_NAME_GUIDE_RULES.map((rule, idx) => (
-                    <li key={rule.id} className="flex items-start gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary-600/15 font-heading text-[11px] font-bold text-primary-800"
-                      >
-                        {idx + 1}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-ink">{rule.rule}</p>
-                        <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-muted">
-                          {rule.detail}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-
-                <div className="rounded-xl border border-primary-100 bg-white">
-                  <p className="border-b border-hairline px-3 py-2 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                    Weak vs. better (examples)
-                  </p>
-                  <ul className="divide-y divide-hairline">
-                    {CAC_NAME_GUIDE_EXAMPLES.map((example) => (
-                      <li
-                        key={example.weak}
-                        className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 text-[11.5px]"
-                      >
-                        <span className="text-ink-subtle line-through decoration-danger-400/60">
-                          {example.weak}
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
-                        <span className="font-medium text-emerald-800">{example.better}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
-          </section>
-
-          <section
-            aria-label="Enter up to 3 business name choices"
-            className="space-y-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-xs sm:p-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3.5">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-primary-700">
-                  Step 1A · Your Business Name Options
-                </p>
-                <h2 className="mt-0.5 font-heading text-sm font-semibold text-ink sm:text-base">
-                  Up to 3 choices, in order of preference
-                </h2>
-              </div>
-            </div>
-
-            <p className="text-xs leading-relaxed text-ink-muted">
-              Only your first choice is checked and registered as primary; choices 2 and 3 act as
-              fallbacks if CAC needs an alternative.
-            </p>
-
-            <div className="space-y-2.5">
-              {names.map((name, idx) => {
-                const issue = liveNameIssue(name);
-                return (
-                  <div
-                    key={idx}
-                    className={`rounded-xl border p-3 transition-colors ${
-                      issue?.tone === 'block'
-                        ? 'border-danger-200 bg-danger-50/40'
-                        : issue?.tone === 'warn'
-                          ? 'border-warning-200 bg-warning-50/30'
-                          : idx === 0
-                            ? 'border-primary-200 bg-primary-50/20'
-                            : 'border-hairline bg-canvas/40'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-heading text-[12px] font-bold ${
-                          idx === 0
-                            ? 'bg-primary-700 text-white'
-                            : 'bg-ink/10 text-ink'
-                        }`}
-                      >
-                        {idx + 1}
-                      </span>
-                      <label htmlFor={`cac-name-option-${idx + 1}`} className="sr-only">
-                        {OPTION_LABELS[idx]}
-                      </label>
-                      <input
-                        id={`cac-name-option-${idx + 1}`}
-                        name={`nameOption${idx + 1}`}
-                        type="text"
-                        value={name}
-                        onChange={(e) => setNameAt(idx, e.target.value)}
-                        placeholder={OPTION_PLACEHOLDERS[idx]}
-                        required={idx === 0}
-                        className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-                      />
-                      {issue && (
-                        <span className="shrink-0" title={issue.message}>
-                          {issue.tone === 'ok' ? (
-                            <CheckCircle2
-                              className="h-4 w-4 text-emerald-600"
-                              aria-hidden="true"
-                            />
-                          ) : issue.tone === 'warn' ? (
-                            <AlertTriangle
-                              className="h-4 w-4 text-warning-600"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-danger-600" aria-hidden="true" />
-                          )}
-                        </span>
-                      )}
-                    </div>
-                    {issue && issue.tone !== 'ok' && (
-                      <p
-                        role={idx === 0 ? 'status' : undefined}
-                        className="mt-1.5 pl-9 text-[11.5px] leading-relaxed text-ink-muted"
-                      >
-                        <ShieldAlert
-                          className={`mr-1 inline h-3 w-3 align-[-2px] ${
-                            issue.tone === 'block' ? 'text-danger-600' : 'text-warning-600'
-                          }`}
-                          aria-hidden="true"
-                        />
-                        {issue.message}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-
-              {filledNames.length > 0 && !anyNameHasQualifier && (
-                <p
-                  data-testid="cac-qualifier-hint"
-                  className="rounded-lg border border-warning-200 bg-warning-50/60 px-3 py-2 text-[11.5px] leading-relaxed text-warning-900"
-                >
-                  End at least one name with a qualifier like{' '}
-                  <strong className="font-medium">Enterprises</strong>,{' '}
-                  <strong className="font-medium">Ventures</strong>,{' '}
-                  <strong className="font-medium">Trading</strong>, or{' '}
-                  <strong className="font-medium">Services</strong>.
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3.5">
-              <p className="text-[11.5px] text-ink-muted">
-                Done typing your names? Verify availability next.
-              </p>
-              <button
-                type="button"
-                data-testid="cac-goto-availability-btn"
-                onClick={focusAvailabilitySection}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-primary-200 bg-primary-50 px-4 text-xs font-semibold text-primary-800 transition-colors hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-              >
-                <span>Check Name Availability</span>
-                <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </section>
+          <CacNameTipsCard rules={CAC_NAME_GUIDE_RULES} />
+          <CacNameOptionsCard
+            names={names}
+            filledNamesCount={filledNames.length}
+            anyNameHasQualifier={anyNameHasQualifier}
+            onNameChange={setNameAt}
+          />
         </div>
 
         <div className="space-y-5 lg:col-span-6">
           <CacAvailabilityStudio
-            primaryName={names[0]}
+            firstChoiceName={names[0]}
+            description={description}
+            onDescriptionChange={(val) => {
+              setDescription(val);
+              clearSuggestError();
+            }}
             lineOfBusiness={lineOfBusiness}
-            lineOfBusinessError={lineOfBusinessError}
-            lineOfBusinessOptions={CAC_LINE_OF_BUSINESS_OPTIONS}
+            onLineOfBusinessChange={handleLineOfBusinessChange}
+            specificNature={specificNature}
+            onSpecificNatureChange={handleSpecificNatureChange}
+            categoryOptions={categoryOptions}
+            specificNatureOptions={specificNatureOptions}
+            naturesLoading={naturesLoading}
+            onSuggestCategory={handleSuggestCategory}
+            isSuggesting={isSuggesting}
+            suggestError={suggestError}
+            aiAppliedHint={aiAppliedHint}
             searchResult={searchResult}
             searchLoading={searchLoading}
             searchError={searchError}
-            onLineOfBusinessChange={(val) => {
-              setLineOfBusiness(val);
-              setLineOfBusinessError(null);
-            }}
-            onCheckAvailability={() => void handleCheckAvailability()}
             onUseSuggestion={handleUseSuggestion}
           />
 
           <section
-            aria-label="What happens next"
+            aria-label="Continue registration"
             className="space-y-4 rounded-2xl border border-[#e3dfd4] bg-[#fdfcf9] p-5 sm:p-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e3dfd4] pb-3.5">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-emerald-800">
-                  Step 1C · Reserve &amp; Start Application
-                </p>
-                <h2 className="mt-0.5 font-heading text-sm font-semibold text-ink">
-                  Finish your full form before paying
-                </h2>
-              </div>
-            </div>
-
-            <ul className="space-y-2.5 text-xs leading-relaxed text-ink-muted">
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                  aria-hidden="true"
-                />
-                <span>
-                  <strong className="font-medium text-ink">1. Company &amp; ownership info:</strong>{' '}
-                  Pick Sole Proprietorship or Partnership (2+ partners) and what your business
-                  does.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                  aria-hidden="true"
-                />
-                <span>
-                  <strong className="font-medium text-ink">2. Owner details &amp; 3 uploads:</strong>{' '}
-                  Add proprietor/partner details and attach your NIN slip, passport photo, and
-                  signature first.
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <CheckCircle2
-                  className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
-                  aria-hidden="true"
-                />
-                <span>
-                  <strong className="font-medium text-ink">3. Pay only at the final step:</strong>{' '}
-                  Confirm the all-in fee below right before submitting your completed dossier to our
-                  CAC specialist.
-                </span>
-              </li>
-            </ul>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ink px-5 py-4 text-white">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/65">
-                  All-in registration fee (paid last)
-                </p>
-                <p className="mt-0.5 text-[11.5px] text-white/65">
-                  Covers name filing, certificate &amp; status report
-                </p>
-              </div>
-              <p className="font-heading text-[24px] font-semibold leading-tight tabular-nums tracking-[-0.02em]">
-                {formatNgn(feeAmount)}
-              </p>
-            </div>
+            <p
+              data-testid="cac-payment-copy"
+              className="text-sm font-medium text-ink"
+            >
+              Registration costs &#8358;{feeAmount.toLocaleString('en-NG')}. You&apos;ll pay before we submit to CAC.
+            </p>
 
             {formError && (
               <div
@@ -495,7 +304,7 @@ export default function CacNameSearch() {
               className="min-h-[46px] w-full rounded-full text-sm font-semibold"
             >
               <span>
-                {registering ? 'Saving your name choices…' : 'Register Business Name & Continue'}
+                {registering ? 'Checking & continuing…' : 'Continue Registration'}
               </span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>

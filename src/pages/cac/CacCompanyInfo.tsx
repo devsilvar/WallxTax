@@ -12,7 +12,10 @@ import { useCacStore } from '@/stores/cac.store.ts';
 import type { CacApplication, CacNaturesFile } from '@/types/index.ts';
 
 import { CacCompanyInfoFields } from '@/components/cac/CacCompanyInfoFields.tsx';
-import { readSelectedLineOfBusinessCategory } from '@/components/cac/cacData.ts';
+import {
+  readSelectedLineOfBusinessCategory,
+  readSelectedSpecificNature,
+} from '@/components/cac/cacData.ts';
 import { MAX_COMMENCEMENT_AGE_DAYS } from '@/components/cac/cacValidation.ts';
 import {
   buildInitialCompanyInfoValues,
@@ -317,12 +320,14 @@ export function CacCompanyInfo() {
   }
 
   const preferredCategory = readSelectedLineOfBusinessCategory(activeApplication.id);
+  const preferredSpecificNature = readSelectedSpecificNature(activeApplication.id);
   const initialValues = buildInitialCompanyInfoValues(
     activeApplication,
     natures,
     user,
     undefined,
     preferredCategory,
+    preferredSpecificNature,
   );
   const editorKey = `${activeApplication.id}:${activeApplication.updatedAt}:${categories.length}`;
 

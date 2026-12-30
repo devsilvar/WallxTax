@@ -48,7 +48,11 @@ interface CacState {
  lastSavedAt: string | null;
 
  fetchConfig: (force?: boolean) => Promise<CacConfig | null>;
- searchName: (proposedName: string, lineOfBusiness?: string) => Promise<CacSearchResult>;
+ searchName: (
+  proposedName: string,
+  lineOfBusiness?: string,
+  natureOfBusiness?: string,
+ ) => Promise<CacSearchResult>;
  clearSearch: () => void;
 
  fetchApplications: () => Promise<CacApplication[]>;
@@ -162,14 +166,15 @@ export const useCacStore = create<CacState>((set, get) => ({
  }
  },
 
- searchName: async (proposedName, lineOfBusiness) => {
+ searchName: async (proposedName, lineOfBusiness, natureOfBusiness) => {
  set({ searchLoading: true, searchError: null });
  try {
+ const trimmedLine = lineOfBusiness?.trim();
+ const trimmedNature = natureOfBusiness?.trim();
  const { data } = await api.post<{ success: boolean; data: CacSearchResult }>('/cac/search', {
  proposedName,
- ...(lineOfBusiness
- ? { lineOfBusiness, natureOfBusiness: lineOfBusiness }
- : {}),
+ ...(trimmedLine ? { lineOfBusiness: trimmedLine } : {}),
+ ...(trimmedNature ? { natureOfBusiness: trimmedNature } : {}),
  });
  set({ searchResult: data.data });
  return data.data;

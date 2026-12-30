@@ -2004,3 +2004,10 @@ export type UpsertedSalesTarget = {
   updatedAt: string;
 };
 
+export type CacSuggestCategoryResponse = {
+  lineOfBusiness: string;
+  natureOfBusiness: string;
+  provider?: string;
+  model?: string;
+};
+
