@@ -1,13 +1,24 @@
 import { AlertTriangle, CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
 
 import { evaluateClientNamePrecheck } from '@/components/cac/cacData.ts';
-import { validateProposedBusinessName } from '@/components/cac/cacValidation.ts';
+import {
+  validateNoDuplicateNames,
+  validateProposedBusinessName,
+  type DuplicateNameErrors,
+} from '@/components/cac/cacValidation.ts';
 
 type CacNameOptionsCardProps = {
   names: readonly [string, string, string];
   filledNamesCount: number;
   anyNameHasQualifier: boolean;
+  duplicateErrors?: DuplicateNameErrors;
   onNameChange: (index: number, value: string) => void;
+};
+
+type LiveIssue = {
+  tone: 'ok' | 'warn' | 'block';
+  message: string;
+  isDuplicate?: boolean;
 };
 
 const OPTION_LABELS = ['First choice', 'Second choice', 'Third choice'] as const;
@@ -17,7 +28,10 @@ const OPTION_PLACEHOLDERS = [
   'A third fallback — optional',
 ] as const;
 
-function liveNameIssue(name: string): { tone: 'ok' | 'warn' | 'block'; message: string } | null {
+function resolveBoxIssue(name: string, duplicateMessage?: string): LiveIssue | null {
+  if (duplicateMessage) {
+    return { tone: 'block', message: duplicateMessage, isDuplicate: true };
+  }
   const trimmed = name.trim();
   if (!trimmed) return null;
   const formatIssue = validateProposedBusinessName(trimmed);
@@ -29,16 +43,26 @@ function liveNameIssue(name: string): { tone: 'ok' | 'warn' | 'block'; message: 
   return { tone: 'ok', message: 'Looks clear — no restricted words detected.' };
 }
 
+function getBoxBorderClass(issue: LiveIssue | null, index: number): string {
+  if (issue?.tone === 'block') return 'border-danger-200 bg-danger-50/40';
+  if (issue?.tone === 'warn') return 'border-warning-200 bg-warning-50/30';
+  if (index === 0) return 'border-primary-200 bg-primary-50/20';
+  return 'border-hairline bg-canvas/40';
+}
+
 /**
  * Step 1A card collecting 1-3 ranked CAC Business Name choices with live
- * restricted-word prechecks and trailing qualifier feedback.
+ * duplicate-name detection, restricted-word prechecks, and qualifier feedback.
  */
 export function CacNameOptionsCard({
   names,
   filledNamesCount,
   anyNameHasQualifier,
+  duplicateErrors,
   onNameChange,
 }: CacNameOptionsCardProps) {
+  const resolvedDuplicates = duplicateErrors ?? validateNoDuplicateNames(names);
+
   return (
     <section
       aria-label="Enter up to 3 business name choices"
@@ -62,19 +86,15 @@ export function CacNameOptionsCard({
 
       <div className="space-y-2.5">
         {names.map((name, idx) => {
-          const issue = liveNameIssue(name);
+          const dupMsg = resolvedDuplicates[idx];
+          const issue = resolveBoxIssue(name, dupMsg);
+          const errorId = `cac-name-option-${idx + 1}-error`;
+          const hasInlineError = Boolean(issue && issue.tone !== 'ok');
+
           return (
             <div
               key={idx}
-              className={`rounded-xl border p-3 transition-colors ${
-                issue?.tone === 'block'
-                  ? 'border-danger-200 bg-danger-50/40'
-                  : issue?.tone === 'warn'
-                    ? 'border-warning-200 bg-warning-50/30'
-                    : idx === 0
-                      ? 'border-primary-200 bg-primary-50/20'
-                      : 'border-hairline bg-canvas/40'
-              }`}
+              className={`rounded-xl border p-3 transition-colors ${getBoxBorderClass(issue, idx)}`}
             >
               <div className="flex items-center gap-2.5">
                 <span
@@ -96,6 +116,8 @@ export function CacNameOptionsCard({
                   onChange={(e) => onNameChange(idx, e.target.value)}
                   placeholder={OPTION_PLACEHOLDERS[idx]}
                   required={idx === 0}
+                  aria-invalid={issue?.tone === 'block' ? true : undefined}
+                  aria-describedby={hasInlineError ? errorId : undefined}
                   className="min-h-[44px] min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1 text-sm text-ink placeholder:text-ink-subtle focus:border-primary-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                 />
                 {issue && (
@@ -110,10 +132,16 @@ export function CacNameOptionsCard({
                   </span>
                 )}
               </div>
-              {issue && issue.tone !== 'ok' && (
+              {hasInlineError && issue && (
                 <p
-                  role={idx === 0 ? 'status' : undefined}
-                  className="mt-1.5 pl-9 text-[11.5px] leading-relaxed text-ink-muted"
+                  id={errorId}
+                  role={issue.isDuplicate || idx === 0 ? 'alert' : undefined}
+                  data-testid={
+                    issue.isDuplicate ? `cac-name-duplicate-error-${idx + 1}` : undefined
+                  }
+                  className={`mt-1.5 pl-9 text-[11.5px] leading-relaxed ${
+                    issue.tone === 'block' ? 'font-medium text-danger-700' : 'text-ink-muted'
+                  }`}
                 >
                   <ShieldAlert
                     className={`mr-1 inline h-3 w-3 align-[-2px] ${

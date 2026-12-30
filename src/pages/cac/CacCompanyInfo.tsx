@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button.tsx';
 import ErrorState from '@/components/ui/ErrorState.tsx';
 import Skeleton from '@/components/ui/Skeleton.tsx';
 import { useCacNatures } from '@/hooks/useCacNatures.ts';
+import { useSuggestCacCategory } from '@/hooks/useSuggestCacCategory.ts';
 import { getErrorMessage } from '@/lib/axios.ts';
 import { useAuthStore } from '@/stores/auth.store.ts';
 import { useCacStore } from '@/stores/cac.store.ts';
@@ -19,6 +20,7 @@ import {
 import { MAX_COMMENCEMENT_AGE_DAYS } from '@/components/cac/cacValidation.ts';
 import {
   buildInitialCompanyInfoValues,
+  resolveSuggestedNatureSelection,
   shiftUtcYmd,
   validateCompanyInfoValues,
   type CompanyInfoFieldErrors,
@@ -50,6 +52,11 @@ function CompanyInfoEditor({
   const [values, setValues] = useState<CompanyInfoFormValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<CompanyInfoFieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [aiAssistOpen, setAiAssistOpen] = useState(false);
+  const [aiDescription, setAiDescription] = useState('');
+  const [aiAppliedHint, setAiAppliedHint] = useState<string | null>(null);
+  const [localAiError, setLocalAiError] = useState<string | null>(null);
+  const { suggest, isSuggesting, suggestError, clearSuggestError } = useSuggestCacCategory();
 
   const todayYmd = shiftUtcYmd(0);
   const minCommencementYmd = shiftUtcYmd(-MAX_COMMENCEMENT_AGE_DAYS);
@@ -72,6 +79,7 @@ function CompanyInfoEditor({
     clearFieldError('natureCategory');
     clearFieldError('specificNature');
     setSubmitError(null);
+    setAiAppliedHint(null);
     setValues((prev) => ({
       ...prev,
       natureCategory: nextCategory,
@@ -85,8 +93,49 @@ function CompanyInfoEditor({
       clearFieldError('streetNumber');
       clearFieldError('address');
     }
+    if (field === 'specificNature') {
+      setAiAppliedHint(null);
+    }
     setSubmitError(null);
     setValues((prev) => ({ ...prev, [field]: nextValue }));
+  }
+
+  function handleToggleAiAssist(): void {
+    clearSuggestError();
+    setLocalAiError(null);
+    setAiAssistOpen((prev) => !prev);
+  }
+
+  function handleAiDescriptionChange(nextDescription: string): void {
+    clearSuggestError();
+    setLocalAiError(null);
+    setAiDescription(nextDescription);
+  }
+
+  async function handleSuggestCategory(): Promise<void> {
+    setLocalAiError(null);
+    const suggestion = await suggest(aiDescription, application.proposedName);
+    if (!suggestion) return;
+
+    const resolved = resolveSuggestedNatureSelection(
+      natures,
+      suggestion.lineOfBusiness,
+      suggestion.natureOfBusiness,
+    );
+    if (!resolved) {
+      setLocalAiError('Could not match an exact CAC category. Please select manually below.');
+      return;
+    }
+
+    clearFieldError('natureCategory');
+    clearFieldError('specificNature');
+    setSubmitError(null);
+    setValues((prev) => ({
+      ...prev,
+      natureCategory: resolved.natureCategory,
+      specificNature: resolved.specificNature,
+    }));
+    setAiAppliedHint('Suggested by AI — you can edit anytime');
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -173,8 +222,20 @@ function CompanyInfoEditor({
           specificOptions={specificOptions}
           minDateYmd={minCommencementYmd}
           maxDateYmd={todayYmd}
-ownershipLocked={isPostPaymentEdit}
-                    onCategoryChange={handleCategoryChange}
+          ownershipLocked={isPostPaymentEdit}
+          aiAssist={{
+            open: aiAssistOpen,
+            description: aiDescription,
+            isSuggesting,
+            error: suggestError || localAiError,
+            appliedHint: aiAppliedHint,
+            onToggleOpen: handleToggleAiAssist,
+            onDescriptionChange: handleAiDescriptionChange,
+            onSuggest: () => {
+              void handleSuggestCategory();
+            },
+          }}
+          onCategoryChange={handleCategoryChange}
           onFieldChange={handleFieldChange}
         />
 

@@ -229,7 +229,13 @@ export default function CacCertificatePreview({
               <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">
                 <dt className="text-ink-subtle">Business Owner &amp; ID</dt>
                 <dd className="text-ink">
-                  {proprietor ? `${proprietor.fullName} (****${proprietor.idNumberLast4})` : 'Recorded Owner'}
+                  {proprietor
+                    ? `${proprietor.fullName} (${
+                        proprietor.idType === 'nin_slip' || proprietor.idNumberLast4.length > 4
+                          ? proprietor.idNumberLast4
+                          : `****${proprietor.idNumberLast4}`
+                      })`
+                    : 'Recorded Owner'}
                 </dd>
               </div>
               <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:justify-between">

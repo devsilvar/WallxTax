@@ -5,16 +5,18 @@ import Button from '@/components/ui/Button.tsx';
 import ErrorState from '@/components/ui/ErrorState.tsx';
 import Skeleton from '@/components/ui/Skeleton.tsx';
 import { formatNgn } from '@/lib/format.ts';
-import { useCacStore } from '@/stores/cac.store.ts';
+import { useCacStore, getDefaultCacFeeNgn } from '@/stores/cac.store.ts';
 import CacStatusBadge from '@/components/cac/CacStatusBadge.tsx';
 import { getNextRouteForApplication } from '@/components/cac/cacData.ts';
 
-const JOURNEY_FLOW = [
-  { title: 'Register name', detail: 'check + reserve free' },
-  { title: 'Company info', detail: 'ownership & activity' },
-  { title: 'Form & Certificate', detail: 'owners, 3 photos & review' },
-  { title: 'Final payment', detail: '₦35,000 settles & files' },
-] as const;
+function getJourneyFlow(formattedFee: string) {
+  return [
+    { title: 'Register name', detail: 'check + reserve free' },
+    { title: 'Company info', detail: 'ownership & activity' },
+    { title: 'Form & Certificate', detail: 'owners, 3 photos & review' },
+    { title: 'Final payment', detail: `${formattedFee} settles & files` },
+  ] as const;
+}
 
 export default function CacLanding() {
   const navigate = useNavigate();
@@ -30,8 +32,9 @@ const [filingsOpen, setFilingsOpen] = useState(false);
 const [deletingId, setDeletingId] = useState<string | null>(null);
 const [deleteError, setDeleteError] = useState<string | null>(null);
 
-const feeAmount = config?.feeAmount ?? 35000;
+const feeAmount = config?.feeAmount ?? getDefaultCacFeeNgn();
   const formattedFee = formatNgn(feeAmount);
+  const journeyFlow = getJourneyFlow(formattedFee);
   const hasFilings = applications.length > 0;
 
   useEffect(() => {
@@ -239,7 +242,7 @@ const feeAmount = config?.feeAmount ?? 35000;
             aria-hidden="true"
             className="absolute left-[5px] top-2 bottom-2 w-px bg-hairline-strong sm:left-2 sm:right-2 sm:top-[5px] sm:bottom-auto sm:h-px sm:w-auto"
           />
-          {JOURNEY_FLOW.map((stepItem, idx) => (
+          {journeyFlow.map((stepItem, idx) => (
             <li key={stepItem.title} className="group relative sm:pr-6">
               <span
                 aria-hidden="true"
@@ -252,7 +255,7 @@ const feeAmount = config?.feeAmount ?? 35000;
                 {stepItem.detail}
               </p>
               <span className="sr-only">
-                Step {idx + 1} of {JOURNEY_FLOW.length}
+                Step {idx + 1} of {journeyFlow.length}
               </span>
             </li>
           ))}

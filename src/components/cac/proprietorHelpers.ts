@@ -154,7 +154,7 @@ export function normalizeProprietorForSave(prop: CacProprietorInfo): CacPropriet
     state: prop.state.trim() || 'Lagos',
     occupation: prop.occupation.trim(),
     idType: 'nin_slip',
-    idNumberLast4: prop.idNumberLast4.replace(/\D/g, '').slice(0, 4),
+    idNumberLast4: prop.idNumberLast4.replace(/\D/g, '').slice(0, 11),
   };
 }
 

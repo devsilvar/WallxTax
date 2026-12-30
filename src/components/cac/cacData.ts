@@ -226,6 +226,14 @@ export function isBusinessInfoComplete(app: CacApplication | null): boolean {
   );
 }
 
+function isValidProprietorIdNumber(p: CacProprietorInfo): boolean {
+  const value = (p.idNumberLast4 ?? '').trim();
+  if (!p.idType || p.idType === 'nin_slip') {
+    return /^\d{11}$/.test(value);
+  }
+  return /^\d{4}$/.test(value);
+}
+
 export function isSingleProprietorComplete(
   p: CacProprietorInfo | null | undefined,
 ): boolean {
@@ -247,7 +255,7 @@ export function isSingleProprietorComplete(
       p.city?.trim() &&
       p.state?.trim() &&
       p.occupation?.trim() &&
-      p.idNumberLast4?.trim().length === 4,
+      isValidProprietorIdNumber(p),
   );
 }
 
@@ -478,11 +486,10 @@ export function resolveCacChatReply(
   };
 }
 
-export interface CacNameGuideRule {
+export type CacNameGuideRule = {
   id: string;
-  rule: string;
-  detail: string;
-}
+  text: string;
+};
 
 export const NAME_QUALIFIERS = [
   'ENTERPRISE',
@@ -498,18 +505,19 @@ export const NAME_QUALIFIERS = [
 export const CAC_NAME_GUIDE_RULES: readonly CacNameGuideRule[] = [
   {
     id: 'unique-word',
-    rule: 'Start with a unique word',
-    detail: 'Use a coined word or your own name, e.g. Tovira Ventures.',
+    text: 'Start with a unique or distinctive word, such as a coined name or an unusual combination.',
   },
   {
-    id: 'add-qualifier',
-    rule: 'Add a qualifier',
-    detail: 'End a name with Ventures, Enterprises, Services, or Solutions.',
+    id: 'activity-and-ending',
+    text: 'Add your business activity and an appropriate ending, such as Enterprises, and Ventures.',
   },
   {
-    id: 'add-what-you-do',
-    rule: 'Add what you do',
-    detail: 'Pair the unique word with your trade, e.g. Zumora Foods.',
+    id: 'avoid-similar',
+    text: 'Avoid generic, copied or closely similar names, as well as existing company brands and trademarks.',
+  },
+  {
+    id: 'avoid-restricted',
+    text: 'Do not use restricted, misleading or government-related words e.g, Federal, National, Regional, State, Government, Cooperative, Group and Holding without the required CAC approval.',
   },
 ];
 

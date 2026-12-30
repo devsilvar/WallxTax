@@ -6,6 +6,7 @@ import {
   buildInitialCompanyInfoValues,
   findCategoryForSpecificNature,
   formatBusinessStreetAddress,
+  resolveSuggestedNatureSelection,
   shiftUtcYmd,
   validateCompanyInfoValues,
 } from '@/components/cac/companyInfoHelpers.ts';
@@ -29,7 +30,7 @@ function makeApp(overrides: Partial<CacApplication> = {}): CacApplication {
     natureOfBusiness: null,
     status: 'pending_payment',
     avCode: 'AV-1',
-    feeAmount: 35000,
+    feeAmount: 25000,
     paystackRef: 'PAY-1',
     paymentStatus: 'pending',
     businessInfo: null,
@@ -181,5 +182,53 @@ describe('QA Hunter: companyInfoHelpers & cacNaturesService invariants', () => {
     expect(badErrors.city).toBeTruthy();
     expect(badErrors.streetNumber).toBeTruthy();
     expect(badErrors.commencementDate).toContain('25 days');
+  });
+
+  it('resolveSuggestedNatureSelection maps canonical or case-shifted AI suggestions safely', () => {
+    const categories = Object.keys(PUBLIC_NATURES);
+    const sampleCat = categories[1];
+    const sampleSpecific = PUBLIC_NATURES[sampleCat].specificNatureOfBusiness[0].name.trim();
+
+    expect(
+      resolveSuggestedNatureSelection(
+        PUBLIC_NATURES,
+        `  ${sampleCat.toLowerCase()} `,
+        ` ${sampleSpecific.toLowerCase()} `,
+      ),
+    ).toEqual({
+      natureCategory: sampleCat,
+      specificNature: sampleSpecific,
+    });
+
+    // Falls back via specific nature lookup if lineOfBusiness label drifted slightly
+    expect(
+      resolveSuggestedNatureSelection(
+        PUBLIC_NATURES,
+        'Non-Existent Drift Label',
+        sampleSpecific,
+      ),
+    ).toEqual({
+      natureCategory: sampleCat,
+      specificNature: sampleSpecific,
+    });
+
+    // Returns valid category with empty specificNature when specific item does not exist
+    expect(
+      resolveSuggestedNatureSelection(
+        PUBLIC_NATURES,
+        sampleCat,
+        'UNKNOWN SPECIFIC ACTIVITY',
+      ),
+    ).toEqual({
+      natureCategory: sampleCat,
+      specificNature: '',
+    });
+
+    expect(
+      resolveSuggestedNatureSelection(PUBLIC_NATURES, 'No Match', 'No Match'),
+    ).toBeNull();
+    expect(
+      resolveSuggestedNatureSelection(null, sampleCat, sampleSpecific),
+    ).toBeNull();
   });
 });

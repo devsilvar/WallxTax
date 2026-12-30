@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, MessageCircle, MessageSquare, X } from 'lucide-react';
-import { useCacStore } from '@/stores/cac.store.ts';
+import { useCacStore, getDefaultCacFeeNgn } from '@/stores/cac.store.ts';
 import {
   WALLX_WHATSAPP_URL,
   resolveCacChatReply,
@@ -51,7 +51,7 @@ export default function CacChat() {
   const activeApplication = useCacStore((s) => s.activeApplication);
   const applications = useCacStore((s) => s.applications);
 
-  const feeAmount = config?.feeAmount ?? 35000;
+  const feeAmount = config?.feeAmount ?? getDefaultCacFeeNgn();
   const targetApp = activeApplication ?? applications[0] ?? null;
 
   useEffect(() => {

@@ -40,7 +40,7 @@ function makeProp(overrides: Partial<CacProprietorInfo> = {}): CacProprietorInfo
     address: 'Admiralty Way, Lekki',
     occupation: 'Founder',
     idType: 'nin_slip',
-    idNumberLast4: '4819',
+    idNumberLast4: '12345674819',
     ...overrides,
   };
 }
@@ -55,7 +55,7 @@ function makeApp(overrides: Partial<CacApplication> = {}): CacApplication {
     natureOfBusiness: 'Parcel Delivery Services',
     status: 'awaiting_details',
     avCode: 'AV-1',
-    feeAmount: 35000,
+    feeAmount: 25000,
     paystackRef: 'PAY-1',
     paymentStatus: 'paid',
     businessInfo: {

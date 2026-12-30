@@ -13,7 +13,7 @@ import type {
  SaveCompanyInfoPayload,
 } from '@/types/index.ts';
 
-const DEFAULT_FEE_NGN = Number(import.meta.env.VITE_CAC_FEE_NGN || 35000) || 35000;
+const DEFAULT_FEE_NGN = Number(import.meta.env.VITE_CAC_FEE_NGN || 25000) || 25000;
 let activeDetailSeq = 0;
 
 function triggerBlobDownload(blob: Blob, filename: string): void {

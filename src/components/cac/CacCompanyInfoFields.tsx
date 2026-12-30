@@ -1,23 +1,28 @@
 import Input from '@/components/ui/Input.tsx';
 
+import {
+  CacAiCategoryAssist,
+  type CacAiAssistState,
+} from './CacAiCategoryAssist.tsx';
 import { NIGERIAN_STATES } from './cacData.ts';
 import type {
-CompanyInfoFieldErrors,
-CompanyInfoFieldKey,
-CompanyInfoFormValues,
+  CompanyInfoFieldErrors,
+  CompanyInfoFieldKey,
+  CompanyInfoFormValues,
 } from './companyInfoHelpers.ts';
 
 type CacCompanyInfoFieldsProps = {
-proposedName: string;
-values: CompanyInfoFormValues;
-errors: CompanyInfoFieldErrors;
-categories: string[];
-specificOptions: ReadonlyArray<{ id: number; name: string }>;
-minDateYmd: string;
-maxDateYmd: string;
-ownershipLocked?: boolean;
-onCategoryChange: (nextCategory: string) => void;
-onFieldChange: (field: CompanyInfoFieldKey, value: string) => void;
+  proposedName: string;
+  values: CompanyInfoFormValues;
+  errors: CompanyInfoFieldErrors;
+  categories: string[];
+  specificOptions: ReadonlyArray<{ id: number; name: string }>;
+  minDateYmd: string;
+  maxDateYmd: string;
+  ownershipLocked?: boolean;
+  aiAssist?: CacAiAssistState;
+  onCategoryChange: (nextCategory: string) => void;
+  onFieldChange: (field: CompanyInfoFieldKey, value: string) => void;
 };
 
 const OWNERSHIP_OPTIONS: ReadonlyArray<{
@@ -44,16 +49,17 @@ testId: 'cac-ownership-partnership',
  * Pure form-field grid for Stage 2 Company Information.
  */
 export function CacCompanyInfoFields({
-proposedName,
-values,
-errors,
-categories,
-specificOptions,
-minDateYmd,
-maxDateYmd,
-ownershipLocked = false,
-onCategoryChange,
-onFieldChange,
+  proposedName,
+  values,
+  errors,
+  categories,
+  specificOptions,
+  minDateYmd,
+  maxDateYmd,
+  ownershipLocked = false,
+  aiAssist,
+  onCategoryChange,
+  onFieldChange,
 }: CacCompanyInfoFieldsProps) {
 const hasCategory = Boolean(values.natureCategory.trim());
 const specificPlaceholder = hasCategory
@@ -123,6 +129,9 @@ Ownership type is locked once payment is confirmed.
 )}
 </fieldset>
 
+<div className="space-y-3">
+{aiAssist && <CacAiCategoryAssist assist={aiAssist} />}
+
 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 <div className="space-y-1">
 <label
@@ -187,6 +196,7 @@ errors.specificNature ? 'border-danger-500' : 'border-gray-300'
 {errors.specificNature}
 </p>
 )}
+</div>
 </div>
 </div>
 

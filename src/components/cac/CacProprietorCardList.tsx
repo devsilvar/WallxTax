@@ -340,25 +340,25 @@ function SingleProprietorCard({
         <div className="max-w-xs">
           <Input
             id={getFieldDomId(`${prefix}.idNumberLast4`)}
-            label="Last 4 digits of NIN"
+            label="NIN (11 digits)"
             inputMode="numeric"
             value={proprietor.idNumberLast4}
-            maxLength={4}
+            maxLength={11}
             onChange={(e) =>
               onUpdate(
-                { idNumberLast4: e.target.value.replace(/\D/g, '').slice(0, 4) },
+                { idNumberLast4: e.target.value.replace(/\D/g, '').slice(0, 11) },
                 ['idNumberLast4'],
               )
             }
             error={fieldErrors[`${prefix}.idNumberLast4`]}
-            placeholder="4 digits e.g. 4819"
+            placeholder="11 digits e.g. 12345678901"
             required
           />
         </div>
         <p className="flex items-center gap-1.5 text-[11.5px] text-ink-subtle">
           <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
-            Only the last 4 digits of your NIN are saved alongside your encrypted NIN slip upload.
+            Your full 11-digit NIN is saved securely alongside your encrypted NIN slip upload.
           </span>
         </p>
       </div>

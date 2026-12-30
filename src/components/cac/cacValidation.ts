@@ -48,6 +48,34 @@ const BUSINESS_NAME_ALLOWED_REGEX = /^[A-Za-z0-9&.\-\s]+$/;
 const BASIC_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const QUALIFIER_SUFFIX_REGEX = new RegExp(`\\b(${NAME_QUALIFIERS.join('|')})$`, 'i');
 
+export type DuplicateNameErrors = Record<number, string>;
+
+/**
+ * Checks entered business name choices pairwise (trimmed, whitespace-collapsed,
+ * case-insensitive) and returns inline errors keyed by duplicate input index.
+ */
+export function validateNoDuplicateNames(
+  names: ReadonlyArray<string | null | undefined>,
+): DuplicateNameErrors {
+  const errors: DuplicateNameErrors = {};
+  const firstSeenByNormalized = new Map<string, number>();
+
+  names.forEach((raw, idx) => {
+    const normalized =
+      typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ').toLowerCase() : '';
+    if (!normalized) return;
+
+    const firstIdx = firstSeenByNormalized.get(normalized);
+    if (firstIdx !== undefined) {
+      errors[idx] = `Duplicate of choice ${firstIdx + 1} — enter a different name.`;
+    } else {
+      firstSeenByNormalized.set(normalized, idx);
+    }
+  });
+
+  return errors;
+}
+
 export function hasQualifier(name: string): boolean {
   return QUALIFIER_SUFFIX_REGEX.test(name.trim());
 }
@@ -392,11 +420,11 @@ function validateSingleProprietorIssues(
       tab: 2,
     });
   }
-  if (!/^\d{4}$/.test((proprietor.idNumberLast4 ?? '').trim())) {
+  if (!/^\d{11}$/.test((proprietor.idNumberLast4 ?? '').trim())) {
     issues.push({
       code: CAC_VALIDATION_CODES.ID_LAST4_INVALID,
       field: `${prefix}.idNumberLast4`,
-      message: 'Enter the last 4 numeric digits of your NIN',
+      message: 'Enter your 11-digit NIN',
       tab: 2,
     });
   }

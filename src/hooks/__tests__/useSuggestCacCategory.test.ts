@@ -25,11 +25,12 @@ describe('useSuggestCacCategory & CAC Stage 1 taxonomy helpers', () => {
     sessionStorage.clear();
   });
 
-  it('exposes exactly 3 simplified CAC naming rules and builds synchronous catalog fallback across all 45 categories', () => {
+  it('exposes the 4 CAC naming rules and builds synchronous catalog fallback across all 45 categories', () => {
     expect(CAC_NAME_GUIDE_RULES.map((r) => r.id)).toEqual([
       'unique-word',
-      'add-qualifier',
-      'add-what-you-do',
+      'activity-and-ending',
+      'avoid-similar',
+      'avoid-restricted',
     ]);
 
     const fallback = buildFallbackNaturesFromCatalog();

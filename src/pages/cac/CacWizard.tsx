@@ -672,10 +672,14 @@ export default function CacWizard() {
             aria-hidden="true"
           />
           <span data-testid="cac-wizard-progress-banner">
-            <span className="font-medium tabular-nums text-ink">
-              {formatNgn(activeApplication.feeAmount)}
-            </span>{' '}
-            {activeApplication.paymentStatus === 'paid' ? 'paid' : '(paid at final step)'} —{' '}
+            {activeApplication.paymentStatus === 'paid' && (
+              <>
+                <span className="font-medium tabular-nums text-ink">
+                  {formatNgn(activeApplication.feeAmount)}
+                </span>{' '}
+                paid —{' '}
+              </>
+            )}
             {stepsRemaining === 0
               ? 'all sections ready for final review'
               : `${stepsRemaining} ${stepsRemaining === 1 ? 'section' : 'sections'} remaining`}
@@ -1165,8 +1169,8 @@ export default function CacWizard() {
                             <span className="flex-1">{prop.occupation}</span>
                           </p>
                           <p className="flex items-start gap-2">
-                            <span className="min-w-[90px] font-semibold text-gray-500">NIN Last 4:</span>
-                            <span className="flex-1 font-mono text-[12px] tabular-nums tracking-wider">****{prop.idNumberLast4}</span>
+                            <span className="min-w-[90px] font-semibold text-gray-500">NIN:</span>
+                            <span className="flex-1 font-mono text-[12px] tabular-nums tracking-wider">{prop.idNumberLast4}</span>
                           </p>
                         </div>
                       </div>

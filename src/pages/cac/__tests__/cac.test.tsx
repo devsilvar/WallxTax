@@ -55,7 +55,7 @@ import CacTracking from '@/pages/cac/CacTracking.tsx';
 
 const MOCK_CONFIG: CacConfig = {
   provider: 'mock',
-  feeAmount: 35000,
+  feeAmount: 25000,
   currency: 'NGN',
   entityType: 'business_name',
   natureOfBusinessCatalog: [
@@ -85,7 +85,7 @@ function makeApplication(overrides: Partial<CacApplication> = {}): CacApplicatio
     natureOfBusiness: 'General Trading & Merchandising',
     status: 'pending_payment',
     avCode: 'AV-BN-2026-49C2',
-    feeAmount: 35000,
+    feeAmount: 25000,
     paystackRef: 'CACPAY-REF-001',
     paymentStatus: 'pending',
     businessInfo: null,
@@ -224,7 +224,7 @@ describe('CAC Business Name Registration Flow', () => {
     renderWithRoutes('/cac');
 
     expect(document.querySelector('.cac-landing-calm')).not.toBeNull();
-    expect(await screen.findByTestId('cac-fee-display')).toHaveTextContent('35,000');
+    expect(await screen.findByTestId('cac-fee-display')).toHaveTextContent('25,000');
     expect(screen.getByText(/Every filing is reviewed by a real person, not a bot\./i)).toBeInTheDocument();
     expect(screen.getByTestId('cac-start-cta')).toHaveTextContent('Register Business Name');
 
@@ -256,7 +256,7 @@ describe('CAC Business Name Registration Flow', () => {
               application: stagedApp,
               payment: {
                 reference: 'CACPAY-REF-99',
-                amount: 35000,
+                amount: 25000,
                 currency: 'NGN',
                 mode: 'mock',
                 authorizationUrl: '/cac/pay/cac-new-9',
@@ -341,7 +341,7 @@ describe('CAC Business Name Registration Flow', () => {
           state: 'Lagos',
           occupation: 'Merchant',
           idType: 'nin_slip',
-          idNumberLast4: '4819',
+          idNumberLast4: '12345674819',
         },
       ],
       documents: {
@@ -441,7 +441,7 @@ describe('CAC Business Name Registration Flow', () => {
           state: 'Lagos',
           occupation: 'Merchant',
           idType: 'nin_slip',
-          idNumberLast4: '4819',
+          idNumberLast4: '12345674819',
         },
       ],
     });
@@ -470,7 +470,7 @@ describe('CAC Business Name Registration Flow', () => {
     await user.type(screen.getByLabelText(/Home street address/i), 'Admiralty Way');
     await user.type(screen.getByLabelText(/Residential City/i), 'Lekki');
     await user.type(screen.getByLabelText(/Occupation/i), 'Merchant');
-    await user.type(screen.getByLabelText(/Last 4 digits of NIN/i), '4819');
+    await user.type(screen.getByLabelText(/NIN \(11 digits\)/i), '12345674819');
 
     await user.click(screen.getByTestId('cac-step1-next'));
 
@@ -529,7 +529,7 @@ describe('CAC Business Name Registration Flow', () => {
           state: 'Lagos',
           occupation: 'Merchant',
           idType: 'nin_slip',
-          idNumberLast4: '4819',
+          idNumberLast4: '12345674819',
         },
       ],
     });
@@ -727,7 +727,7 @@ describe('CAC Business Name Registration Flow', () => {
           state: 'Lagos',
           occupation: 'Merchant',
           idType: 'nin_slip',
-          idNumberLast4: '4819',
+          idNumberLast4: '12345674819',
         },
       ],
       documents: {
@@ -846,7 +846,7 @@ describe('CAC Business Name Registration Flow', () => {
               application: stagedApp,
               payment: {
                 reference: 'CACPAY-QUAL-1',
-                amount: 35000,
+                amount: 25000,
                 currency: 'NGN',
                 mode: 'mock',
                 authorizationUrl: '/cac/pay/cac-qual-1',
@@ -893,19 +893,48 @@ describe('CAC Business Name Registration Flow', () => {
     });
   });
 
-  it('runs submit-time availability check with dependent Line of Business and Specific Nature dropdowns, simplified tips/payment copy, and never blocks on degraded check', async () => {
+  it('runs submit-time availability check without category/AI studio clutter, validates duplicates, blocks conflicts without override, and shows 4 approved tips', async () => {
     const user = userEvent.setup();
-    let searchMode: 'conflict' | 'degraded' | 'network_fail' = 'conflict';
+    let searchMode: 'conflict' | 'available' | 'degraded' | 'network_fail' = 'conflict';
 
     const stagedApp = makeApplication({
       id: 'cac-avail-1',
       proposedName: 'Derek Magnet Foods Enterprises',
     });
 
+    apiMock.get.mockImplementation((url: string) => {
+      if (url === '/cac/config') {
+        return Promise.resolve({ data: { success: true, data: MOCK_CONFIG } });
+      }
+      if (url === '/cac/applications/cac-avail-1') {
+        return Promise.resolve({ data: { success: true, data: stagedApp } });
+      }
+      return Promise.resolve({ data: { success: true, data: [] } });
+    });
+
     apiMock.post.mockImplementation((url: string) => {
       if (url === '/cac/search') {
         if (searchMode === 'network_fail') {
           return Promise.reject(new Error('Network down'));
+        }
+        if (searchMode === 'available') {
+          return Promise.resolve({
+            data: {
+              success: true,
+              data: {
+                query: 'Derek Magnet Foods Enterprises',
+                normalizedQuery: 'DEREK MAGNET FOODS ENTERPRISES',
+                available: true,
+                verdict: 'available',
+                matches: [],
+                complianceIssues: [],
+                suggestions: [],
+                checkedAt: '2026-12-28T12:00:00.000Z',
+                source: 'cac_api',
+                degraded: false,
+              },
+            },
+          });
         }
         if (searchMode === 'degraded') {
           return Promise.resolve({
@@ -943,17 +972,12 @@ describe('CAC Business Name Registration Flow', () => {
                   similarityScore: 96.1,
                   reason: 'Closest CAC match (96.1% similarity · 50% compliance)',
                 },
-                {
-                  name: 'DREEK ENTERPRISE',
-                  severity: 'close',
-                  similarityScore: 0,
-                  reason: 'Similar registered name on CAC',
-                },
               ],
               complianceIssues: [],
               suggestions: ['DEREK MAGNET FOODS ENTERPRISES'],
               checkedAt: '2026-12-28T12:00:00.000Z',
               source: 'cac_api',
+              degraded: false,
             },
           },
         });
@@ -966,7 +990,7 @@ describe('CAC Business Name Registration Flow', () => {
               application: stagedApp,
               payment: {
                 reference: 'CACPAY-AVAIL-1',
-                amount: 35000,
+                amount: 25000,
                 currency: 'NGN',
                 mode: 'mock',
                 authorizationUrl: '/cac/pay/cac-avail-1',
@@ -981,106 +1005,132 @@ describe('CAC Business Name Registration Flow', () => {
 
     renderWithRoutes('/cac/search');
 
-    // Standalone check/shortcut buttons removed; primary button renamed; simplified payment & 3 tips shown
-    expect(screen.queryByTestId('cac-check-availability-btn')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('cac-goto-availability-btn')).not.toBeInTheDocument();
+    // Studio panel, category dropdowns, and AI controls are removed from Stage 1 search
+    expect(screen.queryByTestId('cac-availability-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cac-search-line-of-business')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cac-search-specific-nature')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('cac-suggest-category-btn')).not.toBeInTheDocument();
     expect(screen.getByTestId('cac-search-submit')).toHaveTextContent('Continue Registration');
     expect(screen.getByTestId('cac-payment-copy')).toHaveTextContent(
-      "Registration costs ₦35,000. You'll pay before we submit to CAC.",
+      "Registration costs ₦25,000. You'll pay before we submit to CAC.",
     );
-    const tipsCard = screen.getByTestId('cac-name-tips');
-    expect(tipsCard.querySelectorAll('li')).toHaveLength(3);
-    expect(screen.queryByText(/Weak vs\. better/i)).not.toBeInTheDocument();
 
-    // Availability studio uses signature Auth violet gradient surface
-    expect(screen.getByTestId('cac-availability-card').className).toContain('cac-auth-gradient-panel');
+    const tipsCard = screen.getByTestId('cac-name-tips');
+    expect(tipsCard.querySelectorAll('li')).toHaveLength(4);
+    expect(tipsCard).toHaveTextContent(/Avoid generic, copied or closely similar names/i);
+    expect(tipsCard).toHaveTextContent(
+      /Do not use restricted, misleading or government-related words/i,
+    );
 
     const input1 = screen.getByPlaceholderText(/Kolawole Fresh Foods Enterprises/i) as HTMLInputElement;
     const input2 = screen.getByPlaceholderText(/second idea/i);
-    const lobSelect = screen.getByTestId('cac-search-line-of-business') as HTMLSelectElement;
-    const specificSelect = screen.getByTestId('cac-search-specific-nature') as HTMLSelectElement;
 
-    expect(specificSelect).toBeDisabled();
-
+    // Live duplicate validation blocks submission before any API call
     await user.type(input1, 'Derek Magnet Ventures');
+    await user.type(input2, '  derek   magnet  ventures ');
+    expect(screen.getByTestId('cac-name-duplicate-error-2')).toHaveTextContent(
+      'Duplicate of choice 1 — enter a different name.',
+    );
+    await user.click(screen.getByTestId('cac-search-submit'));
+    expect(apiMock.post).not.toHaveBeenCalled();
+
+    // Fix duplicate -> submit runs /cac/search with proposedName only and blocks unavailable verdict (no click-again override)
+    await user.clear(input2);
     await user.type(input2, 'Derek Magnet Trading Enterprises');
-
-    const firstCategory = 'Accomodation And Food Servives Activities';
-    const expectedSpecific = PUBLIC_NATURES_PARSED[firstCategory].specificNatureOfBusiness[0].name.trim();
-
-    await user.selectOptions(lobSelect, firstCategory);
-    await waitFor(() => {
-      expect(specificSelect).toBeEnabled();
-    });
-    await user.selectOptions(specificSelect, expectedSpecific);
-    expect(specificSelect.value).toBe(expectedSpecific);
-
-    // Changing Line of Business resets Specific Nature cleanly
-    await user.selectOptions(lobSelect, 'Digital Services - Computing & Infrastructure Services');
-    expect(specificSelect.value).toBe('');
-    await user.selectOptions(lobSelect, firstCategory);
-    await user.selectOptions(specificSelect, expectedSpecific);
-
-    // 1. First submit runs /cac/search with both fields and pauses on unavailable verdict to show suggestions
     await user.click(screen.getByTestId('cac-search-submit'));
     await waitFor(() => {
-      expect(apiMock.post).toHaveBeenCalledWith(
-        '/cac/search',
-        expect.objectContaining({
-          proposedName: 'Derek Magnet Ventures',
-          lineOfBusiness: firstCategory,
-          natureOfBusiness: expectedSpecific,
-        }),
-      );
+      expect(apiMock.post).toHaveBeenCalledWith('/cac/search', {
+        proposedName: 'Derek Magnet Ventures',
+      });
     });
-    const resultBox = await screen.findByTestId('cac-availability-result');
-    expect(resultBox).toHaveTextContent('Live CAC check');
-    expect(resultBox).toHaveTextContent('DETEK ENTERPRISE');
-    expect(resultBox).toHaveTextContent('96.1% similar');
-    expect(screen.getByTestId('cac-similar-names-chips')).toHaveTextContent('DREEK ENTERPRISE');
-    expect(resultBox).not.toHaveTextContent(/RC-|BN-/);
+    expect(await screen.findByTestId('cac-search-error')).toHaveTextContent('DETEK ENTERPRISE');
+    expect(apiMock.post).not.toHaveBeenCalledWith('/cac/applications', expect.anything());
 
-    // Applying a suggestion updates Choice 1 and clears stale verdict
-    await user.click(screen.getByTestId('cac-use-suggestion-btn'));
-    expect(input1.value).toBe('Derek Magnet Foods Enterprises');
-    expect(screen.queryByTestId('cac-availability-result')).not.toBeInTheDocument();
-
-    // 2. Degraded 200 fallback does not block submission and proceeds straight to Stage 2 creation
-    searchMode = 'degraded';
+    // Clicking submit again with the same conflicting name still blocks
     await user.click(screen.getByTestId('cac-search-submit'));
+    await waitFor(() => {
+      expect(
+        apiMock.post.mock.calls.filter((call) => call[0] === '/cac/search'),
+      ).toHaveLength(2);
+    });
+    expect(apiMock.post).not.toHaveBeenCalledWith('/cac/applications', expect.anything());
+
+    // Editing first choice clears error; available verdict shows green unique confirmation before navigating
+    searchMode = 'available';
+    await user.clear(input1);
+    expect(screen.queryByTestId('cac-search-error')).not.toBeInTheDocument();
+    await user.type(input1, 'Derek Magnet Foods Enterprises');
+    await user.click(screen.getByTestId('cac-search-submit'));
+
+    expect(await screen.findByTestId('cac-availability-success')).toHaveTextContent(
+      'Name is unique — you can continue',
+    );
     await waitFor(() => {
       expect(apiMock.post).toHaveBeenCalledWith(
         '/cac/applications',
         expect.objectContaining({
           proposedName: 'Derek Magnet Foods Enterprises',
+          alternateName: 'Derek Magnet Trading Enterprises',
         }),
       );
     });
+    expect(
+      await screen.findByTestId('cac-info-proposed-name', {}, { timeout: 5000 }),
+    ).toHaveTextContent('Derek Magnet Foods Enterprises');
   });
 
-  it('auto-fills Line of Business and Specific Nature via AI Suggest category button and handles AI failures without blocking', async () => {
+  it('never blocks Stage 1 continuation when CAC search is degraded or returns a network error', async () => {
     const user = userEvent.setup();
-    let failAi = false;
+    const stagedApp = makeApplication({
+      id: 'cac-degraded-1',
+      proposedName: 'Savanna Spice Ventures',
+    });
+
+    apiMock.get.mockImplementation((url: string) => {
+      if (url === '/cac/config') {
+        return Promise.resolve({ data: { success: true, data: MOCK_CONFIG } });
+      }
+      if (url === '/cac/applications/cac-degraded-1') {
+        return Promise.resolve({ data: { success: true, data: stagedApp } });
+      }
+      return Promise.resolve({ data: { success: true, data: [] } });
+    });
 
     apiMock.post.mockImplementation((url: string) => {
-      if (url === '/cac/suggest-category') {
-        if (failAi) {
-          return Promise.reject({
-            response: {
-              data: {
-                error: { message: 'The AI assistant is temporarily unavailable.' },
-              },
-            },
-          });
-        }
+      if (url === '/cac/search') {
         return Promise.resolve({
           data: {
             success: true,
             data: {
-              lineOfBusiness: 'Digital Services - Computing & Infrastructure Services',
-              natureOfBusiness: 'SOFTWARE AS A SERVICE (SAAS)',
-              provider: 'groq',
-              model: 'qwen',
+              query: 'Savanna Spice Ventures',
+              normalizedQuery: 'SAVANNA SPICE VENTURES',
+              available: true,
+              verdict: 'available',
+              matches: [],
+              complianceIssues: [],
+              suggestions: [],
+              checkedAt: '2026-12-28T12:00:00.000Z',
+              source: 'local_screen',
+              degraded: true,
+              degradedMessage: 'Registry temporarily unavailable',
+            },
+          },
+        });
+      }
+      if (url === '/cac/applications') {
+        return Promise.resolve({
+          data: {
+            success: true,
+            data: {
+              application: stagedApp,
+              payment: {
+                reference: 'CACPAY-DEG-1',
+                amount: 25000,
+                currency: 'NGN',
+                mode: 'mock',
+                authorizationUrl: '/cac/pay/cac-degraded-1',
+                accessCode: 'MOCK_ACCESS',
+              },
             },
           },
         });
@@ -1089,38 +1139,22 @@ describe('CAC Business Name Registration Flow', () => {
     });
 
     renderWithRoutes('/cac/search');
+    await user.type(
+      screen.getByPlaceholderText(/Kolawole Fresh Foods Enterprises/i),
+      'Savanna Spice Ventures',
+    );
+    await user.type(screen.getByPlaceholderText(/second idea/i), 'Savanna Spice Trading Company');
+    await user.click(screen.getByTestId('cac-search-submit'));
 
-    const descInput = screen.getByTestId('cac-business-description');
-    const suggestBtn = screen.getByTestId('cac-suggest-category-btn');
-    const lobSelect = screen.getByTestId('cac-search-line-of-business') as HTMLSelectElement;
-    const specificSelect = screen.getByTestId('cac-search-specific-nature') as HTMLSelectElement;
-
-    expect(suggestBtn).toBeDisabled();
-    await user.type(descInput, 'We build cloud accounting SaaS tools for small Nigerian shops.');
-    expect(suggestBtn).toBeEnabled();
-
-    await user.click(suggestBtn);
     await waitFor(() => {
       expect(apiMock.post).toHaveBeenCalledWith(
-        '/cac/suggest-category',
-        { description: 'We build cloud accounting SaaS tools for small Nigerian shops.' },
-        expect.any(Object),
+        '/cac/applications',
+        expect.objectContaining({
+          proposedName: 'Savanna Spice Ventures',
+        }),
       );
     });
-
-    await waitFor(() => {
-      expect(lobSelect.value).toBe('Digital Services - Computing & Infrastructure Services');
-      expect(specificSelect.value).toBe('SOFTWARE AS A SERVICE (SAAS)');
-    });
-    expect(screen.getByTestId('cac-ai-applied-hint')).toHaveTextContent(/Suggested by AI/i);
-
-    // User can still override manually or recover cleanly when AI fails
-    failAi = true;
-    await user.click(suggestBtn);
-    expect(await screen.findByTestId('cac-suggest-error')).toHaveTextContent(
-      'The AI assistant is temporarily unavailable.',
-    );
-    expect(lobSelect).toBeEnabled();
+    expect(screen.queryByTestId('cac-availability-success')).not.toBeInTheDocument();
   });
 
   it('renders 45 dependent categories from cac-natures.json, saves Company Info before Stage 3 Payment, supports retry & prefill, and redirects tab-1 wizard errors', async () => {
@@ -1255,7 +1289,9 @@ describe('CAC Business Name Registration Flow', () => {
 
     // Arrives directly at Stage 3 Form & Certificate before payment (pending_payment stays in Wizard)
     expect(await screen.findByTestId('cac-wizard-step-1')).toBeInTheDocument();
-    expect(screen.getByTestId('cac-wizard-progress-banner')).toHaveTextContent('paid at final step');
+    const wizardBanner = screen.getByTestId('cac-wizard-progress-banner');
+    expect(wizardBanner.textContent?.trim()).toMatch(/^\d+\s+sections?\s+remaining$/i);
+    expect(wizardBanner).not.toHaveTextContent(/paid|25,000|35,000|₦/i);
 
     // Re-opening /cac/info/:id mid-form prefills category, specific nature, street number & address
     cleanup();
@@ -1311,7 +1347,7 @@ describe('CAC Business Name Registration Flow', () => {
           state: 'Lagos',
           occupation: 'Founder',
           idType: 'nin_slip',
-          idNumberLast4: '4819',
+          idNumberLast4: '12345674819',
         },
       ],
       documents: {
@@ -1447,7 +1483,7 @@ describe('CAC Business Name Registration Flow', () => {
     await user.type(document.getElementById('cac-field-proprietors-0-address')!, 'Admiralty Way');
     await user.type(document.getElementById('cac-field-proprietors-0-city')!, 'Lekki');
     await user.type(document.getElementById('cac-field-proprietors-0-occupation')!, 'Founder');
-    await user.type(document.getElementById('cac-field-proprietors-0-idNumberLast4')!, '4819');
+    await user.type(document.getElementById('cac-field-proprietors-0-idNumberLast4')!, '12345674819');
 
     await user.type(document.getElementById('cac-field-proprietors-1-surname')!, 'Bello');
     await user.type(document.getElementById('cac-field-proprietors-1-firstName')!, 'Tunde');
@@ -1459,7 +1495,7 @@ describe('CAC Business Name Registration Flow', () => {
     await user.type(document.getElementById('cac-field-proprietors-1-address')!, 'Opebi Road, Ikeja');
     await user.type(document.getElementById('cac-field-proprietors-1-city')!, 'Ikeja');
     await user.type(document.getElementById('cac-field-proprietors-1-occupation')!, 'Director');
-    await user.type(document.getElementById('cac-field-proprietors-1-idNumberLast4')!, '9012');
+    await user.type(document.getElementById('cac-field-proprietors-1-idNumberLast4')!, '23456789012');
 
     await user.click(screen.getByTestId('cac-step1-next'));
     expect(await screen.findByTestId('cac-wizard-step-2')).toBeInTheDocument();
@@ -1469,7 +1505,7 @@ describe('CAC Business Name Registration Flow', () => {
     expect(await screen.findByTestId('cac-wizard-step-3')).toBeInTheDocument();
     expect(screen.getByTestId('cac-review-proprietor-0')).toHaveTextContent('Nwosu Adaeze');
     expect(screen.getByTestId('cac-review-proprietor-1')).toHaveTextContent('Bello Tunde');
-    expect(screen.getByTestId('cac-review-proprietor-1')).toHaveTextContent('****9012');
+    expect(screen.getByTestId('cac-review-proprietor-1')).toHaveTextContent('23456789012');
 
     await user.click(screen.getByTestId('cac-attest-checkbox'));
     const reviewSubmitBtn = screen.getByTestId('cac-submit-button');
@@ -1500,7 +1536,7 @@ describe('CAC Business Name Registration Flow', () => {
     });
 
     // Arrives at Final Stage 4 Payment -> shows Partnership (2 partners) & settles + submits
-    expect(await screen.findByTestId('cac-checkout-amount')).toHaveTextContent('35,000');
+    expect(await screen.findByTestId('cac-checkout-amount')).toHaveTextContent('25,000');
     expect(screen.getByText(/Partnership \(2 partners\)/i)).toBeInTheDocument();
     await user.click(screen.getByTestId('cac-pay-confirm-btn'));
 

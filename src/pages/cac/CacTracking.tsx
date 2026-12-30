@@ -778,7 +778,12 @@ export default function CacTracking() {
               <div className="rounded-lg bg-white/60 backdrop-blur-sm p-3.5 border border-gray-200/50">
                 <dt className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 mb-1">Business Owner</dt>
                 <dd className="text-[13px] leading-relaxed text-gray-700">
-                  {proprietor.fullName} <span className="text-gray-400">·</span> <span className="font-mono text-[12px] tabular-nums">ID ****{proprietor.idNumberLast4}</span>
+                  {proprietor.fullName} <span className="text-gray-400">·</span>{' '}
+                  <span className="font-mono text-[12px] tabular-nums">
+                    {proprietor.idType === 'nin_slip' || proprietor.idNumberLast4.length > 4
+                      ? `NIN ${proprietor.idNumberLast4}`
+                      : `ID ****${proprietor.idNumberLast4}`}
+                  </span>
                 </dd>
               </div>
             )}

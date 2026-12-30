@@ -75,6 +75,34 @@ export function resolveCategoryKey(
   return hit ?? '';
 }
 
+/**
+ * Resolves an AI category suggestion to exact canonical category and specific
+ * nature select values present in the loaded CAC taxonomy.
+ */
+export function resolveSuggestedNatureSelection(
+  natures: CacNaturesFile | null,
+  lineOfBusiness: string | null | undefined,
+  natureOfBusiness: string | null | undefined,
+): { natureCategory: string; specificNature: string } | null {
+  if (!natures) return null;
+  const resolvedCat =
+    resolveCategoryKey(natures, lineOfBusiness) ||
+    findCategoryForSpecificNature(natures, natureOfBusiness);
+  if (!resolvedCat) return null;
+
+  const targetSpecific = natureOfBusiness?.trim().toLowerCase() || '';
+  const matchedItem = targetSpecific
+    ? natures[resolvedCat]?.specificNatureOfBusiness.find(
+        (item) => item.name.trim().toLowerCase() === targetSpecific,
+      )
+    : undefined;
+
+  return {
+    natureCategory: resolvedCat,
+    specificNature: matchedItem ? matchedItem.name.trim() : '',
+  };
+}
+
 /** Resolves initial Stage 2 Company Info form values from saved application or user defaults. */
 export function buildInitialCompanyInfoValues(
   app: CacApplication,
