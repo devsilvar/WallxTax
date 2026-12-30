@@ -1,8 +1,11 @@
 /**
  * Circular gauge for the credit-confidence score.
  * A 270° arc (rotated 135°) drawn with two SVG circles; the value circle's
- * dash length follows the score. Values from the design reference exactly.
+ * dash length follows the score and animates in on mount.
+ * Values from the design reference exactly.
  */
+
+import { useEffect, useState } from 'react';
 
 import { gaugeDash } from '@/utils/businessHealthScoring.ts';
 
@@ -11,12 +14,23 @@ type ScoreGaugeProps = {
   score: number | null;
 };
 
+const ZERO_DASH = '0.0 565.5';
+
 export function ScoreGauge({ score }: ScoreGaugeProps) {
   const display = score === null ? '—' : String(score);
   const ariaLabel =
     score === null
       ? 'Business health score gauge, not scored yet'
       : `Business health score gauge, ${score} out of 100 percent`;
+
+  // Start the arc at zero, then let CSS transition it to the real value.
+  const [animated, setAnimated] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setAnimated(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const valueDash = score === null || !animated ? ZERO_DASH : gaugeDash(score);
 
   return (
     <div className='relative mx-auto h-[210px] w-[220px]'>
@@ -46,8 +60,9 @@ export function ScoreGauge({ score }: ScoreGaugeProps) {
           stroke='#7c3aed'
           strokeWidth='18'
           strokeLinecap='round'
-          strokeDasharray={gaugeDash(score)}
+          strokeDasharray={valueDash}
           transform='rotate(135 110 110)'
+          className='transition-[stroke-dasharray] duration-1000 ease-out motion-reduce:transition-none'
         />
       </svg>
       <div className='absolute left-0 right-0 top-[68px] text-center'>

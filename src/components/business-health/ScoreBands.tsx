@@ -17,7 +17,7 @@ export function ScoreBands({ bands }: ScoreBandsProps) {
         {bands.map((band) => (
           <div
             key={band.rangeLabel}
-            className='flex-1 basis-[130px] rounded-[10px] border p-[9px_10px]'
+            className='flex-1 basis-[130px] rounded-[10px] border p-[9px_10px] transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0'
             style={{ borderColor: band.borderColor, background: band.background }}
           >
             <div

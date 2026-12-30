@@ -33,7 +33,7 @@ export function FollowUpTable({
   return (
     <section
       id='follow'
-      className='scroll-mt-24 rounded-[14px] border border-[#eeecf5] bg-white p-5'
+      className='scroll-mt-24 rounded-[14px] border border-[#eeecf5] bg-white p-5 shadow-sm transition-shadow hover:shadow-md'
     >
       <h2 className='mb-1 text-[15px] font-bold'>{title}</h2>
       <p className='mb-2 mt-0 text-[12px] text-[#5f6472]'>{subtitle}</p>

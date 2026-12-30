@@ -17,7 +17,7 @@ type ScoreCardProps = {
 
 export function ScoreCard({ score, rating, summary, bands }: ScoreCardProps) {
   return (
-    <section className='flex min-w-0 flex-[2_1_320px] flex-col gap-5 rounded-[14px] border border-[#eeecf5] bg-white p-6'>
+    <section className='flex min-w-0 flex-[2_1_320px] flex-col gap-5 rounded-[14px] border border-[#eeecf5] bg-white p-6 shadow-sm transition-shadow hover:shadow-md'>
       <h2 className='text-[15px] font-bold'>Credit-confidence score</h2>
       <div className='flex flex-wrap items-center gap-6'>
         <ScoreGauge score={score} />

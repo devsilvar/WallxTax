@@ -33,7 +33,7 @@ import {
 } from '@/utils/businessHealthScoring.ts';
 
 export default function BusinessHealthPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   // Day-1 preview flag: /business-health?day1=1
   const isNewBusiness = searchParams.get('day1') === '1';
 
@@ -67,10 +67,26 @@ export default function BusinessHealthPage() {
   };
 
   return (
-    <div className='-mx-3 -mt-4 min-h-full bg-[#f5f4fa] px-3 pt-5 text-[#111827] [line-height:normal] sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6'>
+    <div className='-mx-3 -mt-4 min-h-full bg-[#f5f4fa] px-3 pt-5 font-sans text-[#111827] [line-height:normal] sm:-mx-4 sm:px-4 lg:-mx-6 lg:px-6'>
       <div className='mx-auto flex w-full max-w-[1100px] flex-col gap-5'>
-        <div className='text-right text-[12px] font-semibold text-[#5f6472]'>
-          Sample data · NGN ₦
+        <div className='flex flex-wrap items-center justify-between gap-2'>
+          <button
+            type='button'
+            onClick={() =>
+              setSearchParams(isNewBusiness ? {} : { day1: '1' })
+            }
+            aria-pressed={isNewBusiness}
+            className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7c3aed] ${
+              isNewBusiness
+                ? 'border-[#7c3aed] bg-[#7c3aed] text-white'
+                : 'border-[#c4b5fd] bg-white text-[#5b21b6] hover:bg-[#f5f3ff]'
+            }`}
+          >
+            {isNewBusiness ? 'Viewing Day 1 — switch to scored' : 'Preview Day 1 state'}
+          </button>
+          <div className='text-[12px] font-semibold text-[#5f6472]'>
+            Sample data · NGN ₦
+          </div>
         </div>
 
         <HeroBanner
