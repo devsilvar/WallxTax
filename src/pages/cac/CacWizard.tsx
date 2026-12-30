@@ -121,7 +121,7 @@ function collectMissingDocIssues(
 
 const STEP_HELP: Record<1 | 2 | 3, string> = {
   1: 'Enter owner details exactly as printed on the NIN slip.',
-  2: 'Upload 3 quick photos — oversized phone pictures shrink automatically.',
+  2: 'Upload all 3 documents — each saves independently. Oversized images shrink automatically.',
   3: 'Check everything below, confirm, and send your filing to our CAC specialist.',
 };
 
@@ -152,8 +152,8 @@ export default function CacWizard() {
     CacValidationIssue[]
   >([]);
   const [pendingFocusDomId, setPendingFocusDomId] = useState<string | null>(null);
-  const [uploadingKind, setUploadingKind] = useState<CacDocumentKind | null>(
-    null,
+  const [uploadingKinds, setUploadingKinds] = useState<Set<CacDocumentKind>>(
+    new Set(),
   );
   const [uploadErrors, setUploadErrors] = useState<
     Partial<Record<CacDocumentKind, string>>
@@ -530,7 +530,7 @@ export default function CacWizard() {
       return;
     }
 
-    setUploadingKind(kind);
+    setUploadingKinds((prev) => new Set(prev).add(kind));
     try {
       await uploadDocument(activeApplication.id, kind, preparedFile);
       clearFieldError(`documents.${kind}`);
@@ -543,7 +543,7 @@ export default function CacWizard() {
         ),
       }));
     } finally {
-      setUploadingKind(null);
+      setUploadingKinds((prev) => { const next = new Set(prev); next.delete(kind); return next; });
       requestAnimationFrame(restoreScroll);
     }
   }
@@ -553,7 +553,7 @@ export default function CacWizard() {
     const missing = collectMissingDocIssues(activeApplication?.documents);
     if (missing.length > 0) {
       applyValidationIssues(missing, 3);
-      setStepError('Please upload all 3 required photos before continuing to review.');
+      setStepError('Please upload all 3 required documents before continuing to review.');
       scrollToIssue(missing[0]);
       return;
     }
@@ -889,7 +889,7 @@ export default function CacWizard() {
                   Your documents ({uploadedCount}/3)
                 </h2>
                 <p className="mt-0.5 text-xs text-ink-muted">
-                  Each photo saves as soon as you attach it (up to 5 MB).
+                  Upload all 3 documents — each saves independently as you attach it (max 5 MB each).
                 </p>
               </div>
             </div>
@@ -902,7 +902,7 @@ export default function CacWizard() {
                   uploadErrors[slot.kind] ??
                   fieldErrors[`documents.${slot.kind}`];
                 const slotErrorId = `doc-err-${slot.kind}`;
-                const isUploading = uploadingKind === slot.kind;
+                const isUploading = uploadingKinds.has(slot.kind);
 
                 return (
                   <div
@@ -937,7 +937,7 @@ export default function CacWizard() {
                           />
                           <span>
                             {isUploading
-                              ? 'Uploading...'
+                              ? 'Saving…'
                               : uploaded
                                 ? 'Replace'
                                 : 'Upload'}
