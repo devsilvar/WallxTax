@@ -2,6 +2,7 @@ const isSimulatorEnabled = import.meta.env.VITE_ENABLE_TRANSFER_SIMULATOR === 't
 
 export const pageTitles: Record<string, string> = {
   '/dashboard': 'Dashboard',
+ '/business-health': 'Business Health',
   '/sales': 'Sales',
   '/sales/unverified': 'Unverified Transactions',
   ...(isSimulatorEnabled ? { '/test/transfer-simulator': 'Test Transfer Simulator' } : {}),

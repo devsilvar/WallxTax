@@ -13,6 +13,7 @@ import {
   Package,
   LifeBuoy,
   FileCheck2,
+  HeartPulse,
   type LucideIcon,
 } from 'lucide-react';
 import type { TFunction } from 'i18next';
@@ -76,6 +77,11 @@ export function buildNavSections(t: TFunction<'nav'>): NavSection[] {
           label: t('Dashboard'),
           icon: LayoutDashboard,
           permission: 'dashboard.read',
+        },
+        {
+          to: '/business-health',
+          label: t('Business Health', { defaultValue: 'Business Health' }),
+          icon: HeartPulse,
         },
         {
           to: '/sales',
@@ -166,7 +172,7 @@ export function buildNavSections(t: TFunction<'nav'>): NavSection[] {
         },
         {
           to: '/disputes',
-          label: t('Complaint', { defaultValue: 'Complaint' }),
+          label: t('Complaints', { defaultValue: 'Complaints' }),
           icon: LifeBuoy,
         },
         {

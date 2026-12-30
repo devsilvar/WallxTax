@@ -36,6 +36,9 @@ const ResetPassword = lazy(() => import('@/pages/ResetPassword.tsx'));
 const VerifyEmailPending = lazy(() => import('@/pages/VerifyEmailPending.tsx'));
 const VerifyEmail = lazy(() => import('@/pages/VerifyEmail.tsx'));
 const Dashboard = lazy(() => import('@/pages/Dashboard.tsx'));
+const BusinessHealth = lazy(
+  () => import('@/pages/businessHealth/BusinessHealthPage.tsx')
+);
 
 const Sales = lazy(() => import('@/pages/Sales.tsx'));
 const Expenses = lazy(() => import('@/pages/Expenses.tsx'));
@@ -214,6 +217,7 @@ function AppRoutes() {
               <Route path="/e2e-test" element={<E2eSmokeTest />} />
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/business-health" element={<BusinessHealth />} />
                 <Route path="/sales" element={<Sales />} />
                 <Route path="/sales/unverified" element={<SalesUnverifiedRedirect />} />
                 {isSimulatorEnabled && (
