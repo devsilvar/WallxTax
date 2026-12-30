@@ -153,8 +153,8 @@ export const CAC_STATUS_META: Record<CacStatus, CacStatusMeta> = {
   submitted: {
     label: 'With our specialist',
     shortLabel: 'With specialist',
-    headline: 'With our specialist',
-    summary: 'Our CAC specialist is reviewing your details personally and preparing your registration. Expected time: 5–7 working days. Nothing needed from you right now.',
+    headline: 'Submitted — awaiting specialist review',
+    summary: 'Nothing is reserved or registered with CAC yet. Our specialist is reviewing your submission and will process CAC name reservation and filing — please await updates here and by email (typically 5–7 working days).',
     badgeClass: 'bg-primary-50 text-primary-800 border-primary-200',
     dotClass: 'bg-primary-600',
   },
@@ -374,7 +374,7 @@ export function resolveCacChatReply(
       const uploaded = countUploadedDocuments(targetApp);
       return {
         title: `${targetApp.proposedName} · ${done}/3 sections ready`,
-        body: `Your name check cleared. Complete your form & 3 uploads (${uploaded}/3 attached), then settle ${formatNgn(targetApp.feeAmount)} on the final payment step before filing.`,
+        body: `Your initial name screen cleared (nothing is reserved with CAC yet). Complete your form & 3 uploads (${uploaded}/3 attached), then settle ${formatNgn(targetApp.feeAmount)} on the final step before specialist review.`,
         ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };
@@ -384,7 +384,7 @@ export function resolveCacChatReply(
       const uploaded = countUploadedDocuments(targetApp);
       return {
         title: `${targetApp.proposedName} · Almost done (${done}/3 parts)`,
-        body: `Payment is confirmed. You have finished ${done}/3 parts (${uploaded}/3 documents uploaded). Complete the rest so our specialist can begin.`,
+        body: `Payment is confirmed. You have finished ${done}/3 parts (${uploaded}/3 documents uploaded). Submit your form so our specialist desk can begin.`,
         ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };
@@ -392,7 +392,7 @@ export function resolveCacChatReply(
     if (targetApp.status === 'submitted') {
       return {
         title: `${targetApp.proposedName} · With our specialist`,
-        body: 'Nothing is needed from you right now. Our CAC specialist reviews every filing personally (usually 5–7 working days).',
+        body: 'Nothing is reserved with CAC yet — please await review. Our specialist reviews your filing personally and processes CAC reservation and filing (typically 5–7 working days).',
         ctaLabel: next.ctaLabel,
         ctaTo: next.to,
       };

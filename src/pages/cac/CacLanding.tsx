@@ -11,7 +11,7 @@ import { getNextRouteForApplication } from '@/components/cac/cacData.ts';
 
 function getJourneyFlow(formattedFee: string) {
   return [
-    { title: 'Register name', detail: 'check + reserve free' },
+    { title: 'Register name', detail: 'free availability screen' },
     { title: 'Company info', detail: 'ownership & activity' },
     { title: 'Form & Certificate', detail: 'owners, 3 photos & review' },
     { title: 'Final payment', detail: `${formattedFee} settles & files` },

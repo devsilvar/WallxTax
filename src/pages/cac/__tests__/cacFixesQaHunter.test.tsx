@@ -903,4 +903,112 @@ describe('QA Hunter — CAC Fixes Verification', () => {
       expect(screen.queryByTestId('cac-ai-applied-hint')).not.toBeInTheDocument();
     });
   });
+
+  describe('Phase 6 — Honest Submission Expectations (No Fake AV Code or Name Reserved Promises)', () => {
+    it('shows explicit await-review submission notice in final wizard step and tracking without AV codes or reservation promises', async () => {
+      const user = userEvent.setup();
+      const readyDraft = makeReadyPendingApp({
+        id: 'qa-honest-1',
+        avCode: null,
+        status: 'pending_payment',
+        paymentStatus: 'pending',
+        timeline: [
+          {
+            status: 'pending_payment',
+            title: 'Application started',
+            detail:
+              'Your preferred names were saved for screening — nothing has been reserved with CAC yet. Complete your company details, owner information, and document uploads next.',
+            timestamp: '2026-12-30T20:29:00.000Z',
+            actor: 'system',
+          },
+        ],
+      });
+      const submittedApp = makeReadyPendingApp({
+        ...readyDraft,
+        status: 'submitted',
+        paymentStatus: 'paid',
+        timeline: [
+          ...(readyDraft.timeline ?? []),
+          {
+            status: 'submitted',
+            title: 'Submitted',
+            detail:
+              'Our CAC specialist has your filing and will review it personally. Nothing has been reserved or approved with CAC yet — please await review, name reservation, and registration updates here or by email.',
+            timestamp: '2026-12-30T20:35:00.000Z',
+            actor: 'applicant',
+          },
+        ],
+      });
+
+      apiMock.get.mockImplementation((url: string) => {
+        if (url === '/cac/applications/qa-honest-1') {
+          return Promise.resolve({ data: { success: true, data: readyDraft } });
+        }
+        return Promise.resolve({ data: { success: true, data: [] } });
+      });
+
+      // 1. CacLanding says "free availability screen" instead of "reserve free"
+      render(
+        <MemoryRouter initialEntries={['/cac']}>
+          <Routes>
+            <Route path="/cac" element={<CacLanding />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      expect(await screen.findByText('free availability screen')).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/reserve free/i);
+
+      // 2. Final step (Step 3 Review & send) of CacWizard sets realistic expectations
+      cleanup();
+      useCacStore.getState().clear();
+      render(
+        <MemoryRouter initialEntries={['/cac/apply/qa-honest-1']}>
+          <Routes>
+            <Route path="/cac/apply/:id" element={<CacWizard />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await user.click(await screen.findByRole('tab', { name: /Review & Send/i }));
+      const notice = await screen.findByTestId('cac-wizard-submission-notice');
+      expect(notice).toHaveTextContent(/nothing has been reserved or registered with CAC yet/i);
+      expect(notice).toHaveTextContent(/specialist review queue/i);
+      expect(document.body.textContent).not.toMatch(/AV-BN-/i);
+
+      // 3. CacPay clarifies queued review & manual CAC reservation after payment
+      cleanup();
+      useCacStore.getState().clear();
+      render(
+        <MemoryRouter initialEntries={['/cac/pay/qa-honest-1']}>
+          <Routes>
+            <Route path="/cac/pay/:id" element={<CacPay />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await screen.findByTestId('cac-pay-confirm-btn');
+      expect(document.body.textContent).toContain('Queued for specialist review');
+      expect(document.body.textContent).toContain('not reserved with CAC yet');
+      expect(document.body.textContent).not.toMatch(/AV-BN-/i);
+
+      // 4. CacTracking shows awaiting review copy & zero AV-BN- or "name reserved" strings
+      cleanup();
+      useCacStore.getState().clear();
+      apiMock.get.mockImplementation((url: string) => {
+        if (url === '/cac/applications/qa-honest-1') {
+          return Promise.resolve({ data: { success: true, data: submittedApp } });
+        }
+        return Promise.resolve({ data: { success: true, data: [] } });
+      });
+      render(
+        <MemoryRouter initialEntries={['/cac/track/qa-honest-1']}>
+          <Routes>
+            <Route path="/cac/track/:id" element={<CacTracking />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+      const hero = await screen.findByTestId('cac-status-hero');
+      expect(hero).toHaveTextContent('Submitted — awaiting specialist review');
+      expect(hero).toHaveTextContent(/not reserved or registered/i);
+      expect(document.body.textContent).not.toMatch(/AV-BN-|Application created & name reserved|unlock the filing dossier/i);
+    });
+  });
 });

@@ -252,8 +252,9 @@ export default function CacPay() {
                 aria-hidden="true"
               />
               <span>
-                <strong className="font-medium text-ink">Instant specialist dispatch:</strong> Your
-                completed details and 3 documents go straight to our CAC filing team.
+                <strong className="font-medium text-ink">Queued for specialist review:</strong> Your
+                details and 3 documents go to our CAC filing desk. Your name is not reserved with CAC
+                yet — please await confirmation.
               </span>
             </li>
             <li className="flex items-start gap-2.5">
@@ -262,8 +263,9 @@ export default function CacPay() {
                 aria-hidden="true"
               />
               <span>
-                <strong className="font-medium text-ink">Personal specialist review:</strong> Every
-                filing is reviewed by a real person — and any minor fix costs nothing extra.
+                <strong className="font-medium text-ink">Manual verification &amp; filing:</strong>{' '}
+                Every submission is reviewed by a real person who handles CAC availability
+                reservation and filing — any minor query costs nothing extra.
               </span>
             </li>
             <li className="flex items-start gap-2.5">
@@ -272,8 +274,9 @@ export default function CacPay() {
                 aria-hidden="true"
               />
               <span>
-                <strong className="font-medium text-ink">5–7 working days:</strong> Track every
-                milestone live and download your CAC Certificate &amp; Status Report.
+                <strong className="font-medium text-ink">Await approval updates (5–7 working days):</strong>{' '}
+                Follow progress on your tracker and receive updates here and by email once CAC
+                completes processing.
               </span>
             </li>
           </ul>

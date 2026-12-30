@@ -122,7 +122,7 @@ function collectMissingDocIssues(
 const STEP_HELP: Record<1 | 2 | 3, string> = {
   1: 'Enter owner details exactly as printed on the NIN slip.',
   2: 'Upload all 3 documents — each saves independently. Oversized images shrink automatically.',
-  3: 'Check everything below, confirm, and send your filing to our CAC specialist.',
+  3: 'Review everything below before submitting. Nothing is reserved or approved yet — our specialist handles review and CAC filing.',
 };
 
 export default function CacWizard() {
@@ -1053,7 +1053,7 @@ export default function CacWizard() {
                 Review &amp; send
               </h2>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-gray-600">
-                Check your details below before sending them to our specialist.
+                Review your details below before sending them to our specialist. Your business name is not reserved or approved with CAC yet.
               </p>
             </div>
 
@@ -1217,6 +1217,19 @@ export default function CacWizard() {
             </div>
 
             <div
+              role="note"
+              data-testid="cac-wizard-submission-notice"
+              className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3.5 text-[13px] leading-relaxed text-amber-950"
+            >
+              <p className="font-semibold">What happens next</p>
+              <p className="mt-1 text-amber-900">
+                Submitting sends your application into our specialist review queue — nothing has been
+                reserved or registered with CAC yet. Our team will verify your details, handle
+                availability reservation and filing with CAC, and update you here and by email.
+              </p>
+            </div>
+
+            <div
               className={`rounded-xl border-2 p-5 transition-all ${
                 attestError
                   ? 'border-red-400 bg-red-50/60'
@@ -1237,7 +1250,7 @@ export default function CacWizard() {
                   className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                 />
                 <span className="select-none text-[13.5px] leading-relaxed text-gray-700">
-                  I confirm that the business details and uploaded documents belong truthfully to the owner(s) named above.
+                  I confirm that the business details and uploaded documents belong truthfully to the owner(s) named above, and I understand name reservation and CAC approval await specialist review.
                 </span>
               </label>
               {attestError && (

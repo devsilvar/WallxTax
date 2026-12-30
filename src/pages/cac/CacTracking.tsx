@@ -119,19 +119,19 @@ function TrackerOverviewList({
 
 const SPECIALIST_STEPS = [
   {
-    key: 'reviewing',
-    label: 'Reviewing',
-    detail: 'Checking your details & uploads',
+    key: 'submitted',
+    label: 'Submitted',
+    detail: 'Queued for review — nothing reserved yet',
   },
   {
     key: 'processing',
-    label: 'Processing',
-    detail: 'Lodging your Business Name with CAC',
+    label: 'Review & Filing',
+    detail: 'Specialist checking & filing with CAC',
   },
   {
     key: 'certificate',
     label: 'Certificate',
-    detail: 'Delivered here & to your email',
+    detail: 'Issued here & by email once approved',
   },
 ] as const;
 
@@ -392,7 +392,7 @@ export default function CacTracking() {
             {activeApplication.status === 'submitted' && (
               <p className="inline-flex items-center gap-2 rounded-lg bg-primary-50/70 px-3 py-2 text-xs font-medium text-primary-900">
                 <ShieldCheck className="h-4 w-4 shrink-0 text-primary-700" aria-hidden="true" />
-                <span>Nothing needed from you right now — we will email you when approved.</span>
+                <span>Please await specialist review — your business name is not reserved or registered yet. We will email you with updates.</span>
               </p>
             )}
           </div>
@@ -508,8 +508,8 @@ export default function CacTracking() {
               <div className="flex items-center gap-2.5 rounded-lg bg-blue-50 border border-blue-200 px-4 py-3 mt-4">
                 <Clock className="h-4.5 w-4.5 shrink-0 text-blue-600" aria-hidden="true" />
                 <p className="text-[13px] font-medium text-blue-900">
-                  <span className="font-bold" style={{ fontFamily: "'Montserrat', sans-serif" }}>Expected: 5–7 working days</span>
-                  <span className="text-blue-700 ml-1.5">— Nothing needed from you right now. We'll email you when approved.</span>
+                  <span className="font-bold" style={{ fontFamily: "'Montserrat', sans-serif" }}>Awaiting review (typically 5–7 working days)</span>
+                  <span className="text-blue-700 ml-1.5">— Name reservation and CAC registration have not happened yet. We will notify you here and by email.</span>
                 </p>
               </div>
             )}

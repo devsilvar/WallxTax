@@ -84,7 +84,7 @@ function makeApplication(overrides: Partial<CacApplication> = {}): CacApplicatio
     alternateName: 'Zion Fresh Foods',
     natureOfBusiness: 'General Trading & Merchandising',
     status: 'pending_payment',
-    avCode: 'AV-BN-2026-49C2',
+    avCode: null,
     feeAmount: 25000,
     paystackRef: 'CACPAY-REF-001',
     paymentStatus: 'pending',
@@ -99,8 +99,8 @@ function makeApplication(overrides: Partial<CacApplication> = {}): CacApplicatio
     timeline: [
       {
         status: 'pending_payment',
-        title: 'Application staged & AV code allocated',
-        detail: 'Availability code AV-BN-2026-49C2 reserved pending fee settlement.',
+        title: 'Application started',
+        detail: 'Your preferred names were saved for screening — nothing has been reserved with CAC yet.',
         timestamp: '2026-12-20T10:00:00.000Z',
         actor: 'applicant',
       },
@@ -197,7 +197,7 @@ describe('CAC Business Name Registration Flow', () => {
       .find((item) => item.to === '/cac');
 
     expect(cacItem).toBeDefined();
-    expect(cacItem?.label).toBe('Apply for CAC');
+    expect(cacItem?.label).toBe('Incorporate Your Business');
     expect(cacItem?.permission).toBeUndefined();
     expect(resolvePageTitle('/cac')).toBe('Apply for CAC');
     expect(resolvePageTitle('/cac/search')).toBe('Register Business Name');
@@ -205,6 +205,7 @@ describe('CAC Business Name Registration Flow', () => {
   });
 
   it('renders CacLanding with Naira fee schedule, specimen card, and resume filings link', async () => {
+    const user = userEvent.setup();
     const draftApp = makeApplication({
       id: 'cac-draft-1',
       status: 'awaiting_details',
@@ -228,6 +229,7 @@ describe('CAC Business Name Registration Flow', () => {
     expect(screen.getByText(/Every filing is reviewed by a real person, not a bot\./i)).toBeInTheDocument();
     expect(screen.getByTestId('cac-start-cta')).toHaveTextContent('Register Business Name');
 
+    await user.click(await screen.findByTestId('cac-filings-toggle'));
     const resumeList = await screen.findByTestId('cac-applications-list');
     expect(resumeList).toHaveTextContent('Zion Harvest Enterprises');
     expect(resumeList).toHaveTextContent('Almost done');
@@ -284,7 +286,9 @@ describe('CAC Business Name Registration Flow', () => {
     expect(screen.queryByLabelText('What your business does')).not.toBeInTheDocument();
 
     const nameInput = screen.getByPlaceholderText(/Kolawole Fresh Foods Enterprises/i);
+    const secondInput = screen.getByPlaceholderText(/second idea/i);
     await user.type(nameInput, 'Zion Harvest Ventures');
+    await user.type(secondInput, 'Zion Harvest Services');
 
     await user.click(screen.getByTestId('cac-search-submit'));
 
@@ -680,10 +684,10 @@ describe('CAC Business Name Registration Flow', () => {
     });
     expect(screen.getByTestId('cac-status-hero')).toHaveTextContent('With our specialist');
     expect(screen.getByTestId('cac-status-hero')).toHaveTextContent(
-      'Nothing needed from you right now',
+      /await specialist review/i,
     );
-    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Reviewing');
-    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Processing');
+    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Submitted');
+    expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Review & Filing');
     expect(screen.getByTestId('cac-specialist-stage-strip')).toHaveTextContent('Certificate');
     expect(screen.queryByTestId('cac-sim-approve-btn')).not.toBeInTheDocument();
   });
@@ -820,7 +824,7 @@ describe('CAC Business Name Registration Flow', () => {
     });
 
     renderWithRoutes('/cac/info/cac-comm-1');
-    const dateInput = (await screen.findByLabelText(/Business Commencement Date/i)) as HTMLInputElement;
+    const dateInput = (await screen.findByLabelText(/Commencement Date/i)) as HTMLInputElement;
     const todayIso = new Date().toISOString().slice(0, 10);
     const minDt = new Date();
     minDt.setUTCDate(minDt.getUTCDate() - 25);
@@ -1252,8 +1256,9 @@ describe('CAC Business Name Registration Flow', () => {
     expect(specificSelect.value).toBe('');
     await user.selectOptions(specificSelect, specificB);
 
-    // Stage 2 saves as Sole Proprietorship (no ownership toggle rendered)
-    expect(screen.queryByTestId('cac-ownership-partnership')).not.toBeInTheDocument();
+    // Stage 2 defaults to Sole Proprietorship while exposing Partnership choice
+    expect(screen.getByTestId('cac-ownership-sole')).toBeChecked();
+    expect(screen.getByTestId('cac-ownership-partnership')).not.toBeChecked();
 
     // Required phone validation blocks submit
     const phoneInput = screen.getByLabelText(/Phone Number|Company Phone/i);
